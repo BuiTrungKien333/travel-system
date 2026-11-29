@@ -54,7 +54,7 @@ class FlywayHistoryConfigurationTest {
         new FlywayHistoryConfiguration().customize(selected);
         Flyway restored = selected.load();
 
-        assertThat(restored.migrate().migrationsExecuted).isEqualTo(7);
+        assertThat(restored.migrate().migrationsExecuted).isEqualTo(8);
         restored.validate();
         assertThat(restored.migrate().migrationsExecuted).isZero();
         assertThat(fingerprints(restored)).containsAll(before);
@@ -75,7 +75,7 @@ class FlywayHistoryConfigurationTest {
 
         fresh.migrate();
         fresh.validate();
-        assertThat(fresh.info().current().getVersion().toString()).isEqualTo("26");
+        assertThat(fresh.info().current().getVersion().toString()).isEqualTo("27");
         assertThat(Arrays.stream(fresh.info().applied()).filter(info -> info.getVersion() != null
                 && "4".equals(info.getVersion().toString())).findFirst().orElseThrow().getChecksum())
                 .isEqualTo(21336257);

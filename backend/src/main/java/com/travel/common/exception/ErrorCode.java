@@ -76,6 +76,13 @@ public enum ErrorCode {
     PLACE_CATALOG_DUPLICATE("PLACE_003", "error.place.catalog-duplicate", HttpStatus.CONFLICT),
     PLACE_PROVIDER_UNAVAILABLE("PLACE_004", "error.place.provider-unavailable", HttpStatus.SERVICE_UNAVAILABLE),
     PLACE_PROVIDER_INVALID_RESPONSE("PLACE_005", "error.place.provider-invalid-response", HttpStatus.BAD_GATEWAY),
+    NAVIGATION_UNAVAILABLE("NAV_001", "error.navigation.unavailable", HttpStatus.SERVICE_UNAVAILABLE),
+    NAVIGATION_QUOTA_EXHAUSTED("NAV_002", "error.navigation.quota-exhausted", HttpStatus.TOO_MANY_REQUESTS),
+    NAVIGATION_CHANGED("NAV_003", "error.navigation.changed", HttpStatus.CONFLICT),
+    NAVIGATION_PROVIDER_UNAVAILABLE("NAV_004", "error.navigation.provider-unavailable", HttpStatus.SERVICE_UNAVAILABLE),
+    NAVIGATION_PROVIDER_TIMEOUT("NAV_005", "error.navigation.provider-timeout", HttpStatus.GATEWAY_TIMEOUT),
+    NAVIGATION_PROVIDER_QUOTA_EXHAUSTED("NAV_006", "error.navigation.provider-quota-exhausted", HttpStatus.TOO_MANY_REQUESTS),
+    NAVIGATION_NO_ROUTE("NAV_007", "error.navigation.no-route", HttpStatus.UNPROCESSABLE_ENTITY),
 
     MEMORY_NOT_FOUND("MEMORY_001", "error.memory.not-found", HttpStatus.NOT_FOUND),
     MEMORY_ACCESS_DENIED("MEMORY_002", "error.memory.access-denied", HttpStatus.FORBIDDEN),

@@ -15,16 +15,24 @@ Navigation provider calls are disabled by default. Required deployment settings:
 - `NAVIGATION_ENABLED=true`
 - `NAVIGATION_FREE_PLAN_CONFIRMED=true`
 - `NAVIGATION_CREDIT_LIMIT`: positive app reservation limit, at most 2500.
-- `NAVIGATION_CREDITS_PER_CALL`: conservative reservation per routing HTTP call,
+- `NAVIGATION_CREDITS_PER_CALL`: maximum permitted reservation per routing HTTP call,
   default 64; must cover `2 * number_of_legs + 10` before requests are sent.
 - Existing `GEOAPIFY_API_KEY`.
 
 Reservations are persisted for a rolling 24-hour window, serialized with a
 PostgreSQL transaction advisory lock. One route request reserves both `balanced`
-and `short` calls atomically; a timeout/error does not refund an uncertain charge.
+and `short` calls atomically, reserving `2 * (2 * number_of_legs + 10)` credits
+instead of a fixed 128. A timeout/error does not refund an uncertain charge.
 The extra 10 credits per call budgets the long-distance component up to 5000 km;
 responses beyond that distance or with a computed cost above the reservation
-exhaust the window for subsequent requests and fail closed. This is a conservative
+are rejected without refunding their reservation. After both candidates succeed,
+only their reservation row is reduced to the documented charge:
+`4 * number_of_legs + floor(balanced_distance / 500000) + floor(short_distance / 500000)`.
+For a one-leg route where both candidates are shorter than 500 km, reserve 24
+credits while the requests run and retain 4 afterward. Settlement is conditional
+and idempotent; concurrent requests cannot spend the same reserved capacity.
+Formula reference: [Geoapify Routing credits](https://apidocs.geoapify.com/docs/routing/).
+This is a conservative
 application budget, not an invoice or a proof of the vendor's account hard cap.
 Other legacy endpoints/SDK traffic remain outside this reservation ledger; S0's
 end-to-end no-billing gate must still be established before enabling deployment.
@@ -56,6 +64,7 @@ Trip request replaces `destinations` with:
     "tripId": "11000000-0000-4000-8000-000000000001",
     "date": "2026-12-01",
     "nextStopIndex": 0,
+    "includeDayOrigin": true,
     "expectedPlaceIds": ["21000000-0000-4000-8000-000000000001"]
   }
 }
@@ -68,6 +77,16 @@ without replacing the live departure point. No stop is auto-visited and no
 itinerary/trip record is updated. A changed saved snapshot returns 409 instead of
 publishing the stale result. The client must still discard responses for a prior
 account, session, vehicle, or request.
+
+`includeDayOrigin` is optional (false for older clients). When true, `nextStopIndex`
+must be zero and the day must have a valid saved origin. The ordered route is
+current GPS → saved day origin → saved stops → saved origin if return is enabled.
+The saved origin is a navigation leg, not a visit; after reaching it, clear
+`includeDayOrigin` and keep `nextStopIndex=0`. Returning after the final visit uses
+`nextStopIndex=expectedPlaceIds.length`, with an empty response `placeIds` and one
+remaining leg. This index is invalid when the day has no return leg. At most 24
+legs are allowed, including the initial and return legs; invalid requests spend
+no provider credits. Saved stop names accompany the response waypoints.
 
 Response: normal `ApiResponse.data`, containing `routeId`, `generatedAt`, `vehicle`,
 ordered `waypoints` (origin first), `placeIds` for the selected saved suffix (empty
@@ -117,12 +136,19 @@ provider I/O. No request is made on invalid auth/input/config/quota.
 | 401 | existing unauthorized code | Reauthenticate. |
 | 404 | existing trip/resource not found | Do not retry blindly. |
 | 409 | `NAV_003` saved itinerary changed | Refresh and ask client to use the new snapshot. |
-| 429 | `NAV_002` app/provider quota exhausted | Wait for window/config resolution; no automatic upstream retry. |
+| 429 | `NAV_002` application rolling 24-hour budget exhausted | Wait for window/config resolution; changing provider key does not clear this ledger. |
+| 429 | `NAV_006` Geoapify rate/credit limit | Wait for the provider limit to recover; no automatic upstream retry. |
+| 422 | `NAV_007` Geoapify cannot connect the supplied locations | Check the current GPS position and accessible vehicle roads at both ends. Do not silently change vehicle modes. |
 | 502 | `PLACE_005` invalid/unusable provider response | Show route unavailable; do not cache as READY. |
 | 503 | `NAV_001` configuration/budget unavailable or `PLACE_004` provider failure | Keep previous local route; bounded user retry after resolution. |
+| 503 | `NAV_004` routing provider unavailable | Request a fresh route explicitly; previous clients may still receive `PLACE_004`. |
+| 504 | `NAV_005` routing provider connection/read timeout | Try again explicitly from a fresh GPS fix. |
 
 Provider URL, key, raw exception text and raw body are omitted from public errors
-and logs. No DB transaction is held during HTTP calls. Navigation usage stores
+and routing logs. A failed upstream request logs only HTTP status or root exception
+class, vehicle and candidate type. HTTP 401/403 maps to configuration unavailable;
+429 maps to quota exhausted. No automatic provider retries are added.
+No DB transaction is held during HTTP calls. Navigation usage stores
 provider, timestamp and reserved credits only, not owner/location/itinerary data.
 
 Canonical schema gains V20 and recognized legacy history V27 for the same ledger.

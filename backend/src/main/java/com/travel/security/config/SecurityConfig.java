@@ -170,7 +170,7 @@ public class SecurityConfig {
                                 .access(member("media:delete"))
                                 .requestMatchers(HttpMethod.GET, "/api/v1/places/search", "/api/v1/places/addresses")
                                 .access(member("maps:use"))
-                                .requestMatchers(HttpMethod.POST, "/api/v1/routes")
+                                .requestMatchers(HttpMethod.POST, "/api/v1/routes", "/api/v1/navigation/routes")
                                 .access(member("maps:use"))
                                 .requestMatchers(HttpMethod.GET, "/api/v1/places/*")
                                 .access(member("place:read"))

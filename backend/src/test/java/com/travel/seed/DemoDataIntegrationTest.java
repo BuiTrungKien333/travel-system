@@ -52,7 +52,7 @@ class DemoDataIntegrationTest {
         flyway = flywayConfig.schemas(schema).defaultSchema(schema).locations("classpath:db/migration")
             .cleanDisabled(false).load();
         flyway.migrate();
-        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("26");
+        assertThat(flyway.info().current().getVersion().toString()).isEqualTo("29");
         assertThat(count("SELECT count(*) FROM users WHERE id::text LIKE 'd3100000-%'")).isZero();
     }
 

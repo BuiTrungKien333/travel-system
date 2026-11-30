@@ -43,6 +43,8 @@ public class ApiUsageLimitFilter extends OncePerRequestFilter {
             !path.equals("/api/v1/places/search") &&
             !path.equals("/api/v1/places/addresses") &&
             !path.equals("/api/v1/routes") &&
+            !path.startsWith("/api/v1/navigation/") &&
+            !(path.startsWith("/api/v1/trips/") && path.endsWith("/itinerary/connect")) &&
             !path.startsWith("/api/v1/public/planning/") &&
             !path.startsWith("/api/v1/planning/")
         );

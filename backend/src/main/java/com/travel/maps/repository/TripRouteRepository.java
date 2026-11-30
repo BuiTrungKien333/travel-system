@@ -22,6 +22,16 @@ public class TripRouteRepository {
 
     public record Waypoint(UUID placeId, RoutePoint point, boolean visited) {}
 
+    public record NavigationSnapshot(Dates dates, List<Waypoint> points, DaySettings settings) {}
+
+    @org.springframework.transaction.annotation.Transactional(
+        readOnly = true, isolation = org.springframework.transaction.annotation.Isolation.REPEATABLE_READ)
+    public Optional<NavigationSnapshot> navigationSnapshot(UUID tripId, UUID owner, LocalDate date) {
+        return ownedDates(tripId, owner).map(dates ->
+            new NavigationSnapshot(dates, List.copyOf(orderedPoints(tripId, owner, date)),
+                settings(tripId, owner, date).orElse(null)));
+    }
+
     public Optional<Dates> ownedDates(UUID tripId, UUID owner) {
         return jdbc
             .query(
@@ -40,7 +50,7 @@ public class TripRouteRepository {
     public List<Waypoint> orderedPoints(UUID tripId, UUID owner, LocalDate date) {
         return jdbc.query(
             """
-            SELECT p.id, p.latitude, p.longitude, saved.visited FROM itinerary_items s
+            SELECT p.id, p.latitude, p.longitude, saved.visited, p.name FROM itinerary_items s
             JOIN places p ON p.id = s.place_id
             JOIN trip_places saved ON saved.trip_id = ? AND saved.place_id = s.place_id
             JOIN trips t ON t.id = saved.trip_id AND t.user_id = ? AND t.deleted_at IS NULL
@@ -51,7 +61,7 @@ public class TripRouteRepository {
             (row, index) ->
                 new Waypoint(
                     row.getObject(1, UUID.class),
-                    new RoutePoint(null, row.getObject(2, Double.class), row.getObject(3, Double.class)),
+                    new RoutePoint(row.getString(5), row.getObject(2, Double.class), row.getObject(3, Double.class)),
                     row.getBoolean(4)
                 ),
             tripId,

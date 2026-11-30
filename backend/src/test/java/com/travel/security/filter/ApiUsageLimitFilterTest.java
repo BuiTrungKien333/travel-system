@@ -53,4 +53,28 @@ class ApiUsageLimitFilterTest {
         verify(chain, times(121)).doFilter(any(), any());
         verifyNoInteractions(resolver);
     }
+
+    @Test
+    void automaticItineraryConnectionsUseTheMemberRequestBudget() throws Exception {
+        var resolver = mock(HandlerExceptionResolver.class);
+        var filter = new ApiUsageLimitFilter(
+            Clock.fixed(Instant.parse("2026-11-17T00:00:10Z"), ZoneOffset.UTC), resolver);
+        var chain = mock(FilterChain.class);
+        var security = org.springframework.security.core.context.SecurityContextHolder.getContext();
+        security.setAuthentication(org.springframework.security.authentication.UsernamePasswordAuthenticationToken
+            .authenticated("connect-test", "unused", java.util.List.of()));
+        try {
+            String path = "/api/v1/trips/00000000-0000-4000-8000-000000000001/itinerary/connect";
+            for (int i = 0; i < 180; i++) filter.doFilter(
+                new MockHttpServletRequest("POST", path), new MockHttpServletResponse(), chain);
+            var blocked = new MockHttpServletRequest("POST", path);
+            var response = new MockHttpServletResponse();
+            filter.doFilter(blocked, response, chain);
+            verify(chain, times(180)).doFilter(any(), any());
+            verify(resolver).resolveException(eq(blocked), eq(response), isNull(),
+                argThat(e -> e instanceof AppException a && a.getErrorCode() == ErrorCode.REQUEST_RATE_LIMITED));
+        } finally {
+            org.springframework.security.core.context.SecurityContextHolder.clearContext();
+        }
+    }
 }

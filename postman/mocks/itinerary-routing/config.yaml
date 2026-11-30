@@ -1,0 +1,11 @@
+version: 1
+id: c5846842-1b1f-40ea-aab1-6261032c5249
+name: itinerary-routing
+slug: itinerary-routing
+protocol: http
+interceptRequests: true
+port: 18766
+scenarios:
+  - name: default
+    path: ./default.js
+    default: true

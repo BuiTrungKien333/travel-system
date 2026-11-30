@@ -13,7 +13,6 @@ import org.springframework.transaction.annotation.*;
 @Service
 @RequiredArgsConstructor
 public class PlaceDiscoveryService {
-
     private final PlaceDiscoveryRepository catalog;
     private final PlaceRepository places;
     private final ProvinceRepository provinces;
@@ -21,29 +20,16 @@ public class PlaceDiscoveryService {
     private final Clock clock;
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public PlaceDiscovery.Page suggestions(
-        UUID owner,
-        UUID tripId,
-        UUID provinceId,
-        String query,
-        int page,
-        int size,
-        String locale
-    ) {
+    public PlaceDiscovery.Page suggestions(UUID owner, UUID tripId, UUID provinceId, String query, int page, int size,
+        String locale) {
         String text = query == null ? "" : query.trim();
         if (
-            page < 0 ||
-            size < 1 ||
-            size > 100 ||
-            text.length() > 200 ||
-            !Set.of("vi", "en").contains(locale) ||
+            page < 0 || size < 1 || size > 100 || text.length() > 200 || !Set.of("vi", "en").contains(locale) ||
             (tripId != null && provinceId != null)
         ) throw new AppException(ErrorCode.VALIDATION_ERROR);
         UUID province = provinceId;
-        if (tripId != null) province = trips
-            .findByIdAndUserIdAndDeletedAtIsNull(tripId, owner)
-            .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND))
-            .getDestinationProvinceId();
+        if (tripId != null) province = trips.findByIdAndUserIdAndDeletedAtIsNull(tripId, owner)
+            .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND)).getDestinationProvinceId();
         else if (provinceId != null && !provinces.existsById(provinceId)) throw new AppException(
             ErrorCode.PROVINCE_NOT_FOUND
         );
@@ -60,15 +46,8 @@ public class PlaceDiscoveryService {
         );
         var filter = catalog.filter(province, tripId, text);
         long total = catalog.count(filter);
-        return new PlaceDiscovery.Page(
-            catalog.page(filter, size, (long) page * size),
-            page,
-            size,
-            total,
-            (total + size - 1) / size,
-            total == 0 ? "EMPTY_CATALOG" : null,
-            context
-        );
+        return new PlaceDiscovery.Page(catalog.page(filter, size, (long) page * size), page, size, total,
+            (total + size - 1) / size, total == 0 ? "EMPTY_CATALOG" : null, context);
     }
 
     @Transactional(readOnly = true)
@@ -77,9 +56,7 @@ public class PlaceDiscoveryService {
         if (!catalog.isPublished(id)) throw new AppException(ErrorCode.PLACE_NOT_FOUND);
         return PlaceDiscovery.detail(
             places.findVisible(id, null).orElseThrow(() -> new AppException(ErrorCode.PLACE_NOT_FOUND)),
-            catalog.samplePhotoUrls(id),
-            clock.instant()
-        );
+            catalog.samplePhotoUrls(id), clock.instant());
     }
 
     @Transactional(readOnly = true)
@@ -87,8 +64,6 @@ public class PlaceDiscoveryService {
         if (!Set.of("vi", "en").contains(locale)) throw new AppException(ErrorCode.VALIDATION_ERROR);
         return PlaceDiscovery.detail(
             places.findVisible(id, owner).orElseThrow(() -> new AppException(ErrorCode.PLACE_NOT_FOUND)),
-            catalog.samplePhotoUrls(id),
-            clock.instant()
-        );
+            catalog.samplePhotoUrls(id), clock.instant());
     }
 }

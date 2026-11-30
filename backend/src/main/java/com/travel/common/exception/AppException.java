@@ -4,7 +4,6 @@ import lombok.Getter;
 
 @Getter
 public class AppException extends RuntimeException {
-
     private final ErrorCode errorCode;
     private final java.util.Map<String, String> fieldErrors;
 

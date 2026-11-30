@@ -16,13 +16,11 @@ import org.springframework.web.bind.annotation.*;
 @Tag(name = "Authentication")
 @RequiredArgsConstructor
 public class GoogleAuthController {
-
     private final GoogleAuthService service;
 
     // TODO: Apply the same IP/account rate limits as other auth endpoints before public release.
     @PostMapping("/challenge")
-    @Operation(
-        summary = "Start Google sign-in",
+    @Operation(summary = "Start Google sign-in",
         description = "Short-lived single-use challenge; pass nonce into Google SDK. Web client ID is public configuration."
     )
     public ResponseEntity<ApiResponse<GoogleChallengeResponse>> challenge() {

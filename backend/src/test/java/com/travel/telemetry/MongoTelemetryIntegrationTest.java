@@ -19,7 +19,6 @@ import org.testcontainers.containers.*;
 import org.testcontainers.utility.DockerImageName;
 
 class MongoTelemetryIntegrationTest {
-
     static PostgreSQLContainer<?> pg;
     static GenericContainer<?> mongo;
     static JdbcTemplate jdbc;
@@ -40,22 +39,13 @@ class MongoTelemetryIntegrationTest {
         mongo.start();
         client = MongoClients.create(
             MongoClientSettings.builder()
-                .applyConnectionString(
-                    new ConnectionString("mongodb://" + mongo.getHost() + ":" + mongo.getMappedPort(27017))
-                )
+                .applyConnectionString(new ConnectionString("mongodb://" + mongo.getHost() + ":" + mongo.getMappedPort(27017)))
                 .applyToClusterSettings(s -> s.serverSelectionTimeout(1, TimeUnit.SECONDS))
-                .applyToSocketSettings(s -> s.readTimeout(1, TimeUnit.SECONDS))
-                .retryReads(false)
-                .retryWrites(false)
-                .build()
+                .applyToSocketSettings(s -> s.readTimeout(1, TimeUnit.SECONDS)).retryReads(false).retryWrites(false).build()
         );
         var beans = new StaticListableBeanFactory(Map.of("client", client));
-        store = new MongoExecutionStore(
-            beans.getBeanProvider(MongoClient.class),
-            "telemetry_test",
-            90,
-            Clock.systemUTC()
-        );
+        store = new MongoExecutionStore(beans.getBeanProvider(MongoClient.class), "telemetry_test", 90,
+            Clock.systemUTC());
         store.collection();
     }
 
@@ -187,6 +177,7 @@ class MongoTelemetryIntegrationTest {
     void mongoOutageDoesNotBlockPostgresAndRecoveryDrainsTheQueue() {
         UUID id = draft();
         mongo.getDockerClient().pauseContainerCmd(mongo.getContainerId()).exec();
+
         try {
             complete(id);
             publisher().tick();
@@ -200,6 +191,7 @@ class MongoTelemetryIntegrationTest {
         } finally {
             mongo.getDockerClient().unpauseContainerCmd(mongo.getContainerId()).exec();
         }
+
         jdbc.update("UPDATE ai_execution_outbox SET next_attempt_at=now() WHERE id=?", id);
         publisher().tick();
         assertThat(outbox.state().pending()).isZero();

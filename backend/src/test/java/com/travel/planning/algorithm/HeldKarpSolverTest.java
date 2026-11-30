@@ -17,7 +17,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class HeldKarpSolverTest {
-
     private HeldKarpSolver solver;
 
     @BeforeEach
@@ -80,10 +79,7 @@ class HeldKarpSolverTest {
         Place c = Place.builder().id(UUID.randomUUID()).name("C").latitude(16.1).longitude(108.1).build();
         Place d = Place.builder().id(UUID.randomUUID()).name("D").latitude(16.1).longitude(108.0).build();
 
-        TspRequest request = TspRequest.builder()
-            .places(List.of(a, c, b, d))
-            .roundTrip(true)
-            .startPlaceId(a.getId())
+        TspRequest request = TspRequest.builder().places(List.of(a, c, b, d)).roundTrip(true).startPlaceId(a.getId())
             .build();
 
         TspResult result = solver.solve(request);
@@ -110,12 +106,8 @@ class HeldKarpSolverTest {
         Place c = Place.builder().id(UUID.randomUUID()).name("C").latitude(16.1).longitude(108.1).build();
         Place d = Place.builder().id(UUID.randomUUID()).name("D").latitude(16.1).longitude(108.0).build();
 
-        TspRequest request = TspRequest.builder()
-            .places(List.of(a, b, c, d))
-            .roundTrip(false)
-            .startPlaceId(a.getId())
-            .endPlaceId(c.getId())
-            .build();
+        TspRequest request = TspRequest.builder().places(List.of(a, b, c, d)).roundTrip(false).startPlaceId(a.getId())
+            .endPlaceId(c.getId()).build();
 
         TspResult result = solver.solve(request);
 
@@ -132,20 +124,14 @@ class HeldKarpSolverTest {
         List<Place> places = new ArrayList<>();
         for (int i = 0; i < 17; i++) {
             places.add(
-                Place.builder()
-                    .id(UUID.randomUUID())
-                    .name("Place " + i)
-                    .latitude(16.0 + i * 0.01)
-                    .longitude(108.0 + i * 0.01)
-                    .build()
+                Place.builder().id(UUID.randomUUID()).name("Place " + i).latitude(16.0 + i * 0.01)
+                    .longitude(108.0 + i * 0.01).build()
             );
         }
 
         TspRequest request = TspRequest.builder().places(places).build();
 
-        assertThatThrownBy(() -> solver.solve(request))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
+        assertThatThrownBy(() -> solver.solve(request)).isInstanceOf(AppException.class).extracting("errorCode")
             .isEqualTo(ErrorCode.TSP_EXCEEDS_MAX_LOCATIONS);
     }
 
@@ -155,14 +141,11 @@ class HeldKarpSolverTest {
         Place a = Place.builder().id(UUID.randomUUID()).name("A").latitude(16.0).longitude(108.0).build();
         Place b = Place.builder().id(UUID.randomUUID()).name("B").latitude(16.1).longitude(108.1).build();
 
-        TspRequest request = TspRequest.builder()
-            .places(List.of(a, b))
+        TspRequest request = TspRequest.builder().places(List.of(a, b))
             .startPlaceId(UUID.randomUUID()) // ID không tồn tại
             .build();
 
-        assertThatThrownBy(() -> solver.solve(request))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
+        assertThatThrownBy(() -> solver.solve(request)).isInstanceOf(AppException.class).extracting("errorCode")
             .isEqualTo(ErrorCode.INVALID_TSP_LOCATIONS);
     }
 
@@ -171,14 +154,11 @@ class HeldKarpSolverTest {
     void solve_benchmarkPerformance_runsFast() {
         int n = 12;
         List<Place> places = new ArrayList<>();
+
         for (int i = 0; i < n; i++) {
             places.add(
-                Place.builder()
-                    .id(UUID.randomUUID())
-                    .name("Place " + i)
-                    .latitude(16.0 + Math.sin(i) * 0.1)
-                    .longitude(108.0 + Math.cos(i) * 0.1)
-                    .build()
+                Place.builder().id(UUID.randomUUID()).name("Place " + i).latitude(16.0 + Math.sin(i) * 0.1)
+                    .longitude(108.0 + Math.cos(i) * 0.1).build()
             );
         }
 
@@ -194,48 +174,25 @@ class HeldKarpSolverTest {
     @DisplayName("Kịch bản thực tế: Tối ưu lịch trình du lịch Đà Nẵng 5 địa điểm (Khứ hồi)")
     void solve_realWorldScenario_daNangTour() {
         // Tọa độ thực tế tại Đà Nẵng
-        Place startHotel = Place.builder()
-            .id(UUID.randomUUID())
-            .name("Khách sạn Mỹ Khê")
-            .latitude(16.0592)
-            .longitude(108.2464)
+        Place startHotel = Place.builder().id(UUID.randomUUID()).name("Khách sạn Mỹ Khê").latitude(16.0592)
+            .longitude(108.2464).build();
+
+        Place cauRong = Place.builder().id(UUID.randomUUID()).name("Cầu Rồng").latitude(16.0610).longitude(108.2272)
             .build();
 
-        Place cauRong = Place.builder()
-            .id(UUID.randomUUID())
-            .name("Cầu Rồng")
-            .latitude(16.0610)
-            .longitude(108.2272)
-            .build();
+        Place chuaLinhUng = Place.builder().id(UUID.randomUUID()).name("Chùa Linh Ứng (Sơn Trà)").latitude(16.1002)
+            .longitude(108.2758).build();
 
-        Place chuaLinhUng = Place.builder()
-            .id(UUID.randomUUID())
-            .name("Chùa Linh Ứng (Sơn Trà)")
-            .latitude(16.1002)
-            .longitude(108.2758)
-            .build();
+        Place nguHanhSon = Place.builder().id(UUID.randomUUID()).name("Ngũ Hành Sơn").latitude(16.0042)
+            .longitude(108.2631).build();
 
-        Place nguHanhSon = Place.builder()
-            .id(UUID.randomUUID())
-            .name("Ngũ Hành Sơn")
-            .latitude(16.0042)
-            .longitude(108.2631)
-            .build();
-
-        Place baNaHills = Place.builder()
-            .id(UUID.randomUUID())
-            .name("Bà Nà Hills")
-            .latitude(15.9988)
-            .longitude(107.9959)
-            .build();
+        Place baNaHills = Place.builder().id(UUID.randomUUID()).name("Bà Nà Hills").latitude(15.9988)
+            .longitude(107.9959).build();
 
         // Danh sách địa điểm đưa vào bị xáo trộn thứ tự
         List<Place> places = List.of(startHotel, baNaHills, chuaLinhUng, nguHanhSon, cauRong);
 
-        TspRequest request = TspRequest.builder()
-            .places(places)
-            .startPlaceId(startHotel.getId())
-            .roundTrip(true)
+        TspRequest request = TspRequest.builder().places(places).startPlaceId(startHotel.getId()).roundTrip(true)
             .build();
 
         TspResult result = solver.solve(request);
@@ -247,26 +204,17 @@ class HeldKarpSolverTest {
         // In kết quả trực quan ra console để kiểm tra
         System.out.println("\n=== KẾT QUẢ TỐI ƯU LỘ TRÌNH ĐÀ NẴNG (HELD-KARP TSP) ===");
         System.out.printf("Tổng quãng đường: %.2f km\n", result.getTotalDistanceMeters() / 1000.0);
-        System.out.printf(
-            "Tổng thời gian di chuyển ước tính: %d phút (%.1f giờ)\n",
-            result.getTotalDurationSeconds() / 60,
-            result.getTotalDurationSeconds() / 3600.0
-        );
+        System.out.printf("Tổng thời gian di chuyển ước tính: %d phút (%.1f giờ)\n",
+            result.getTotalDurationSeconds() / 60, result.getTotalDurationSeconds() / 3600.0);
         System.out.println("---------------------------------------------------------");
+
         for (int i = 0; i < result.getLegs().size(); i++) {
             RouteLeg leg = result.getLegs().get(i);
-            System.out.printf(
-                "Chặng %d: [%s] ➔ [%s]\n",
-                i + 1,
-                leg.getFromPlace().getName(),
-                leg.getToPlace().getName()
-            );
-            System.out.printf(
-                "   ↳ Khoảng cách: %.2f km | Thời gian: %d phút\n",
-                leg.getDistanceMeters() / 1000.0,
-                leg.getDurationSeconds() / 60
-            );
+            System.out.printf("Chặng %d: [%s] ➔ [%s]\n", i + 1, leg.getFromPlace().getName(), leg.getToPlace().getName());
+            System.out.printf("   ↳ Khoảng cách: %.2f km | Thời gian: %d phút\n", leg.getDistanceMeters() / 1000.0,
+                leg.getDurationSeconds() / 60);
         }
+
         System.out.println("=========================================================\n");
     }
 
@@ -311,9 +259,7 @@ class HeldKarpSolverTest {
                 null
             )
         )
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
+            .isInstanceOf(AppException.class).extracting("errorCode").isEqualTo(ErrorCode.RESOURCE_NOT_FOUND);
         assertThatThrownBy(() ->
             solver.solveFixedStart(
                 new double[][] {

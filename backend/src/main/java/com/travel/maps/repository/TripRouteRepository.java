@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class TripRouteRepository {
-
     private final JdbcTemplate jdbc;
 
     public record Dates(LocalDate start, LocalDate end, String status) {}
@@ -33,18 +32,16 @@ public class TripRouteRepository {
     }
 
     public Optional<Dates> ownedDates(UUID tripId, UUID owner) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT start_date, end_date, status FROM trips WHERE id = ? AND user_id = ? AND deleted_at IS NULL
                 """,
-                (row, index) ->
-                    new Dates(row.getObject(1, LocalDate.class), row.getObject(2, LocalDate.class), row.getString(3)),
-                tripId,
-                owner
-            )
-            .stream()
-            .findFirst();
+            (row, index) ->
+            new Dates(row.getObject(1, LocalDate.class), row.getObject(2, LocalDate.class), row.getString(3)),
+            tripId,
+            owner
+        )
+            .stream().findFirst();
     }
 
     public List<Waypoint> orderedPoints(UUID tripId, UUID owner, LocalDate date) {
@@ -59,11 +56,9 @@ public class TripRouteRepository {
             ORDER BY s.sequence, s.id LIMIT 101
             """,
             (row, index) ->
-                new Waypoint(
-                    row.getObject(1, UUID.class),
-                    new RoutePoint(row.getString(5), row.getObject(2, Double.class), row.getObject(3, Double.class)),
-                    row.getBoolean(4)
-                ),
+            new Waypoint(row.getObject(1, UUID.class),
+                new RoutePoint(row.getString(5), row.getObject(2, Double.class), row.getObject(3, Double.class)),
+                row.getBoolean(4)),
             tripId,
             owner,
             tripId,
@@ -73,8 +68,7 @@ public class TripRouteRepository {
     }
 
     public Optional<DaySettings> settings(UUID tripId, UUID owner, LocalDate date) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT d.origin_name, d.origin_address, d.origin_latitude, d.origin_longitude,
                        d.departure_time, d.return_to_start, d.travel_mode
@@ -84,25 +78,19 @@ public class TripRouteRepository {
                 WHERE i.id = (SELECT id FROM itineraries WHERE trip_id = ? ORDER BY updated_at DESC, id ASC LIMIT 1)
                   AND d.day_date = ?
                 """,
-                (row, index) ->
-                    new DaySettings(
-                        row.getString(1) == null
-                            ? null
-                            : new DaySettings.Origin(
-                                  row.getString(1),
-                                  row.getString(2),
-                                  row.getObject(3, Double.class),
-                                  row.getObject(4, Double.class)
-                              ),
-                        row.getObject(5, LocalTime.class),
-                        row.getBoolean(6),
-                        TravelMode.valueOf(row.getString(7))
-                    ),
-                owner,
-                tripId,
-                date
-            )
-            .stream()
-            .findFirst();
+            (row, index) ->
+            new DaySettings(
+                row.getString(1) == null ? null
+                    : new DaySettings.Origin(row.getString(1), row.getString(2), row.getObject(3, Double.class),
+                    row.getObject(4, Double.class)),
+                row.getObject(5, LocalTime.class),
+                row.getBoolean(6),
+                TravelMode.valueOf(row.getString(7))
+            ),
+            owner,
+            tripId,
+            date
+        )
+            .stream().findFirst();
     }
 }

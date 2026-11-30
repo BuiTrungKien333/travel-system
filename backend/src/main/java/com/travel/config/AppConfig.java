@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Primary;
 
 @Configuration
 public class AppConfig {
-
     @Bean
     @Primary
     public ObjectMapper objectMapper() {

@@ -14,27 +14,20 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class TripDayRoutingServiceTest {
-
     private final TripRouteRepository repository = mock(TripRouteRepository.class);
     private final MapboxDirectionsService directions = mock(MapboxDirectionsService.class);
-    private final TripDayRoutingService service = new TripDayRoutingService(
-        repository,
-        directions,
+    private final TripDayRoutingService service = new TripDayRoutingService(repository, directions,
         Clock.fixed(Instant.parse("2026-11-10T05:00:00Z"), ZoneOffset.UTC),
-        new HeldKarpSolver(new HaversineDistanceMatrixService())
-    );
+        new HeldKarpSolver(new HaversineDistanceMatrixService()));
     private final UUID owner = UUID.randomUUID(),
-        trip = UUID.randomUUID();
+    trip = UUID.randomUUID();
     private final LocalDate date = LocalDate.of(2026, 11, 10);
 
     private List<TripRouteRepository.Waypoint> prepare(boolean visited) {
         var points = new ArrayList<TripRouteRepository.Waypoint>();
         for (int i = 0; i < 4; i++) points.add(
-            new TripRouteRepository.Waypoint(
-                UUID.randomUUID(),
-                new RoutePoint(null, 16.0 + i * .01, 108.0),
-                visited && (i == 0 || i == 2)
-            )
+            new TripRouteRepository.Waypoint(UUID.randomUUID(), new RoutePoint(null, 16.0 + i * .01, 108.0),
+                visited && (i == 0 || i == 2))
         );
         when(repository.ownedDates(trip, owner)).thenReturn(
             Optional.of(new TripRouteRepository.Dates(date, date, "IN_PROGRESS"))
@@ -119,12 +112,8 @@ class TripDayRoutingServiceTest {
         var origin = new com.travel.itinerary.dto.DaySettings.Origin("Hotel", "Address", 16.0, 108.0);
         when(repository.settings(trip, owner, date)).thenReturn(
             Optional.of(
-                new com.travel.itinerary.dto.DaySettings(
-                    origin,
-                    LocalTime.of(8, 0),
-                    true,
-                    com.travel.itinerary.dto.DaySettings.TravelMode.DRIVE
-                )
+                new com.travel.itinerary.dto.DaySettings(origin, LocalTime.of(8, 0), true,
+                    com.travel.itinerary.dto.DaySettings.TravelMode.DRIVE)
             )
         );
         var costs = matrix(6);

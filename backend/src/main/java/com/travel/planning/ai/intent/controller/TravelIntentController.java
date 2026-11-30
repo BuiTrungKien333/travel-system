@@ -5,6 +5,8 @@ import com.travel.planning.ai.intent.dto.response.IntentAnalysisResponse;
 import com.travel.planning.ai.intent.dto.response.IntentSearchResponse;
 import com.travel.planning.ai.intent.service.TravelIntentService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -19,8 +21,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @Profile({ "dev", "rag-demo" })
 @RequestMapping("/api/v1/public/planning/retrieval")
+@Tag(name = "Planning - Retrieval & Intent")
+@SecurityRequirement(name = "bearerAuth")
 public class TravelIntentController {
-
     private final TravelIntentService service;
 
     public TravelIntentController(TravelIntentService service) {

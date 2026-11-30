@@ -14,7 +14,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MemoryResponse {
-
     private UUID id;
     private long version;
     private UUID userId;

@@ -15,7 +15,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 public class Memory extends BaseEntity {
-
     @Version
     private long version;
 

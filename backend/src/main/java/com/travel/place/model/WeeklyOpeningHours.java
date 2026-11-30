@@ -22,6 +22,7 @@ public record WeeklyOpeningHours(
         if (schedules == null || dayOfWeek == null) {
             return DaySchedule.unverified(dayOfWeek);
         }
+
         return schedules.getOrDefault(dayOfWeek, DaySchedule.unverified(dayOfWeek));
     }
 
@@ -41,6 +42,7 @@ public record WeeklyOpeningHours(
 
         // 1. Kiểm tra xem ca qua đêm của ngày hôm trước có đang tiếp diễn vào rạng sáng hôm nay không
         DaySchedule yesterdaySchedule = getSchedule(yesterday);
+
         if (yesterdaySchedule.isOvernight()) {
             // Ví dụ hôm qua mở 18:00 - 02:00 sáng hôm sau. Nếu time < 02:00 -> thuộc ca hôm qua
             if (time.isBefore(yesterdaySchedule.closeTime())) {

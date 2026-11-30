@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class WeatherRiskLevelTest {
-
     @Test
     @DisplayName("evaluate should identify HAZARDOUS weather conditions")
     void evaluate_hazardousConditions() {

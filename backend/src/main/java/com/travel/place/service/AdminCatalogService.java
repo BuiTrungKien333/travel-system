@@ -22,10 +22,8 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @PreAuthorize("hasRole('ADMIN') and hasAuthority('admin:catalog')")
 public class AdminCatalogService {
-
-    private static final String FROM =
-        " FROM places p JOIN place_retrieval_profiles r ON r.place_id=p.id " +
-        "LEFT JOIN provinces province ON province.id=p.province_id WHERE p.source='INTERNAL'";
+    private static final String FROM = " FROM places p JOIN place_retrieval_profiles r ON r.place_id=p.id " +
+    "LEFT JOIN provinces province ON province.id=p.province_id WHERE p.source='INTERNAL'";
     private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("[A-Z][A-Z0-9_]{1,29}");
 
     private final JdbcTemplate jdbc;
@@ -33,32 +31,11 @@ public class AdminCatalogService {
 
     public record ProvinceOption(String code, String name) {}
 
-    public record Entry(
-        UUID id,
-        String name,
-        String address,
-        String category,
-        double latitude,
-        double longitude,
-        String provinceCode,
-        String province,
-        LocalTime openingTime,
-        LocalTime closingTime,
-        String weeklyOpeningHours,
-        PlaceType placeType,
-        List<String> samplePhotoUrls,
-        String description,
-        List<String> tags,
-        int estimatedDurationMinutes,
-        String sourceUrl,
-        LocalDate reviewedOn,
-        String verificationScope,
-        String coordinatesQuality,
-        String hoursQuality,
-        boolean approved,
-        Instant archivedAt,
-        int version
-    ) {}
+    public record Entry(UUID id, String name, String address, String category, double latitude, double longitude,
+        String provinceCode, String province, LocalTime openingTime, LocalTime closingTime, String weeklyOpeningHours,
+        PlaceType placeType, List<String> samplePhotoUrls, String description, List<String> tags,
+        int estimatedDurationMinutes, String sourceUrl, LocalDate reviewedOn, String verificationScope,
+        String coordinatesQuality, String hoursQuality, boolean approved, Instant archivedAt, int version) {}
 
     public record Page(List<Entry> content, int page, int size, long totalElements) {}
 
@@ -88,18 +65,14 @@ public class AdminCatalogService {
 
     @Transactional(readOnly = true)
     public List<ProvinceOption> provinces() {
-        return jdbc.query("SELECT code,name FROM provinces WHERE code ~ '^[0-9]{2}$' ORDER BY name,code", (rs, row) ->
-            new ProvinceOption(rs.getString("code"), rs.getString("name"))
-        );
+        return jdbc.query("SELECT code,name FROM provinces WHERE code ~ '^[0-9]{2}$' ORDER BY name,code",
+            (rs, row) -> new ProvinceOption(rs.getString("code"), rs.getString("name")));
     }
 
     @Transactional(readOnly = true)
     public Page list(int page, int size, String provinceCode, String status, String tag, String query) {
         if (
-            page < 0 ||
-            size < 1 ||
-            size > 100 ||
-            (query != null && query.length() > 200) ||
+            page < 0 || size < 1 || size > 100 || (query != null && query.length() > 200) ||
             (provinceCode != null && !provinceCode.isBlank() && !provinceCode.matches("\\d{2}"))
         ) throw new AppException(ErrorCode.VALIDATION_ERROR);
         String normalizedStatus = status == null || status.isBlank() ? "ALL" : status.trim().toUpperCase(Locale.ROOT);
@@ -109,48 +82,46 @@ public class AdminCatalogService {
 
         StringBuilder where = new StringBuilder(FROM);
         List<Object> args = new ArrayList<>();
+
         if (provinceCode != null && !provinceCode.isBlank()) {
             where.append(" AND province.code=?");
             args.add(provinceCode.trim());
         }
+
         switch (normalizedStatus) {
             case "PENDING" -> where.append(" AND r.archived_at IS NULL AND NOT r.approved");
             case "APPROVED" -> where.append(" AND r.archived_at IS NULL AND r.approved");
             case "ARCHIVED" -> where.append(" AND r.archived_at IS NOT NULL");
-            default -> {
-            }
+            default -> {}
         }
+
         if (tag != null && !tag.isBlank()) {
             String normalizedTag = tag.trim().toUpperCase(Locale.ROOT);
             if (!TAG.matcher(normalizedTag).matches()) throw new AppException(ErrorCode.VALIDATION_ERROR);
             where.append(" AND ? = ANY(r.tags)");
             args.add(normalizedTag);
         }
+
         if (query != null && !query.isBlank()) {
             String search = "%" + escapeLike(query.trim()) + "%";
             where.append(
                 " AND (p.name ILIKE ? ESCAPE E'\\\\' OR p.address ILIKE ? ESCAPE E'\\\\' " +
-                    "OR coalesce(r.description,'') ILIKE ? ESCAPE E'\\\\')"
+                "OR coalesce(r.description,'') ILIKE ? ESCAPE E'\\\\')"
             );
             args.add(search);
             args.add(search);
             args.add(search);
         }
 
-        String select =
-            "SELECT p.id,p.name,p.address,p.category,p.latitude,p.longitude,province.code province_code," +
-            "province.name province_name,p.opening_time,p.closing_time,p.weekly_opening_hours,p.place_type,p.sample_photo_urls," +
-            "r.description,r.tags,r.estimated_duration_minutes,r.source_url,r.reviewed_on,r.verification_scope," +
-            "r.coordinates_quality,r.hours_quality,r.approved,r.archived_at,r.content_version" +
-            where;
+        String select = "SELECT p.id,p.name,p.address,p.category,p.latitude,p.longitude,province.code province_code," +
+        "province.name province_name,p.opening_time,p.closing_time,p.weekly_opening_hours,p.place_type,p.sample_photo_urls," +
+        "r.description,r.tags,r.estimated_duration_minutes,r.source_url,r.reviewed_on,r.verification_scope," +
+        "r.coordinates_quality,r.hours_quality,r.approved,r.archived_at,r.content_version" + where;
         List<Object> pageArgs = new ArrayList<>(args);
         pageArgs.add(size);
         pageArgs.add((long) page * size);
-        List<Entry> content = jdbc.query(
-            select + " ORDER BY p.name,p.id LIMIT ? OFFSET ?",
-            this::mapEntry,
-            pageArgs.toArray()
-        );
+        List<Entry> content = jdbc.query(select + " ORDER BY p.name,p.id LIMIT ? OFFSET ?", this::mapEntry,
+            pageArgs.toArray());
         Long total = jdbc.queryForObject("SELECT count(*)" + where, Long.class, args.toArray());
         return new Page(content, page, size, total == null ? 0 : total);
     }
@@ -278,11 +249,8 @@ public class AdminCatalogService {
         checkVersion(before, request.version());
         if (before.archivedAt() != null) throw new AppException(ErrorCode.PLACE_NOT_FOUND);
         if (before.approved() == request.approved()) return;
-        jdbc.update(
-            "UPDATE place_retrieval_profiles SET approved=?,content_version=content_version+1 WHERE place_id=?",
-            request.approved(),
-            id
-        );
+        jdbc.update("UPDATE place_retrieval_profiles SET approved=?,content_version=content_version+1 WHERE place_id=?",
+            request.approved(), id);
         Entry after = find(id);
         recordReviewEvent(id, before.approved(), request.approved());
         audit(id, "REVIEW", before, after);
@@ -300,18 +268,15 @@ public class AdminCatalogService {
         );
         if (
             request.samplePhotoUrls().size() > 8 ||
-            request.samplePhotoUrls().stream().distinct().count() != request.samplePhotoUrls().size() ||
-            request
-                .samplePhotoUrls()
-                .stream()
-                .anyMatch(url -> !isHttpsUrl(url))
+            request.samplePhotoUrls().stream().distinct().count() != request.samplePhotoUrls().size() || request
+                .samplePhotoUrls().stream().anyMatch(url -> !isHttpsUrl(url))
         ) throw new AppException(ErrorCode.VALIDATION_ERROR);
+
         try {
             URI source = URI.create(request.sourceUrl().trim());
             if (
                 source.getScheme() == null ||
-                !Set.of("http", "https").contains(source.getScheme().toLowerCase(Locale.ROOT)) ||
-                source.getHost() == null
+                !Set.of("http", "https").contains(source.getScheme().toLowerCase(Locale.ROOT)) || source.getHost() == null
             ) throw new AppException(ErrorCode.VALIDATION_ERROR);
         } catch (IllegalArgumentException ex) {
             throw new AppException(ErrorCode.VALIDATION_ERROR);
@@ -319,11 +284,8 @@ public class AdminCatalogService {
     }
 
     private UUID provinceId(String code) {
-        List<UUID> ids = jdbc.query(
-            "SELECT id FROM provinces WHERE code=? AND code ~ '^[0-9]{2}$'",
-            (rs, row) -> rs.getObject("id", UUID.class),
-            code
-        );
+        List<UUID> ids = jdbc.query("SELECT id FROM provinces WHERE code=? AND code ~ '^[0-9]{2}$'",
+            (rs, row) -> rs.getObject("id", UUID.class), code);
         if (ids.isEmpty()) throw new AppException(ErrorCode.PROVINCE_NOT_FOUND);
         return ids.getFirst();
     }
@@ -347,13 +309,8 @@ public class AdminCatalogService {
     }
 
     private void recordReviewEvent(UUID id, boolean wasApproved, boolean isApproved) {
-        jdbc.update(
-            "INSERT INTO admin_catalog_events(actor_id,place_id,was_approved,is_approved) VALUES (?,?,?,?)",
-            SecurityUtils.getCurrentUserId(),
-            id,
-            wasApproved,
-            isApproved
-        );
+        jdbc.update("INSERT INTO admin_catalog_events(actor_id,place_id,was_approved,is_approved) VALUES (?,?,?,?)",
+            SecurityUtils.getCurrentUserId(), id, wasApproved, isApproved);
     }
 
     private void insertProfile(UUID id, PlaceRequest request) {
@@ -381,12 +338,10 @@ public class AdminCatalogService {
     private Entry lock(UUID id) {
         List<Entry> entries = jdbc.query(
             "SELECT p.id,p.name,p.address,p.category,p.latitude,p.longitude," +
-                "province.code province_code,province.name province_name,p.opening_time,p.closing_time," +
-                "p.weekly_opening_hours,p.place_type,p.sample_photo_urls,r.description,r.tags,r.estimated_duration_minutes," +
-                "r.source_url,r.reviewed_on,r.verification_scope,r.coordinates_quality,r.hours_quality," +
-                "r.approved,r.archived_at,r.content_version" +
-                FROM +
-                " AND p.id=? FOR UPDATE OF p,r",
+            "province.code province_code,province.name province_name,p.opening_time,p.closing_time," +
+            "p.weekly_opening_hours,p.place_type,p.sample_photo_urls,r.description,r.tags,r.estimated_duration_minutes," +
+            "r.source_url,r.reviewed_on,r.verification_scope,r.coordinates_quality,r.hours_quality," +
+            "r.approved,r.archived_at,r.content_version" + FROM + " AND p.id=? FOR UPDATE OF p,r",
             this::mapEntry,
             id
         );
@@ -397,12 +352,10 @@ public class AdminCatalogService {
     private Entry find(UUID id) {
         List<Entry> entries = jdbc.query(
             "SELECT p.id,p.name,p.address,p.category,p.latitude,p.longitude," +
-                "province.code province_code,province.name province_name,p.opening_time,p.closing_time," +
-                "p.weekly_opening_hours,p.place_type,p.sample_photo_urls,r.description,r.tags,r.estimated_duration_minutes," +
-                "r.source_url,r.reviewed_on,r.verification_scope,r.coordinates_quality,r.hours_quality," +
-                "r.approved,r.archived_at,r.content_version" +
-                FROM +
-                " AND p.id=?",
+            "province.code province_code,province.name province_name,p.opening_time,p.closing_time," +
+            "p.weekly_opening_hours,p.place_type,p.sample_photo_urls,r.description,r.tags,r.estimated_duration_minutes," +
+            "r.source_url,r.reviewed_on,r.verification_scope,r.coordinates_quality,r.hours_quality," +
+            "r.approved,r.archived_at,r.content_version" + FROM + " AND p.id=?",
             this::mapEntry,
             id
         );
@@ -420,38 +373,22 @@ public class AdminCatalogService {
         String type = rs.getString("place_type");
         java.sql.Array photoArray = rs.getArray("sample_photo_urls");
         List<String> samplePhotoUrls = photoArray == null ? List.of() : Arrays.asList((String[]) photoArray.getArray());
-        return new Entry(
-            rs.getObject("id", UUID.class),
-            rs.getString("name"),
-            rs.getString("address"),
-            rs.getString("category"),
-            rs.getDouble("latitude"),
-            rs.getDouble("longitude"),
-            rs.getString("province_code"),
-            rs.getString("province_name"),
-            rs.getObject("opening_time", LocalTime.class),
-            rs.getObject("closing_time", LocalTime.class),
-            rs.getString("weekly_opening_hours"),
-            type == null ? PlaceType.UNSPECIFIED : PlaceType.valueOf(type),
-            samplePhotoUrls,
-            rs.getString("description"),
-            tags,
-            rs.getInt("estimated_duration_minutes"),
-            rs.getString("source_url"),
-            rs.getObject("reviewed_on", LocalDate.class),
-            rs.getString("verification_scope"),
-            rs.getString("coordinates_quality"),
-            rs.getString("hours_quality"),
-            rs.getBoolean("approved"),
+        return new Entry(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("address"),
+            rs.getString("category"), rs.getDouble("latitude"), rs.getDouble("longitude"),
+            rs.getString("province_code"), rs.getString("province_name"), rs.getObject("opening_time", LocalTime.class),
+            rs.getObject("closing_time", LocalTime.class), rs.getString("weekly_opening_hours"),
+            type == null ? PlaceType.UNSPECIFIED : PlaceType.valueOf(type), samplePhotoUrls,
+            rs.getString("description"), tags, rs.getInt("estimated_duration_minutes"), rs.getString("source_url"),
+            rs.getObject("reviewed_on", LocalDate.class), rs.getString("verification_scope"),
+            rs.getString("coordinates_quality"), rs.getString("hours_quality"), rs.getBoolean("approved"),
             Optional.ofNullable(rs.getTimestamp("archived_at")).map(java.sql.Timestamp::toInstant).orElse(null),
-            rs.getInt("content_version")
-        );
+            rs.getInt("content_version"));
     }
 
     private void audit(UUID id, String action, Entry before, Entry after) {
         jdbc.update(
             "INSERT INTO admin_catalog_audit_events(actor_id,place_id,action,before_data,after_data) " +
-                "VALUES (?,?,?,?::jsonb,?::jsonb)",
+            "VALUES (?,?,?,?::jsonb,?::jsonb)",
             SecurityUtils.getCurrentUserId(),
             id,
             action,

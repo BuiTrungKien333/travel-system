@@ -18,7 +18,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j(topic = "USER_SERVICE")
 public class UserServiceImpl implements UserService {
-
     private final UserRepository userRepository;
 
     @Override
@@ -67,14 +66,8 @@ public class UserServiceImpl implements UserService {
     }
 
     private UserProfileResponse mapToUserProfileResponse(User user) {
-        return UserProfileResponse.builder()
-            .id(user.getId())
-            .email(user.getEmail())
-            .fullName(user.getFullName())
-            .role(user.getRole())
-            .avatarUrl(user.getAvatarUrl())
-            .createdAt(user.getCreatedAt())
-            .updatedAt(user.getUpdatedAt())
-            .build();
+        return UserProfileResponse.builder().id(user.getId()).email(user.getEmail()).fullName(user.getFullName())
+            .role(user.getRole()).avatarUrl(user.getAvatarUrl()).createdAt(user.getCreatedAt())
+            .updatedAt(user.getUpdatedAt()).build();
     }
 }

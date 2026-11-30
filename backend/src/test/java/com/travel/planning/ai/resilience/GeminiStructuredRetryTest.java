@@ -17,7 +17,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class GeminiStructuredRetryTest {
-
     @Test
     void nonGemini3ModelsDoNotReceiveAnUnsupportedThinkingLevel() {
         var properties = new RagProperties();
@@ -26,9 +25,7 @@ class GeminiStructuredRetryTest {
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new GeminiStructuredClient(properties, new ObjectMapper(), builder.build());
-        server
-            .expect(anything())
-            .andExpect(jsonPath("$.generationConfig.thinkingConfig").doesNotExist())
+        server.expect(anything()).andExpect(jsonPath("$.generationConfig.thinkingConfig").doesNotExist())
             .andRespond(withSuccess(envelope(), MediaType.APPLICATION_JSON));
         assertThat(client.generate("instruction", "input", Map.of()).path("ok").asBoolean()).isTrue();
         server.verify();
@@ -46,16 +43,13 @@ class GeminiStructuredRetryTest {
         var server = MockRestServiceServer.bindTo(builder).build();
         var client = new GeminiStructuredClient(properties, mapper, builder.build(), context, executor);
         String url = properties.getBaseUrl() + "/models/" + properties.getIntentModel() + ":generateContent";
-        server
-            .expect(requestTo(url))
-            .andExpect(header("x-goog-api-key", "fixture-key"))
+        server.expect(requestTo(url)).andExpect(header("x-goog-api-key", "fixture-key"))
             .andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
-        server
-            .expect(requestTo(url))
-            .andExpect(header("x-goog-api-key", "fixture-key"))
+        server.expect(requestTo(url)).andExpect(header("x-goog-api-key", "fixture-key"))
             .andRespond(withSuccess(envelope(), MediaType.APPLICATION_JSON));
         server.expect(requestTo(url)).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         server.expect(requestTo(url)).andRespond(withSuccess(envelope(), MediaType.APPLICATION_JSON));
+
         try (var scope = context.ensure()) {
             assertThat(client.generate(INTENT, "instruction", "input", Map.of()).get("ok").asBoolean()).isTrue();
             assertThatThrownBy(() -> client.generate(ALLOCATION, "instruction", "input", Map.of())).isInstanceOf(
@@ -69,6 +63,7 @@ class GeminiStructuredRetryTest {
             assertThat(report.stages().get(2).retryDecision()).isEqualTo("REQUEST_RETRY_LIMIT_REACHED");
             assertThat(report.stages().get(4).source()).isEqualTo("AI");
         }
+
         server.verify();
     }
 

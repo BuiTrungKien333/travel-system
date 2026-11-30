@@ -11,7 +11,6 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class TspRequest {
-
     @Builder.Default
     private List<Place> places = List.of();
 

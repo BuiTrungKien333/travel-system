@@ -16,19 +16,14 @@ public record GenerateDraftRequest(
     @Valid Preferences preferences,
     @Size(max = 600) String additionalText
 ) {
-    public GenerateDraftRequest(
-        String text,
-        LocalDate startDate,
-        Origin origin,
-        Boolean roundTrip,
-        Integer restMinutes
-    ) {
+    public GenerateDraftRequest(String text, LocalDate startDate, Origin origin, Boolean roundTrip, Integer restMinutes) {
         this(text, startDate, origin, roundTrip, restMinutes, null, null);
     }
 
     public GenerateDraftRequest {
         if (roundTrip == null) roundTrip = true;
         if (restMinutes == null) restMinutes = 45;
+
         if (additionalText != null) {
             additionalText = additionalText.trim();
             if (additionalText.isEmpty()) additionalText = null;
@@ -91,18 +86,10 @@ public record GenerateDraftRequest(
         }
 
         public TravelIntent toIntent() {
-            return new TravelIntent(
-                destination,
-                numberOfDays,
-                interests.stream().map(Enum::name).distinct().toList(),
-                excludedTags.stream().map(Enum::name).distinct().toList(),
-                dailyStartTime,
-                dailyEndTime,
-                travelPace == null ? null : travelPace.name(),
-                mustVisitNames.stream().distinct().toList(),
-                excludedPlaceNames.stream().distinct().toList(),
-                Map.of()
-            );
+            return new TravelIntent(destination, numberOfDays, interests.stream().map(Enum::name).distinct().toList(),
+                excludedTags.stream().map(Enum::name).distinct().toList(), dailyStartTime, dailyEndTime,
+                travelPace == null ? null : travelPace.name(), mustVisitNames.stream().distinct().toList(),
+                excludedPlaceNames.stream().distinct().toList(), Map.of());
         }
     }
 }

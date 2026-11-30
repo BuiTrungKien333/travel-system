@@ -21,7 +21,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Component
 @RequiredArgsConstructor
 public class MediaPersistenceHelper {
-
     private final MediaRepository mediaRepository;
     private final MemoryRepository memoryRepository;
     private final MediaDeletionRepository deletions;
@@ -29,23 +28,15 @@ public class MediaPersistenceHelper {
     @Transactional(readOnly = true)
     public void validateOwner(UUID owner, UUID trip, UUID id) {
         requireOwner(
-            memoryRepository
-                .findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new AppException(ErrorCode.MEMORY_NOT_FOUND)),
-            owner,
-            trip
-        );
+            memoryRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(() -> new AppException(ErrorCode.MEMORY_NOT_FOUND)),
+            owner, trip);
     }
 
     @Transactional(readOnly = true)
     public Optional<UploadResponse> uploaded(UUID owner, UUID trip, UUID id, String hash) {
         requireOwner(
-            memoryRepository
-                .findByIdAndDeletedAtIsNull(id)
-                .orElseThrow(() -> new AppException(ErrorCode.MEMORY_NOT_FOUND)),
-            owner,
-            trip
-        );
+            memoryRepository.findByIdAndDeletedAtIsNull(id).orElseThrow(() -> new AppException(ErrorCode.MEMORY_NOT_FOUND)),
+            owner, trip);
         rejectRemovedUpload(id, hash);
         return mediaRepository.findByMemoryIdAndUploadHash(id, hash).map(this::response);
     }
@@ -58,14 +49,8 @@ public class MediaPersistenceHelper {
         rejectRemovedUpload(id, hash);
         var existing = mediaRepository.findByMemoryIdAndUploadHash(id, hash);
         if (existing.isPresent()) return response(existing.get());
-        Media media = Media.create(
-            uploaded.getUrl(),
-            uploaded.getMimeType(),
-            uploaded.getFileSize(),
-            uploaded.getWidth(),
-            uploaded.getHeight(),
-            memory.getMedia().size()
-        );
+        Media media = Media.create(uploaded.getUrl(), uploaded.getMimeType(), uploaded.getFileSize(),
+            uploaded.getWidth(), uploaded.getHeight(), memory.getMedia().size());
         media.identifyUpload(hash, uploaded.getPublicId());
         memory.addMedia(media);
         return response(mediaRepository.saveAndFlush(media));
@@ -82,14 +67,8 @@ public class MediaPersistenceHelper {
     }
 
     private UploadResponse response(Media media) {
-        return UploadResponse.builder()
-            .mediaId(media.getId())
-            .url(media.getUrl())
-            .publicId(media.getPublicId())
-            .mimeType(media.getMimeType())
-            .fileSize(media.getFileSize())
-            .width(media.getWidth())
-            .height(media.getHeight())
+        return UploadResponse.builder().mediaId(media.getId()).url(media.getUrl()).publicId(media.getPublicId())
+            .mimeType(media.getMimeType()).fileSize(media.getFileSize()).width(media.getWidth()).height(media.getHeight())
             .build();
     }
 }

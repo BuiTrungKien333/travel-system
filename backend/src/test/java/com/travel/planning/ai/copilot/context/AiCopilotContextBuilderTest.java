@@ -18,7 +18,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class AiCopilotContextBuilderTest {
-
     private AiCopilotContextBuilder contextBuilder;
 
     @BeforeEach
@@ -43,39 +42,15 @@ class AiCopilotContextBuilderTest {
     void buildUserPrompt_formatsContextCorrectly() {
         LocalDate date = LocalDate.of(2026, 10, 1);
         UUID p1Id = UUID.randomUUID();
-        ScheduleItemContext item1 = new ScheduleItemContext(
-            p1Id,
-            "Bảo tàng Chăm",
-            16.05,
-            108.22,
-            PlaceType.INDOOR,
-            LocalTime.of(8, 0),
-            LocalTime.of(17, 0),
-            date.atTime(17, 30),
-            60,
-            0.0,
-            0
-        );
+        ScheduleItemContext item1 = new ScheduleItemContext(p1Id, "Bảo tàng Chăm", 16.05, 108.22, PlaceType.INDOOR,
+            LocalTime.of(8, 0), LocalTime.of(17, 0), date.atTime(17, 30), 60, 0.0, 0);
 
-        DetectedIssue issue = new DetectedIssue(
-            p1Id,
-            "Bảo tàng Chăm",
-            date.atTime(17, 30),
-            IssueCategory.CLOSING_TIME_CONFLICT,
-            IssueSeverity.CRITICAL,
-            "Đến sau giờ đóng cửa",
-            "Đảo thứ tự lên trước",
-            Map.of()
-        );
+        DetectedIssue issue = new DetectedIssue(p1Id, "Bảo tàng Chăm", date.atTime(17, 30),
+            IssueCategory.CLOSING_TIME_CONFLICT, IssueSeverity.CRITICAL, "Đến sau giờ đóng cửa", "Đảo thứ tự lên trước",
+            Map.of());
 
-        AiCopilotPromptContext context = new AiCopilotPromptContext(
-            "Đà Nẵng",
-            date,
-            List.of(item1),
-            List.of(issue),
-            "Nhiệt độ 28-32°C, có mưa rào chiều",
-            "Đi cùng gia đình"
-        );
+        AiCopilotPromptContext context = new AiCopilotPromptContext("Đà Nẵng", date, List.of(item1), List.of(issue),
+            "Nhiệt độ 28-32°C, có mưa rào chiều", "Đi cùng gia đình");
 
         String prompt = contextBuilder.buildUserPrompt(context);
 

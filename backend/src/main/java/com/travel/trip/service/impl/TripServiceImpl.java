@@ -37,7 +37,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class TripServiceImpl implements TripService {
-
     private final TripRepository trips;
     private final TripPlaceRepository tripPlaces;
     private final PlaceRepository places;
@@ -52,28 +51,22 @@ public class TripServiceImpl implements TripService {
         Trip trip = lockedTrip(userId, tripId);
         ensureMutable(trip);
         Place place;
+
         if (request.placeId() != null) {
-            place = places
-                .findVisible(request.placeId(), userId)
+            place = places.findVisible(request.placeId(), userId)
                 .orElseThrow(() -> new AppException(ErrorCode.PLACE_NOT_FOUND));
         } else {
-            place = Place.builder()
-                .source("USER")
-                .ownerId(userId)
-                .name(request.name().trim())
-                .address(trim(request.address()))
-                .providerPlaceId(trim(request.providerPlaceId()))
-                .latitude(request.latitude())
-                .longitude(request.longitude())
-                .category(trim(request.category()))
-                .build();
+            place = Place.builder().source("USER").ownerId(userId).name(request.name().trim())
+                .address(trim(request.address())).providerPlaceId(trim(request.providerPlaceId()))
+                .latitude(request.latitude()).longitude(request.longitude()).category(trim(request.category())).build();
+
             if (request.provinceId() != null) {
                 place.setProvince(
-                    provinces
-                        .findById(request.provinceId())
+                    provinces.findById(request.provinceId())
                         .orElseThrow(() -> new AppException(ErrorCode.PROVINCE_NOT_FOUND))
                 );
             }
+
             place = places.save(place);
         }
 
@@ -81,13 +74,9 @@ public class TripServiceImpl implements TripService {
             throw new AppException(ErrorCode.TRIP_PLACE_ALREADY_EXISTS);
         }
 
-        TripPlace link = TripPlace.builder()
-            .trip(trip)
-            .place(place)
-            .priority(request.priority() == null ? 0 : request.priority())
-            .estimatedDuration(request.estimatedDuration())
-            .notes(trim(request.notes()))
-            .build();
+        TripPlace link = TripPlace.builder().trip(trip).place(place)
+            .priority(request.priority() == null ? 0 : request.priority()).estimatedDuration(request.estimatedDuration())
+            .notes(trim(request.notes())).build();
         tripPlaces.saveAndFlush(link);
         movePlace(link, request.plannedOrder());
         tripPlaces.flush();
@@ -98,54 +87,41 @@ public class TripServiceImpl implements TripService {
     @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<TripPlaceResponse> addPlaces(UUID userId, UUID tripId, AddTripPlacesRequest request) {
         // Resolve route I/O first; append and computed arrivals then commit together.
-        var schedule =
-            request.date() == null
-                ? null
-                : daySchedules.prepareAppend(userId, tripId, request.date(), request.placeIds());
+        var schedule = request.date() == null ? null
+            : daySchedules.prepareAppend(userId, tripId, request.date(), request.placeIds());
         return new TransactionTemplate(transactions).execute(status ->
             addPlacesAtomically(userId, tripId, request, schedule)
         );
     }
 
-    private List<TripPlaceResponse> addPlacesAtomically(
-        UUID userId,
-        UUID tripId,
-        AddTripPlacesRequest request,
-        com.travel.itinerary.dto.request.SaveItineraryDayRequest schedule
-    ) {
+    private List<TripPlaceResponse> addPlacesAtomically(UUID userId, UUID tripId, AddTripPlacesRequest request,
+        com.travel.itinerary.dto.request.SaveItineraryDayRequest schedule) {
         Trip trip = lockedTrip(userId, tripId);
         ensureMutable(trip);
         if (
-            schedule != null &&
-            (!Objects.equals(schedule.expectedTripVersion(), trip.getVersion()) ||
+            schedule != null && (!Objects.equals(schedule.expectedTripVersion(), trip.getVersion()) ||
                 !Objects.equals(schedule.expectedUpdatedAt(), itineraryService.get(userId, tripId).updatedAt()))
         ) {
             throw new AppException(ErrorCode.ITINERARY_CHANGED);
         }
+
         if (new HashSet<>(request.placeIds()).size() != request.placeIds().size()) {
             throw new AppException(ErrorCode.VALIDATION_ERROR);
         }
 
-        var visible = places
-            .findVisibleByIds(request.placeIds(), userId)
-            .stream()
+        var visible = places.findVisibleByIds(request.placeIds(), userId).stream()
             .collect(Collectors.toMap(Place::getId, Function.identity()));
         if (visible.size() != request.placeIds().size()) {
             throw new AppException(ErrorCode.PLACE_NOT_FOUND);
         }
 
         var ordered = orderedPlaces(tripId);
-        Map<UUID, TripPlace> links = ordered
-            .stream()
+        Map<UUID, TripPlace> links = ordered.stream()
             .collect(Collectors.toMap(item -> item.getPlace().getId(), Function.identity()));
-        int nextOrder =
-            ordered
-                .stream()
-                .map(TripPlace::getPlannedOrder)
-                .filter(Objects::nonNull)
-                .max(Integer::compareTo)
-                .orElse(-1) + 1;
+        int nextOrder = ordered.stream().map(TripPlace::getPlannedOrder).filter(Objects::nonNull)
+            .max(Integer::compareTo).orElse(-1) + 1;
         List<TripPlace> additions = new ArrayList<>();
+
         for (UUID id : request.placeIds()) {
             if (!links.containsKey(id)) {
                 var link = TripPlace.builder().trip(trip).place(visible.get(id)).plannedOrder(nextOrder++).build();
@@ -153,33 +129,27 @@ public class TripServiceImpl implements TripService {
                 links.put(id, link);
             }
         }
+
         tripPlaces.saveAllAndFlush(additions);
 
         var selected = request.placeIds().stream().map(links::get).toList();
         if (request.date() != null) {
             itineraryService.appendPlacesToDay(trip, request.date(), selected);
         }
+
         if (schedule != null) {
             var appended = itineraryService.get(userId, tripId);
-            itineraryService.saveDay(
-                userId,
-                tripId,
-                request.date(),
-                new SaveItineraryDayRequest(
-                    trip.getVersion(),
-                    appended.updatedAt(),
-                    schedule.stops(),
-                    schedule.settings()
-                )
+            itineraryService.saveDay(userId, tripId, request.date(),
+                new SaveItineraryDayRequest(trip.getVersion(), appended.updatedAt(), schedule.stops(), schedule.settings())
             );
         }
+
         return selected.stream().map(this::placeResponse).toList();
     }
 
     @Override
     public List<TripPlaceResponse> listPlaces(UUID userId, UUID tripId) {
-        Trip trip = trips
-            .findByIdAndUserIdAndDeletedAtIsNull(tripId, userId)
+        Trip trip = trips.findByIdAndUserIdAndDeletedAtIsNull(tripId, userId)
             .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
         return orderedPlaces(trip.getId()).stream().map(this::placeResponse).toList();
     }
@@ -193,18 +163,23 @@ public class TripServiceImpl implements TripService {
         if (request.priority() != null) {
             link.setPriority(request.priority());
         }
+
         if (request.estimatedDuration() != null) {
             link.setEstimatedDuration(request.estimatedDuration());
         }
+
         if (request.notes() != null) {
             link.setNotes(trim(request.notes()));
         }
+
         if (request.visited() != null) {
             link.setVisited(request.visited());
         }
+
         if (request.plannedOrder() != null) {
             movePlace(link, request.plannedOrder());
         }
+
         tripPlaces.saveAndFlush(link);
         return placeResponse(link);
     }
@@ -230,8 +205,7 @@ public class TripServiceImpl implements TripService {
     }
 
     private TripPlace linkedPlace(UUID tripId, UUID placeId) {
-        return tripPlaces
-            .findByTripIdAndPlaceId(tripId, placeId)
+        return tripPlaces.findByTripIdAndPlaceId(tripId, placeId)
             .orElseThrow(() -> new AppException(ErrorCode.TRIP_PLACE_NOT_FOUND));
     }
 
@@ -255,31 +229,12 @@ public class TripServiceImpl implements TripService {
     private TripPlaceResponse placeResponse(TripPlace link) {
         Place place = link.getPlace();
         var province = place.getProvince();
-        var details = new TripPlaceResponse.PlaceResponse(
-            place.getId(),
-            place.getProviderPlaceId(),
-            place.getName(),
-            place.getAddress(),
-            place.getLatitude(),
-            place.getLongitude(),
-            province == null ? null : province.getId(),
-            province == null ? null : province.getName(),
-            place.getCategory(),
-            place.getCreatedAt()
-        );
-        return new TripPlaceResponse(
-            link.getId(),
-            link.getTrip().getId(),
-            place.getId(),
-            details,
-            link.getPriority(),
-            link.getEstimatedDuration(),
-            link.getNotes(),
-            link.getPlannedOrder(),
-            link.isVisited(),
-            link.getCreatedAt(),
-            link.getUpdatedAt()
-        );
+        var details = new TripPlaceResponse.PlaceResponse(place.getId(), place.getProviderPlaceId(), place.getName(),
+            place.getAddress(), place.getLatitude(), place.getLongitude(), province == null ? null : province.getId(),
+            province == null ? null : province.getName(), place.getCategory(), place.getCreatedAt());
+        return new TripPlaceResponse(link.getId(), link.getTrip().getId(), place.getId(), details, link.getPriority(),
+            link.getEstimatedDuration(), link.getNotes(), link.getPlannedOrder(), link.isVisited(), link.getCreatedAt(),
+            link.getUpdatedAt());
     }
 
     private static String trim(String value) {

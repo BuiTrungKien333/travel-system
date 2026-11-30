@@ -10,7 +10,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class PlaceEntityTest {
-
     @Test
     @DisplayName("Province entity should hold correct fields and satisfy equals/hashCode contract")
     void provinceEntity_shouldHoldFieldsAndSatisfyContract() {
@@ -33,16 +32,8 @@ class PlaceEntityTest {
         Province province = Province.builder().id(UUID.randomUUID()).code("VN-48").name("Đà Nẵng").build();
 
         Instant now = Instant.now();
-        Place place = Place.builder()
-            .id(placeId)
-            .providerPlaceId("google_place_123")
-            .name("Bà Nà Hills")
-            .address("Hòa Vang, Đà Nẵng")
-            .latitude(15.9988)
-            .longitude(107.9961)
-            .province(province)
-            .createdAt(now)
-            .build();
+        Place place = Place.builder().id(placeId).providerPlaceId("google_place_123").name("Bà Nà Hills")
+            .address("Hòa Vang, Đà Nẵng").latitude(15.9988).longitude(107.9961).province(province).createdAt(now).build();
 
         assertThat(place.getId()).isEqualTo(placeId);
         assertThat(place.getName()).isEqualTo("Bà Nà Hills");
@@ -57,14 +48,9 @@ class PlaceEntityTest {
     @Test
     @DisplayName("Place entity should hold opening_time, closing_time and place_type correctly")
     void placeEntity_shouldHoldContextFields() {
-        Place place = Place.builder()
-            .name("Bảo tàng Điêu khắc Chăm")
-            .latitude(16.0601)
-            .longitude(108.2235)
-            .openingTime(java.time.LocalTime.of(7, 30))
-            .closingTime(java.time.LocalTime.of(17, 0))
-            .placeType(com.travel.place.enums.PlaceType.INDOOR)
-            .build();
+        Place place = Place.builder().name("Bảo tàng Điêu khắc Chăm").latitude(16.0601).longitude(108.2235)
+            .openingTime(java.time.LocalTime.of(7, 30)).closingTime(java.time.LocalTime.of(17, 0))
+            .placeType(com.travel.place.enums.PlaceType.INDOOR).build();
 
         assertThat(place.getOpeningTime()).isEqualTo(java.time.LocalTime.of(7, 30));
         assertThat(place.getClosingTime()).isEqualTo(java.time.LocalTime.of(17, 0));

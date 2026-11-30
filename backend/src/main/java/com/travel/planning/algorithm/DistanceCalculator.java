@@ -1,7 +1,6 @@
 package com.travel.planning.algorithm;
 
 public final class DistanceCalculator {
-
     // bán kính trung bình trái đất
     private static final double EARTH_RADIUS_METERS = 6371000.0;
 
@@ -32,9 +31,8 @@ public final class DistanceCalculator {
         double deltaPhi = Math.toRadians(lat2 - lat1);
         double deltaLambda = Math.toRadians(lon2 - lon1);
 
-        double a =
-            Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0) +
-            Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0);
+        double a = Math.sin(deltaPhi / 2.0) * Math.sin(deltaPhi / 2.0) +
+        Math.cos(phi1) * Math.cos(phi2) * Math.sin(deltaLambda / 2.0) * Math.sin(deltaLambda / 2.0);
 
         double c = 2.0 * Math.atan2(Math.sqrt(a), Math.sqrt(1.0 - a));
 
@@ -52,6 +50,7 @@ public final class DistanceCalculator {
         if (distanceMeters <= 0.0) {
             return 0L;
         }
+
         double speed = speedKmPerHour > 0 ? speedKmPerHour : DEFAULT_SPEED_KM_PER_HOUR;
         double speedMetersPerSec = (speed * 1000.0) / 3600.0;
         return Math.round(distanceMeters / speedMetersPerSec);

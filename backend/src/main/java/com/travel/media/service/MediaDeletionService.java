@@ -20,7 +20,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Slf4j
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class MediaDeletionService {
-
     private final MediaDeletionRepository repository;
     private final CloudinaryImageDeletion cloud;
     private final PlatformTransactionManager transactions;
@@ -33,11 +32,11 @@ public class MediaDeletionService {
                 if (!existing.get().userId().equals(owner)) throw new AppException(ErrorCode.MEDIA_NOT_FOUND);
                 return existing.get();
             }
+
             var current = repository.lockOwnedPhoto(id, owner);
+
             // Another request may finish between the first receipt read and the aggregate lock.
-            if (current.isEmpty()) return repository
-                .find(id)
-                .filter(receipt -> receipt.userId().equals(owner))
+            if (current.isEmpty()) return repository.find(id).filter(receipt -> receipt.userId().equals(owner))
                 .orElseThrow(() -> new AppException(ErrorCode.MEDIA_NOT_FOUND));
             var photo = current.get();
             repository.reserve(photo, clock.instant());
@@ -73,8 +72,7 @@ public class MediaDeletionService {
     /** An upload started before deletion may finish later; never attach that file back. */
     public void cleanLateUpload(UUID owner, UUID memory, String hash, String publicId) {
         var receipt = new TransactionTemplate(transactions).execute(status ->
-            repository
-                .removedUpload(memory, hash)
+            repository.removedUpload(memory, hash)
                 .or(() -> repository.reserveArchivedUpload(owner, memory, hash, publicId, clock.instant()))
         );
         Objects.requireNonNull(receipt).ifPresent(id -> {

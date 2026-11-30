@@ -9,6 +9,7 @@ import com.travel.memory.dto.response.MemoryResponse;
 import com.travel.memory.service.MemoryService;
 import com.travel.security.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -28,12 +29,14 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/journal/memories")
 @RequiredArgsConstructor
 @Slf4j(topic = "MEMORY_CONTROLLER")
-@Tag(name = "Journal Memory Management", description = "Endpoints for managing personal travel memories and journals")
+@Tag(name = "Memories")
+@SecurityRequirement(name = "bearerAuth")
 public class MemoryController {
-
     private final MemoryService memoryService;
 
     @PatchMapping("/{id}")
+    @Operation(summary = "Update memory note",
+        description = "Owner only. Updates the note of an existing memory using optimistic version checking.")
     public ApiResponse<MemoryResponse> updateNote(
         @PathVariable UUID id,
         @Valid @RequestBody UpdateMemoryRequest request
@@ -64,10 +67,8 @@ public class MemoryController {
      * GET /api/v1/journal/memories/detail?id=...
      */
     @GetMapping("/detail")
-    @Operation(
-        summary = "Get memory details",
-        description = "Retrieves detailed information of a specific memory by its ID query parameter"
-    )
+    @Operation(summary = "Get memory details",
+        description = "Retrieves detailed information of a specific memory by its ID query parameter")
     public ApiResponse<MemoryResponse> getMemoryById(@RequestParam("memoryId") UUID id) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         MemoryResponse response = memoryService.getMemoryById(id, currentUserId);
@@ -79,30 +80,26 @@ public class MemoryController {
      * Optionally filter by trip: GET /api/v1/journal/memories?tripId=...
      */
     @GetMapping
-    @Operation(
-        summary = "List memories",
-        description = "Retrieves a paginated list of memories for the authenticated user, optionally filtered by tripId"
-    )
+    @Operation(summary = "List memories",
+        description = "Retrieves a paginated list of memories for the authenticated user, optionally filtered by tripId")
     public ApiResponse<Page<MemoryResponse>> getMemories(
         @RequestParam(value = "tripId", required = false) UUID tripId,
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date,
-        @ParameterObject @PageableDefault(
-            size = 20,
-            sort = "experiencedAt",
-            direction = Sort.Direction.DESC
-        ) Pageable pageable
+        @ParameterObject @PageableDefault(size = 20, sort = "experiencedAt", direction = Sort.Direction.DESC) Pageable pageable
     ) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         if (date != null) {
             if (tripId == null) throw new AppException(ErrorCode.VALIDATION_ERROR);
             return ApiResponse.success(memoryService.getMemoriesByTripDay(tripId, currentUserId, date, pageable));
         }
+
         Page<MemoryResponse> responses;
         if (tripId != null) {
             responses = memoryService.getMemoriesByTrip(tripId, currentUserId, pageable);
         } else {
             responses = memoryService.getMemoriesByUser(currentUserId, pageable);
         }
+
         return ApiResponse.success(responses);
     }
 
@@ -112,10 +109,8 @@ public class MemoryController {
      */
     @DeleteMapping(value = { "", "/delete-memory" })
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(
-        summary = "Delete memory",
-        description = "Archives an owned memory immediately. Its stored images are cleaned up asynchronously with retries."
-    )
+    @Operation(summary = "Delete memory",
+        description = "Archives an owned memory immediately. Its stored images are cleaned up asynchronously with retries.")
     public void deleteMemory(@RequestParam("id") UUID id) {
         UUID currentUserId = SecurityUtils.getCurrentUserId();
         log.info("User [{}] is deleting memory [{}]", currentUserId, id);

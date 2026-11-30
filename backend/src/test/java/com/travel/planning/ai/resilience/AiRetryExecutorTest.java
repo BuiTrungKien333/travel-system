@@ -17,7 +17,6 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.web.client.*;
 
 class AiRetryExecutorTest {
-
     final RagProperties properties = new RagProperties();
     final AtomicLong millis = new AtomicLong();
     final AiRequestContext context = new AiRequestContext(properties, () -> millis.get() * 1_000_000);
@@ -46,6 +45,7 @@ class AiRetryExecutorTest {
                 })
             ).isEqualTo("valid intent");
             assertThat(sleeps).containsExactly(600L);
+
             for (var stage : List.of(RETRIEVAL, ALLOCATION, THEMES)) {
                 AtomicInteger otherCalls = new AtomicInteger();
                 assertThatThrownBy(() ->
@@ -57,6 +57,7 @@ class AiRetryExecutorTest {
                 assertThat(otherCalls).hasValue(1);
                 assertThat(result(stage).retryDecision()).isEqualTo("REQUEST_RETRY_LIMIT_REACHED");
             }
+
             assertThat(context.report().retriesUsed()).isEqualTo(1);
             assertThat(result(INTENT).attempts()).isEqualTo(2);
             assertThat(result(INTENT).retries()).isEqualTo(1);
@@ -103,7 +104,7 @@ class AiRetryExecutorTest {
                         429,
                         null,
                         "{\"error\":{\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProjectPerModel\",\"quotaValue\":\"50\"}]}," +
-                            "{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"1s\"}]}}"
+                        "{\"@type\":\"type.googleapis.com/google.rpc.RetryInfo\",\"retryDelay\":\"1s\"}]}}"
                     );
                 })
             ).isInstanceOfSatisfying(AiCallFailure.class, e -> assertThat(e.reason()).isEqualTo("QUOTA_EXHAUSTED"));
@@ -123,8 +124,7 @@ class AiRetryExecutorTest {
                 throw http(status, null, "sensitive-key-and-prompt");
             })
         )
-            .isInstanceOf(AiCallFailure.class)
-            .hasMessageNotContaining("sensitive");
+            .isInstanceOf(AiCallFailure.class).hasMessageNotContaining("sensitive");
         assertThat(calls).hasValue(1);
         assertThat(sleeps).isEmpty();
     }
@@ -149,6 +149,7 @@ class AiRetryExecutorTest {
         properties.setRequestDeadlineMillis(2000);
         var headers = new HttpHeaders();
         headers.set("Retry-After", "3");
+
         try (var scope = context.ensure()) {
             assertThatThrownBy(() ->
                 executor.execute(INTENT, "fixture", () -> {
@@ -211,6 +212,7 @@ class AiRetryExecutorTest {
             ).isInstanceOf(AiCallFailure.class);
             assertThat(context.report().retriesUsed()).isEqualTo(1);
         }
+
         try (var scope = context.ensure()) {
             assertThat(context.report().retriesUsed()).isZero();
             assertThat(result(INTENT).attempts()).isZero();
@@ -219,23 +221,11 @@ class AiRetryExecutorTest {
     }
 
     AiRequestContext.StageResult result(AiRequestContext.Stage stage) {
-        return context
-            .report()
-            .stages()
-            .stream()
-            .filter(s -> s.stage() == stage)
-            .findFirst()
-            .orElseThrow();
+        return context.report().stages().stream().filter(s -> s.stage() == stage).findFirst().orElseThrow();
     }
 
     RestClientResponseException http(int status, HttpHeaders headers, String body) {
-        return new RestClientResponseException(
-            "provider failure",
-            status,
-            "error",
-            headers,
-            body.getBytes(StandardCharsets.UTF_8),
-            StandardCharsets.UTF_8
-        );
+        return new RestClientResponseException("provider failure", status, "error", headers,
+            body.getBytes(StandardCharsets.UTF_8), StandardCharsets.UTF_8);
     }
 }

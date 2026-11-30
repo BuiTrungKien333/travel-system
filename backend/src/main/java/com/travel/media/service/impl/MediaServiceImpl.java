@@ -24,7 +24,6 @@ import org.springframework.web.multipart.MultipartFile;
 @RequiredArgsConstructor
 @Slf4j(topic = "MEDIA_SERVICE")
 public class MediaServiceImpl implements MediaService {
-
     private final ObjectProvider<Cloudinary> cloudinaryProvider;
     private final MediaPersistenceHelper mediaPersistenceHelper;
     private final MediaDeletionService deletion;
@@ -36,6 +35,7 @@ public class MediaServiceImpl implements MediaService {
         var existing = mediaPersistenceHelper.uploaded(userId, tripId, memoryId, image.hash());
         if (existing.isPresent()) return existing.get();
         String folder = CloudinaryPathBuilder.memoryFolder(userId, tripId, memoryId);
+
         // Stable per-memory/content ID also survives response loss between provider and DB.
         UploadResponse response = doUpload(image, folder, image.hash());
         try {
@@ -52,6 +52,7 @@ public class MediaServiceImpl implements MediaService {
         mediaPersistenceHelper.validateOwner(userId, tripId, memoryId);
         List<BatchUploadResponse.Item> results = new ArrayList<>();
         int succeeded = 0;
+
         for (int index = 0; index < files.size(); index++) {
             try {
                 var uploaded = uploadImage(files.get(index), userId, tripId, memoryId);
@@ -65,6 +66,7 @@ public class MediaServiceImpl implements MediaService {
                 results.add(new BatchUploadResponse.Item(index, null, ErrorCode.INTERNAL_SERVER_ERROR.getCode(), 500));
             }
         }
+
         return new BatchUploadResponse(List.copyOf(results), succeeded, files.size() - succeeded);
     }
 
@@ -79,11 +81,8 @@ public class MediaServiceImpl implements MediaService {
     @Override
     public UploadResponse uploadPlaceImage(MultipartFile file) {
         var image = ImageUploadPolicy.inspect(file);
-        return doUpload(
-            image,
-            CloudinaryPathBuilder.placeImageFolder(),
-            CloudinaryPathBuilder.generatePlaceImageFileName()
-        );
+        return doUpload(image, CloudinaryPathBuilder.placeImageFolder(),
+            CloudinaryPathBuilder.generatePlaceImageFileName());
     }
 
     @Override
@@ -107,22 +106,13 @@ public class MediaServiceImpl implements MediaService {
     private UploadResponse doUpload(ImageUploadPolicy.Image image, String folder, String publicId) {
         Cloudinary cloudinary = requireCloudinary();
         try {
-            Map<String, Object> uploadParams = Map.of(
-                "folder",
-                folder,
-                "public_id",
-                publicId,
-                "resource_type",
-                "image",
-                "overwrite",
-                false,
-                "unique_filename",
-                false
-            );
+            Map<String, Object> uploadParams = Map.of("folder", folder, "public_id", publicId, "resource_type", "image",
+                "overwrite", false, "unique_filename", false);
 
             Map<?, ?> result = cloudinary.uploader().upload(image.bytes(), uploadParams);
+
             // Some existing-asset responses omit metadata; recover it without uploading another object.
-            if (Boolean.TRUE.equals(result.get("existing")) && !(result.get("secure_url") instanceof String)) result =
+            if (Boolean.TRUE.equals(result.get("existing")) && ! (result.get("secure_url") instanceof String)) result =
                 cloudinary.api().resource(folder + "/" + publicId, Map.of("resource_type", "image"));
 
             String secureUrl = (String) result.get("secure_url");
@@ -136,14 +126,10 @@ public class MediaServiceImpl implements MediaService {
             ) throw new AppException(ErrorCode.UPLOAD_FAILED);
 
             log.info("Image uploaded: size={} bytes", bytes);
-            return UploadResponse.builder()
-                .url(secureUrl)
-                .publicId(resultPublicId)
-                .mimeType(mimeType)
+            return UploadResponse.builder().url(secureUrl).publicId(resultPublicId).mimeType(mimeType)
                 .fileSize(bytes != null ? bytes.longValue() : (long) image.bytes().length)
                 .width(width != null ? width.intValue() : image.width())
-                .height(height != null ? height.intValue() : image.height())
-                .build();
+                .height(height != null ? height.intValue() : image.height()).build();
         } catch (AppException error) {
             throw error;
         } catch (Exception error) {
@@ -156,6 +142,7 @@ public class MediaServiceImpl implements MediaService {
         if (files == null || files.isEmpty()) {
             throw new AppException(ErrorCode.UPLOAD_FILE_EMPTY);
         }
+
         if (files.size() > MAX_FILES_PER_REQUEST) {
             throw new AppException(ErrorCode.UPLOAD_TOO_MANY_FILES);
         }

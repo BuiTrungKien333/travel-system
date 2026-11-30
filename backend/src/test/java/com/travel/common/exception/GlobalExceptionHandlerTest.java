@@ -26,7 +26,6 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class GlobalExceptionHandlerTest {
-
     @Mock
     private Translator translator;
 
@@ -46,18 +45,10 @@ class GlobalExceptionHandlerTest {
     @DisplayName("Should properly format MethodArgumentTypeMismatchException (e.g. longitude='a')")
     void handleMethodArgumentTypeMismatchException_returns400WithDetails() {
         MethodParameter methodParameter = mock(MethodParameter.class);
-        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException(
-            "a",
-            double.class,
-            "longitude",
-            methodParameter,
-            new NumberFormatException("For input string: \"a\"")
-        );
+        MethodArgumentTypeMismatchException ex = new MethodArgumentTypeMismatchException("a", double.class, "longitude",
+            methodParameter, new NumberFormatException("For input string: \"a\""));
 
-        ResponseEntity<ErrorResponse> response = exceptionHandler.handleMethodArgumentTypeMismatchException(
-            ex,
-            request
-        );
+        ResponseEntity<ErrorResponse> response = exceptionHandler.handleMethodArgumentTypeMismatchException(ex, request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isNotNull();
@@ -65,8 +56,7 @@ class GlobalExceptionHandlerTest {
         assertThat(response.getBody().getCode()).isEqualTo("COMMON_008");
         assertThat(response.getBody().getErrors()).containsKey("longitude");
         assertThat(response.getBody().getErrors().get("longitude"))
-            .contains("Tham số 'longitude' nhận giá trị không hợp lệ: 'a'")
-            .contains("Kiểu dữ liệu yêu cầu là 'double'");
+            .contains("Tham số 'longitude' nhận giá trị không hợp lệ: 'a'").contains("Kiểu dữ liệu yêu cầu là 'double'");
     }
 
     @Test
@@ -74,10 +64,8 @@ class GlobalExceptionHandlerTest {
     void handleMissingServletRequestParameterException_returns400WithDetails() {
         MissingServletRequestParameterException ex = new MissingServletRequestParameterException("latitude", "double");
 
-        ResponseEntity<ErrorResponse> response = exceptionHandler.handleMissingServletRequestParameterException(
-            ex,
-            request
-        );
+        ResponseEntity<ErrorResponse> response = exceptionHandler.handleMissingServletRequestParameterException(ex,
+            request);
 
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.BAD_REQUEST);
         assertThat(response.getBody()).isNotNull();
@@ -92,12 +80,8 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("Should extract field details for HttpMessageNotReadableException with InvalidFormatException")
     void handleHttpMessageNotReadableException_withInvalidFormat_returnsFieldDetails() {
-        InvalidFormatException cause = new InvalidFormatException(
-            null,
-            "Cannot deserialize value",
-            "not-a-number",
-            Double.class
-        );
+        InvalidFormatException cause = new InvalidFormatException(null, "Cannot deserialize value", "not-a-number",
+            Double.class);
         cause.prependPath(new JsonMappingException.Reference(null, "latitude"));
 
         HttpMessageNotReadableException ex = new HttpMessageNotReadableException("Invalid JSON", cause, null);

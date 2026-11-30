@@ -35,9 +35,10 @@ public class NavigationBudget {
     @Transactional
     public Reservation reserveRoutes(int legs) {
         if (!enabled || !freePlanConfirmed || legs < 1 || legs > 24 || limit < 1 || limit > 2500
-            || creditsPerCall < 2 * legs + 10) {
+                || creditsPerCall < 2 * legs + 10) {
             throw new AppException(ErrorCode.NAVIGATION_UNAVAILABLE);
         }
+
         // Serialize reservations across application instances; provider failures are not refunded.
         jdbc.execute("SELECT pg_advisory_xact_lock(72419023)");
         var cutoff = OffsetDateTime.ofInstant(clock.instant().minus(Duration.ofHours(24)), ZoneOffset.UTC);
@@ -55,10 +56,11 @@ public class NavigationBudget {
     @Transactional
     public void settleRoutes(Reservation reservation, double balancedDistance, double shortDistance) {
         if (!Double.isFinite(balancedDistance) || !Double.isFinite(shortDistance)
-            || balancedDistance < 0 || shortDistance < 0 || balancedDistance > 5000000 || shortDistance > 5000000)
+                || balancedDistance < 0 || shortDistance < 0 || balancedDistance > 5000000 || shortDistance > 5000000)
             throw new AppException(ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE);
+
         // Each candidate costs one baseline + one route_details credit per leg, plus distance.
-        int charged = 4 * reservation.legs() + (int) (balancedDistance / 500000) + (int) (shortDistance / 500000);
+        int charged = 4 * reservation.legs() + (int)(balancedDistance / 500000) + (int)(shortDistance / 500000);
         if (charged > reservation.credits()) throw new AppException(ErrorCode.NAVIGATION_UNAVAILABLE);
         jdbc.update("UPDATE navigation_provider_usage SET credits=? WHERE id=? AND provider='geoapify-navigation' AND credits=?",
             charged, reservation.id(), reservation.credits());

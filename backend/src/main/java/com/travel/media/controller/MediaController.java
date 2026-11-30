@@ -9,6 +9,7 @@ import com.travel.media.service.MediaService;
 import com.travel.media.util.ImageUploadPolicy;
 import com.travel.security.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.List;
 import java.util.UUID;
@@ -23,12 +24,14 @@ import org.springframework.web.multipart.MultipartFile;
 @RequestMapping("/api/v1/media")
 @RequiredArgsConstructor
 @Slf4j(topic = "MEDIA_CONTROLLER")
-@Tag(name = "Media Management", description = "Endpoints for uploading and managing media items")
+@Tag(name = "Media")
+@SecurityRequirement(name = "bearerAuth")
 public class MediaController {
-
     private final MediaService mediaService;
 
     @GetMapping("/limits")
+    @Operation(summary = "Get image upload limits",
+        description = "Returns allowed image MIME types, maximum file size, and maximum batch count.")
     public ApiResponse<ImageUploadPolicy.Limits> limits() {
         return ApiResponse.success(ImageUploadPolicy.limits());
     }
@@ -47,8 +50,8 @@ public class MediaController {
     @Operation(
         summary = "Upload single image",
         description = "Upload a single image file (JPEG, PNG, GIF, WebP) to Cloudinary. Max size: 10MB. " +
-            "If tripId & memoryId are provided, the image is stored in an organized folder structure. " +
-            "Otherwise it goes to the user's misc folder."
+        "If tripId & memoryId are provided, the image is stored in an organized folder structure. " +
+        "Otherwise it goes to the user's misc folder."
     )
     public ApiResponse<UploadResponse> uploadImage(
         @RequestParam("file") MultipartFile file,
@@ -57,15 +60,8 @@ public class MediaController {
     ) {
         if ((tripId == null) != (memoryId == null)) throw new AppException(ErrorCode.VALIDATION_ERROR);
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        log.info(
-            "User [{}] uploading image: name={}, type={}, size={} bytes, tripId={}, memoryId={}",
-            currentUserId,
-            file.getOriginalFilename(),
-            file.getContentType(),
-            file.getSize(),
-            tripId,
-            memoryId
-        );
+        log.info("User [{}] uploading image: name={}, type={}, size={} bytes, tripId={}, memoryId={}", currentUserId,
+            file.getOriginalFilename(), file.getContentType(), file.getSize(), tripId, memoryId);
 
         UploadResponse response;
         if (tripId != null && memoryId != null) {
@@ -73,6 +69,7 @@ public class MediaController {
         } else {
             response = mediaService.uploadImage(file, currentUserId);
         }
+
         return ApiResponse.success("Image uploaded successfully", response);
     }
 
@@ -91,20 +88,11 @@ public class MediaController {
         @RequestParam("tripId") UUID tripId,
         @RequestParam("memoryId") UUID memoryId
     ) {
-        if ((tripId == null) != (memoryId == null)) throw new AppException(ErrorCode.VALIDATION_ERROR);
         UUID currentUserId = SecurityUtils.getCurrentUserId();
-        log.info(
-            "User [{}] uploading {} images, tripId={}, memoryId={}",
-            currentUserId,
-            files.size(),
-            tripId,
-            memoryId
-        );
+        log.info("User [{}] uploading {} images, tripId={}, memoryId={}", currentUserId, files.size(), tripId, memoryId);
 
-        return ApiResponse.success(
-            "Image batch processed",
-            mediaService.uploadImages(files, currentUserId, tripId, memoryId)
-        );
+        return ApiResponse.success("Image batch processed",
+            mediaService.uploadImages(files, currentUserId, tripId, memoryId));
     }
 
     /**

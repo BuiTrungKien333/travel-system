@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class MongoExecutionStore {
-
     private final MongoClient client;
     private final String database;
     private final int retentionDays;
@@ -52,6 +51,7 @@ public class MongoExecutionStore {
     public synchronized MongoCollection<Document> collection() {
         if (client == null) throw new IllegalStateException("Telemetry disabled");
         var db = client.getDatabase(database);
+
         if (!initialized) {
             var schema = Document.parse(
                 """
@@ -61,18 +61,16 @@ public class MongoExecutionStore {
                   "durationMs":{"bsonType":["int","long"],"minimum":0},"status":{"bsonType":"string","maxLength":64},"stages":{"bsonType":"array","maxItems":16,"items":{"bsonType":"object"}}}}}
                 """
             );
+
             try {
-                db.createCollection(
-                    "ai_execution_runs",
-                    new CreateCollectionOptions().validationOptions(new ValidationOptions().validator(schema))
-                );
+                db.createCollection("ai_execution_runs",
+                    new CreateCollectionOptions().validationOptions(new ValidationOptions().validator(schema)));
             } catch (MongoCommandException e) {
                 if (e.getErrorCode() != 48) throw e;
             }
+
             db.runCommand(
-                new Document("collMod", "ai_execution_runs")
-                    .append("validator", schema)
-                    .append("validationLevel", "strict")
+                new Document("collMod", "ai_execution_runs").append("validator", schema).append("validationLevel", "strict")
                     .append("validationAction", "error")
             );
             var c = db.getCollection("ai_execution_runs");
@@ -81,6 +79,7 @@ public class MongoExecutionStore {
             c.createIndex(Indexes.compoundIndex(Indexes.ascending("status"), Indexes.descending("startedAt")));
             initialized = true;
         }
+
         return db.getCollection("ai_execution_runs");
     }
 
@@ -92,12 +91,10 @@ public class MongoExecutionStore {
         if (!expires.toInstant().isAfter(clock.instant())) return;
         document.put("expiresAt", expires);
         var c = collection();
+
         try {
-            c.updateOne(
-                eq("_id", document.getString("_id")),
-                new Document("$setOnInsert", document),
-                new UpdateOptions().upsert(true)
-            );
+            c.updateOne(eq("_id", document.getString("_id")), new Document("$setOnInsert", document),
+                new UpdateOptions().upsert(true));
         } catch (com.mongodb.MongoWriteException e) {
             if (e.getError().getCode() != 11000) throw e;
         }
@@ -105,83 +102,46 @@ public class MongoExecutionStore {
 
     public record Point(String name, long value) {}
 
-    public record Run(
-        String id,
-        String status,
-        String mode,
-        Instant startedAt,
-        long durationMs,
-        List<Document> stages,
-        String failureCode
-    ) {}
+    public record Run(String id, String status, String mode, Instant startedAt, long durationMs, List<Document> stages,
+        String failureCode) {}
 
     public record Data(long total, Double p50Ms, Double p95Ms, List<Point> statuses, List<Run> runs) {}
 
     public Data read(int days, int page) {
         var c = collection();
         Instant now = clock.instant();
-        Instant since = now
-            .atZone(ZoneId.of("Asia/Ho_Chi_Minh"))
-            .toLocalDate()
-            .minusDays(days - 1)
-            .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh"))
-            .toInstant();
-        var match = and(
-            gte("startedAt", Date.from(since)),
-            lte("startedAt", Date.from(now)),
-            gt("expiresAt", Date.from(now))
-        );
-        var status = c
-            .aggregate(
-                List.of(
-                    Aggregates.match(match),
-                    Aggregates.group("$status", Accumulators.sum("count", 1)),
-                    Aggregates.sort(Sorts.ascending("_id"))
-                )
-            )
+        Instant since = now.atZone(ZoneId.of("Asia/Ho_Chi_Minh")).toLocalDate().minusDays(days - 1)
+            .atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant();
+        var match = and(gte("startedAt", Date.from(since)), lte("startedAt", Date.from(now)),
+            gt("expiresAt", Date.from(now)));
+        var status = c.aggregate(
+            List.of(Aggregates.match(match), Aggregates.group("$status", Accumulators.sum("count", 1)),
+                Aggregates.sort(Sorts.ascending("_id")))
+        )
             .into(new ArrayList<>());
-        var points = status
-            .stream()
-            .map(d -> new Point(d.getString("_id"), ((Number) d.get("count")).longValue()))
+        var points = status.stream().map(d -> new Point(d.getString("_id"), ((Number) d.get("count")).longValue()))
             .toList();
-        var quantiles = c
-            .aggregate(
-                List.of(
-                    Aggregates.match(match),
-                    Document.parse(
+        var quantiles = c.aggregate(
+            List.of(
+                Aggregates.match(match),
+                Document.parse(
                         """
                         {"$group":{"_id":null,"values":{"$percentile":{"input":"$durationMs","p":[0.5,0.95],"method":"approximate"}}}}
                         """
-                    )
                 )
             )
+        )
             .first();
         List<?> percentiles = quantiles == null ? List.of() : quantiles.getList("values", Object.class);
-        var runs = c
-            .find(match)
-            .sort(Sorts.orderBy(Sorts.descending("startedAt"), Sorts.ascending("_id")))
-            .skip(page * 20)
-            .limit(20)
-            .into(new ArrayList<>())
-            .stream()
-            .map(d ->
-                new Run(
-                    d.getString("_id"),
-                    d.getString("status"),
-                    d.getString("overallMode"),
-                    d.getDate("startedAt").toInstant(),
-                    ((Number) d.get("durationMs")).longValue(),
-                    d.getList("stages", Document.class),
-                    d.getString("failureCode")
-                )
-            )
+        var runs = c.find(match).sort(Sorts.orderBy(Sorts.descending("startedAt"), Sorts.ascending("_id")))
+            .skip(page * 20).limit(20).into(new ArrayList<>()).stream().map(d ->
+            new Run(d.getString("_id"), d.getString("status"), d.getString("overallMode"),
+                d.getDate("startedAt").toInstant(), ((Number) d.get("durationMs")).longValue(),
+                d.getList("stages", Document.class), d.getString("failureCode"))
+        )
             .toList();
-        return new Data(
-            points.stream().mapToLong(Point::value).sum(),
+        return new Data(points.stream().mapToLong(Point::value).sum(),
             percentiles.isEmpty() ? null : ((Number) percentiles.get(0)).doubleValue(),
-            percentiles.isEmpty() ? null : ((Number) percentiles.get(1)).doubleValue(),
-            points,
-            runs
-        );
+            percentiles.isEmpty() ? null : ((Number) percentiles.get(1)).doubleValue(), points, runs);
     }
 }

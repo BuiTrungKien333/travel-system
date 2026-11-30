@@ -27,7 +27,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @RequiredArgsConstructor
 @Slf4j(topic = "JWT_AUTHENTICATION_FILTER")
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
-
     private static final WebAuthenticationDetailsSource DETAILS_SOURCE = new WebAuthenticationDetailsSource();
 
     private final JwtUtils jwtUtils;
@@ -73,20 +72,15 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             UUID userId = userIdStr != null ? UUID.fromString(userIdStr) : null;
 
             Long version = claims.get("sessionVersion", Long.class);
-            var activeUser =
-                userId == null
-                    ? java.util.Optional.<UserRepository.AuthState>empty()
-                    : userRepository
-                          .findAuthStateById(userId)
-                          .filter(
-                              user ->
-                                  user.getDeletedAt() == null &&
-                                  user.getLockedAt() == null &&
-                                  user.getEmailVerifiedAt() != null
-                          )
-                          .filter(user -> user.getEmail().equals(username))
-                          .filter(user -> user.getSessionVersion() == (version == null ? 0 : version))
-                          .filter(user -> user.getRole() != null);
+            var activeUser = userId == null ? java.util.Optional.<UserRepository.AuthState> empty() : userRepository
+                .findAuthStateById(userId).filter(
+                user ->
+                user.getDeletedAt() == null && user.getLockedAt() == null && user.getEmailVerifiedAt() != null
+            )
+                .filter(user -> user.getEmail().equals(username))
+                .filter(user -> user.getSessionVersion() == (version == null ? 0 : version))
+                .filter(user -> user.getRole() != null);
+
             if (activeUser.isEmpty()) {
                 filterChain.doFilter(request, response);
                 return;
@@ -101,11 +95,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
             CustomUserDetails userDetails = new CustomUserDetails(userId, username, role, authorities);
 
-            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
-                userDetails,
-                null,
-                authorities
-            );
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(userDetails,
+                null, authorities);
 
             authentication.setDetails(DETAILS_SOURCE.buildDetails(request));
 

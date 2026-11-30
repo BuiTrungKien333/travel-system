@@ -16,7 +16,6 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 
 class DraftWeatherServiceTest {
-
     final WeatherService provider = mock(WeatherService.class);
     final ExecutorService executor = Executors.newSingleThreadExecutor();
     final RagProperties properties = new RagProperties();
@@ -33,6 +32,7 @@ class DraftWeatherServiceTest {
         when(provider.getForecast(anyDouble(), anyDouble(), any(), any())).thenReturn(
             new WeatherForecastResult(16, 108, "Asia/Ho_Chi_Minh", List.of(), "mock")
         );
+
         try (var pending = service.start(request, 2)) {
             var result = pending.await();
             assertThat(result.advice().status()).isEqualTo("UNKNOWN");
@@ -54,8 +54,10 @@ class DraftWeatherServiceTest {
                 interrupted.countDown();
                 throw ex;
             }
+
             return null;
         });
+
         try (var pending = service.start(request, 2)) {
             assertThat(entered.await(2, TimeUnit.SECONDS)).isTrue();
             var result = pending.await();
@@ -71,6 +73,7 @@ class DraftWeatherServiceTest {
         try (var pending = service.start(request, 2)) {
             assertThat(pending.await().reason()).isEqualTo("WEATHER_EXECUTOR_BUSY");
         }
+
         verifyNoInteractions(provider);
     }
 }

@@ -39,8 +39,7 @@ class GeoapifyNavigationClientTest {
     void preservesDetailedGeometryIndexesAndOnlySuppliedManeuvers() throws Exception {
         server.expect(request -> assertThat(request.getURI().getRawQuery())
                 .contains("waypoints=21.0285,105.8542%7C21.0278,105.8342").doesNotContain("%257C"))
-            .andExpect(queryParam("mode", "drive"))
-            .andExpect(queryParam("type", "balanced"))
+            .andExpect(queryParam("mode", "drive")).andExpect(queryParam("type", "balanced"))
             .andExpect(queryParam("optimize_stops", "false"))
             .andExpect(queryParam("intermediate_waypoint_mode", "stopover"))
             .andExpect(queryParam("details", "instruction_details,route_details,polyline5,admin_areas"))
@@ -72,6 +71,7 @@ class GeoapifyNavigationClientTest {
         for (String fault : List.of("country", "index", "distance", "mode", "waypoint", "geometry", "arrival")) {
             var response = fixture();
             var route = (ObjectNode) response.path("results").get(0);
+
             switch (fault) {
                 case "country" -> route.putArray("country_code").add("kh");
                 case "index" -> ((ObjectNode) route.path("legs").get(0).path("steps").get(0)).put("to_index", 999999);
@@ -82,11 +82,12 @@ class GeoapifyNavigationClientTest {
                 case "arrival" -> ((ObjectNode) route.path("legs").get(0).path("steps").get(55)).remove("instruction");
                 default -> throw new AssertionError(fault);
             }
+
             server.reset();
             server.expect(anything()).andRespond(withSuccess(response.toString(), MediaType.APPLICATION_JSON));
             assertThatThrownBy(() -> client.route(points, Vehicle.DRIVE, "balanced"))
                 .isInstanceOfSatisfying(AppException.class, error ->
-                    assertThat(error.getErrorCode()).as(fault).isEqualTo(ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE));
+                assertThat(error.getErrorCode()).as(fault).isEqualTo(ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE));
         }
     }
 
@@ -95,27 +96,28 @@ class GeoapifyNavigationClientTest {
         server.expect(anything()).andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).body("private provider response"));
         assertThatThrownBy(() -> client.route(points, Vehicle.DRIVE, "balanced"))
             .isInstanceOfSatisfying(AppException.class, error -> {
-                assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_PROVIDER_QUOTA_EXHAUSTED);
-                assertThat(error.getMessage()).doesNotContain("fixture-key", "provider.test", "private provider");
-            });
+            assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_PROVIDER_QUOTA_EXHAUSTED);
+            assertThat(error.getMessage()).doesNotContain("fixture-key", "provider.test", "private provider");
+        });
         server.verify();
         server.reset();
         server.expect(anything()).andRespond(withStatus(HttpStatus.SERVICE_UNAVAILABLE));
         assertThatThrownBy(() -> client.route(points, Vehicle.DRIVE, "balanced"))
             .isInstanceOfSatisfying(AppException.class, error ->
-                assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_PROVIDER_UNAVAILABLE));
+            assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_PROVIDER_UNAVAILABLE));
     }
 
     @Test
     void distinguishesAnUnroutableLocationFromProviderOutageWithoutExposingTheResponse() {
         server.expect(anything()).andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON)
-            .body("{\"statusCode\":400,\"error\":\"Bad Request\",\"message\":\"No path could be found for input\"}"));
+                .body("{\"statusCode\":400,\"error\":\"Bad Request\",\"message\":\"No path could be found for input\"}"));
         assertThatThrownBy(() -> client.route(points, Vehicle.DRIVE, "balanced"))
             .isInstanceOfSatisfying(AppException.class, error -> {
-                assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_NO_ROUTE);
-                assertThat(error.getMessage()).doesNotContain("fixture-key", "provider.test", "No path could");
-            });
+            assertThat(error.getErrorCode()).isEqualTo(ErrorCode.NAVIGATION_NO_ROUTE);
+            assertThat(error.getMessage()).doesNotContain("fixture-key", "provider.test", "No path could");
+        });
         server.verify();
+
         for (String body : List.of("private malformed response", "", "null")) {
             server.reset();
             server.expect(anything()).andRespond(withStatus(HttpStatus.BAD_REQUEST).body(body));
@@ -131,11 +133,12 @@ class GeoapifyNavigationClientTest {
             server.expect(anything()).andRespond(withException(cause));
             assertThatThrownBy(() -> client.route(points, Vehicle.TWO_WHEELER, "balanced"))
                 .isInstanceOfSatisfying(AppException.class, error -> {
-                    assertThat(error.getErrorCode()).isEqualTo(cause instanceof SocketTimeoutException
+                assertThat(error.getErrorCode()).isEqualTo(cause instanceof SocketTimeoutException
                         ? ErrorCode.NAVIGATION_PROVIDER_TIMEOUT : ErrorCode.NAVIGATION_PROVIDER_UNAVAILABLE);
-                    assertThat(error.getMessage()).doesNotContain("private", "fixture-key", "provider.test");
-                });
+                assertThat(error.getMessage()).doesNotContain("private", "fixture-key", "provider.test");
+            });
         }
+
         for (var status : List.of(HttpStatus.UNAUTHORIZED, HttpStatus.FORBIDDEN)) {
             server.reset();
             server.expect(anything()).andRespond(withStatus(status));

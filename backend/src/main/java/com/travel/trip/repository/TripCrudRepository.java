@@ -24,44 +24,15 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class TripCrudRepository {
-
     private final JdbcTemplate jdbc;
 
-    public record Row(
-        UUID id,
-        String title,
-        String destination,
-        UUID provinceId,
-        LocalDate start,
-        LocalDate end,
-        String zone,
-        String status,
-        long version,
-        Instant created,
-        Instant updated,
-        Long budget,
-        String preferences,
-        String accommodation,
-        String notes,
-        String hash,
-        boolean deleted,
-        long stopCount,
-        long unscheduledCount,
-        long memoryCount,
-        String coverImage
-    ) {}
+    public record Row(UUID id, String title, String destination, UUID provinceId, LocalDate start, LocalDate end,
+        String zone, String status, long version, Instant created, Instant updated, Long budget, String preferences,
+        String accommodation, String notes, String hash, boolean deleted, long stopCount, long unscheduledCount,
+        long memoryCount, String coverImage) {}
 
-    public record Metadata(
-        String title,
-        String destination,
-        UUID provinceId,
-        LocalDate start,
-        LocalDate end,
-        Long budget,
-        String preferences,
-        String accommodation,
-        String notes
-    ) {}
+    public record Metadata(String title, String destination, UUID provinceId, LocalDate start, LocalDate end,
+        Long budget, String preferences, String accommodation, String notes) {}
 
     public record Filter(String clause, List<Object> values) {}
 
@@ -76,56 +47,34 @@ public class TripCrudRepository {
     """;
 
     private Row map(ResultSet rs, int ignored) throws SQLException {
-        return new Row(
-            rs.getObject("id", UUID.class),
-            rs.getString("name"),
-            rs.getString("destination"),
-            rs.getObject("destination_province_id", UUID.class),
-            rs.getObject("start_date", LocalDate.class),
-            rs.getObject("end_date", LocalDate.class),
-            rs.getString("time_zone"),
-            rs.getString("status"),
-            rs.getLong("version"),
-            rs.getTimestamp("created_at").toInstant(),
-            rs.getTimestamp("updated_at").toInstant(),
-            rs.getObject("budget_amount", Long.class),
-            rs.getString("preferences"),
-            rs.getString("accommodation"),
-            rs.getString("notes"),
-            rs.getString("create_request_hash"),
-            rs.getTimestamp("deleted_at") != null,
-            rs.getLong("stop_count"),
-            rs.getLong("unscheduled_count"),
-            rs.getLong("memory_count"),
-            rs.getString("cover_image")
-        );
+        return new Row(rs.getObject("id", UUID.class), rs.getString("name"), rs.getString("destination"),
+            rs.getObject("destination_province_id", UUID.class), rs.getObject("start_date", LocalDate.class),
+            rs.getObject("end_date", LocalDate.class), rs.getString("time_zone"), rs.getString("status"),
+            rs.getLong("version"), rs.getTimestamp("created_at").toInstant(), rs.getTimestamp("updated_at").toInstant(),
+            rs.getObject("budget_amount", Long.class), rs.getString("preferences"), rs.getString("accommodation"),
+            rs.getString("notes"), rs.getString("create_request_hash"), rs.getTimestamp("deleted_at") != null,
+            rs.getLong("stop_count"), rs.getLong("unscheduled_count"), rs.getLong("memory_count"),
+            rs.getString("cover_image"));
     }
 
     public Optional<Row> find(UUID owner, UUID id) {
-        return jdbc
-            .query(PROJECTION + " WHERE t.user_id=? AND t.id=? AND t.deleted_at IS NULL", this::map, owner, id)
-            .stream()
-            .findFirst();
+        return jdbc.query(PROJECTION + " WHERE t.user_id=? AND t.id=? AND t.deleted_at IS NULL", this::map, owner, id)
+            .stream().findFirst();
     }
 
     public Optional<Row> byCreateKey(UUID owner, UUID key) {
-        return jdbc
-            .query(PROJECTION + " WHERE t.user_id=? AND t.client_request_id=?", this::map, owner, key)
-            .stream()
+        return jdbc.query(PROJECTION + " WHERE t.user_id=? AND t.client_request_id=?", this::map, owner, key).stream()
             .findFirst();
     }
 
     public Optional<Row> lockOwned(UUID owner, UUID id) {
-        return jdbc
-            .query(PROJECTION + " WHERE t.user_id=? AND t.id=? FOR UPDATE OF t", this::map, owner, id)
-            .stream()
+        return jdbc.query(PROJECTION + " WHERE t.user_id=? AND t.id=? FOR UPDATE OF t", this::map, owner, id).stream()
             .findFirst();
     }
 
     public boolean provinceExists(UUID provinceId) {
         return (
-            provinceId == null ||
-            Boolean.TRUE.equals(
+            provinceId == null || Boolean.TRUE.equals(
                 jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM provinces WHERE id=?)", Boolean.class, provinceId)
             )
         );
@@ -217,12 +166,8 @@ public class TripCrudRepository {
 
     public void softDelete(UUID id, Instant now) {
         var timestamp = java.sql.Timestamp.from(now);
-        jdbc.update(
-            "UPDATE trips SET deleted_at=?, updated_at=?, version=version+1 WHERE id=? AND deleted_at IS NULL",
-            timestamp,
-            timestamp,
-            id
-        );
+        jdbc.update("UPDATE trips SET deleted_at=?, updated_at=?, version=version+1 WHERE id=? AND deleted_at IS NULL",
+            timestamp, timestamp, id);
         jdbc.update(
             """
             UPDATE memories SET deleted_at=?, updated_at=?
@@ -251,28 +196,24 @@ public class TripCrudRepository {
 
     public boolean referencesExist(UUID owner, CreateTripRequest r) {
         if (
-            r.destination().provinceId() != null &&
-            !Boolean.TRUE.equals(
-                jdbc.queryForObject(
-                    "SELECT EXISTS(SELECT 1 FROM provinces WHERE id=?)",
-                    Boolean.class,
-                    r.destination().provinceId()
-                )
+            r.destination().provinceId() != null && !Boolean.TRUE.equals(
+                jdbc.queryForObject("SELECT EXISTS(SELECT 1 FROM provinces WHERE id=?)", Boolean.class,
+                    r.destination().provinceId())
             )
         ) {
             return false;
         }
+
         if (r.initialPlaceIds().isEmpty()) {
             return true;
         }
+
         String marks = String.join(",", Collections.nCopies(r.initialPlaceIds().size(), "?"));
         List<Object> arguments = new ArrayList<>(r.initialPlaceIds());
         arguments.add(owner);
         Long count = jdbc.queryForObject(
-            "SELECT count(*) FROM places WHERE id IN (" + marks + ") AND (source='INTERNAL' OR owner_id=?)",
-            Long.class,
-            arguments.toArray()
-        );
+            "SELECT count(*) FROM places WHERE id IN (" + marks + ") AND (source='INTERNAL' OR owner_id=?)", Long.class,
+            arguments.toArray());
         return count != null && count == r.initialPlaceIds().size();
     }
 
@@ -327,11 +268,8 @@ public class TripCrudRepository {
             "SELECT id,date FROM trip_days WHERE trip_id=? ORDER BY date",
             (rs, n) -> {
                 LocalDate day = rs.getObject("date", LocalDate.class);
-                return new TripResponses.Day(
-                    rs.getObject("id", UUID.class),
-                    day,
-                    start == null ? n + 1 : Math.toIntExact(ChronoUnit.DAYS.between(start, day) + 1)
-                );
+                return new TripResponses.Day(rs.getObject("id", UUID.class), day,
+                    start == null ? n + 1 : Math.toIntExact(ChronoUnit.DAYS.between(start, day) + 1));
             },
             id
         );
@@ -341,15 +279,15 @@ public class TripCrudRepository {
         List<Object> args = new ArrayList<>();
         args.add(owner);
         String sql = " WHERE t.user_id=? AND t.deleted_at IS NULL";
+
         if (q != null && !q.isBlank()) {
-            String pattern =
-                "%" +
-                q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") +
-                "%";
+            String pattern = "%" +
+            q.trim().toLowerCase(Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
             sql += " AND (lower(t.name) LIKE ? ESCAPE E'\\\\' OR lower(t.destination) LIKE ? ESCAPE E'\\\\')";
             args.add(pattern);
             args.add(pattern);
         }
+
         if (mode != null) {
             sql += """
              AND (CASE WHEN t.status='CANCELLED' THEN 'CANCELLED'
@@ -361,6 +299,7 @@ public class TripCrudRepository {
             args.add(today);
             args.add(mode);
         }
+
         return new Filter(sql, args);
     }
 
@@ -374,10 +313,7 @@ public class TripCrudRepository {
         List<Object> args = new ArrayList<>(f.values());
         args.add(size);
         args.add(offset);
-        return jdbc.query(
-            PROJECTION + f.clause() + " ORDER BY " + order + " LIMIT ? OFFSET ?",
-            this::map,
-            args.toArray()
-        );
+        return jdbc.query(PROJECTION + f.clause() + " ORDER BY " + order + " LIMIT ? OFFSET ?", this::map,
+            args.toArray());
     }
 }

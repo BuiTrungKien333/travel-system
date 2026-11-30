@@ -9,10 +9,12 @@ public record GeminiResponse(List<GeminiCandidate> candidates) {
         if (candidates == null || candidates.isEmpty()) {
             return null;
         }
+
         GeminiCandidate first = candidates.getFirst();
         if (first.content() == null || first.content().parts() == null || first.content().parts().isEmpty()) {
             return null;
         }
+
         return first.content().parts().getFirst().text();
     }
 }

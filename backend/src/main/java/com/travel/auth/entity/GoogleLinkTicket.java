@@ -10,7 +10,6 @@ import lombok.*;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GoogleLinkTicket {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -36,15 +35,8 @@ public class GoogleLinkTicket {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    public GoogleLinkTicket(
-        UUID userId,
-        String subject,
-        String email,
-        String hash,
-        long version,
-        Instant created,
-        Instant expiry
-    ) {
+    public GoogleLinkTicket(UUID userId, String subject, String email, String hash, long version, Instant created,
+        Instant expiry) {
         this.userId = userId;
         this.googleSubject = subject;
         this.email = email;

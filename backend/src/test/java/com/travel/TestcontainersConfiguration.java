@@ -8,7 +8,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 
 @TestConfiguration(proxyBeanMethods = false)
 public class TestcontainersConfiguration {
-
     @Bean
     @ServiceConnection
     @ConditionalOnProperty(name = "test.database.external", havingValue = "false", matchIfMissing = true)

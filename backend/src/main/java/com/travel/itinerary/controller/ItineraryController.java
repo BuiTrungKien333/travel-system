@@ -11,6 +11,7 @@ import com.travel.itinerary.service.DayScheduleService;
 import com.travel.itinerary.service.ItineraryService;
 import com.travel.security.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.time.LocalDate;
@@ -22,9 +23,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/trips/{tripId}/itinerary")
 @RequiredArgsConstructor
-@Tag(name = "Trip Itinerary", description = "Read, save, optimize and explicitly apply a trip itinerary")
+@Tag(name = "Itineraries")
+@SecurityRequirement(name = "bearerAuth")
 public class ItineraryController {
-
     private final ItineraryService service;
     private final DayScheduleService daySchedules;
 
@@ -51,8 +52,7 @@ public class ItineraryController {
     }
 
     @PutMapping
-    @Operation(
-        summary = "Replace the current itinerary",
+    @Operation(summary = "Replace the current itinerary",
         description = "The submitted days and stops replace the saved schedule atomically. Use an empty days list to clear it."
     )
     public ApiResponse<ItineraryResponse> save(

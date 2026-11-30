@@ -20,7 +20,6 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 @NoArgsConstructor
 @EntityListeners(AuditingEntityListener.class)
 public class Media {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     @Column(name = "id", updatable = false, nullable = false)
@@ -70,14 +69,8 @@ public class Media {
     /**
      * Factory method to create a new Media entity instance.
      */
-    public static Media create(
-        String url,
-        String mimeType,
-        Long fileSize,
-        Integer width,
-        Integer height,
-        Integer displayOrder
-    ) {
+    public static Media create(String url, String mimeType, Long fileSize, Integer width, Integer height,
+        Integer displayOrder) {
         Media media = new Media();
         media.url = url;
         media.mimeType = mimeType;

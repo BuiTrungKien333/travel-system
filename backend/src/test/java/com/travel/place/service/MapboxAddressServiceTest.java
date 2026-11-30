@@ -12,7 +12,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class MapboxAddressServiceTest {
-
     MockRestServiceServer server;
     MapboxAddressService service;
     static final String RESPONSE = """
@@ -25,12 +24,8 @@ class MapboxAddressServiceTest {
     void setup() {
         var builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        service = new MapboxAddressService(
-            true,
-            "test-token",
-            builder.build(),
-            new com.fasterxml.jackson.databind.ObjectMapper()
-        );
+        service = new MapboxAddressService(true, "test-token", builder.build(),
+            new com.fasterxml.jackson.databind.ObjectMapper());
     }
 
     @AfterEach
@@ -40,13 +35,9 @@ class MapboxAddressServiceTest {
 
     @Test
     void sendsBoundedVietnameseTemporaryQueryAndPreservesCoordinateOrderAndAttribution() {
-        server
-            .expect(method(HttpMethod.GET))
-            .andExpect(queryParam("q", "100/25%20Quang%20Trung"))
-            .andExpect(queryParam("country", "vn"))
-            .andExpect(queryParam("language", "vi"))
-            .andExpect(queryParam("permanent", "false"))
-            .andExpect(queryParam("limit", "5"))
+        server.expect(method(HttpMethod.GET)).andExpect(queryParam("q", "100/25%20Quang%20Trung"))
+            .andExpect(queryParam("country", "vn")).andExpect(queryParam("language", "vi"))
+            .andExpect(queryParam("permanent", "false")).andExpect(queryParam("limit", "5"))
             .andExpect(queryParam("proximity", "106.663,10.838"))
             .andRespond(withSuccess(RESPONSE, MediaType.APPLICATION_JSON));
         var result = service.search(" 100/25 Quang Trung ", 10.838, 106.663, "vi");
@@ -66,11 +57,8 @@ class MapboxAddressServiceTest {
 
     @Test
     void missingAndInvalidCoordinatesAreNotReplacedWithZero() {
-        server
-            .expect(method(HttpMethod.GET))
-            .andRespond(
-                withSuccess(RESPONSE.replace("[106.663,10.838]", "[106.663,100.838]"), MediaType.APPLICATION_JSON)
-            );
+        server.expect(method(HttpMethod.GET))
+            .andRespond(withSuccess(RESPONSE.replace("[106.663,10.838]", "[106.663,100.838]"), MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> service.search("address", null, null, "en")).isInstanceOfSatisfying(
             AppException.class,
             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE)
@@ -88,8 +76,7 @@ class MapboxAddressServiceTest {
 
     @Test
     void quotaAndForbiddenDoNotLeakTokenOrProviderMessage() {
-        server
-            .expect(method(HttpMethod.GET))
+        server.expect(method(HttpMethod.GET))
             .andRespond(withStatus(HttpStatus.TOO_MANY_REQUESTS).body("test-token sensitive-provider-error"));
         assertThatThrownBy(() -> service.search("address", null, null, "en")).isInstanceOfSatisfying(
             AppException.class,
@@ -102,12 +89,8 @@ class MapboxAddressServiceTest {
 
     @Test
     void disabledProviderDoesNotPerformHttpCall() {
-        var disabled = new MapboxAddressService(
-            false,
-            "",
-            RestClient.create(),
-            new com.fasterxml.jackson.databind.ObjectMapper()
-        );
+        var disabled = new MapboxAddressService(false, "", RestClient.create(),
+            new com.fasterxml.jackson.databind.ObjectMapper());
         assertThatThrownBy(() -> disabled.search("address", null, null, "vi")).isInstanceOfSatisfying(
             AppException.class,
             e -> assertThat(e.getErrorCode()).isEqualTo(ErrorCode.PLACE_PROVIDER_UNAVAILABLE)

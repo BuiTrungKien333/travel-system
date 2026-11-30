@@ -9,7 +9,6 @@ import org.springframework.stereotype.Component;
 
 @Component
 public class AiCopilotContextBuilder {
-
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
     private static final DateTimeFormatter DATE_FORMAT = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -57,12 +56,11 @@ public class AiCopilotContextBuilder {
         StringBuilder sb = new StringBuilder();
 
         sb.append("=== THÔNG TIN CHUYẾN ĐI ===\n");
-        sb.append(
-            String.format("- Điểm đến: %s\n", context.destination() != null ? context.destination() : "Việt Nam")
-        );
+        sb.append(String.format("- Điểm đến: %s\n", context.destination() != null ? context.destination() : "Việt Nam"));
         if (context.tripDate() != null) {
             sb.append(String.format("- Ngày tham quan: %s\n", context.tripDate().format(DATE_FORMAT)));
         }
+
         sb.append(String.format("- Tình hình thời tiết tổng quan: %s\n", context.weatherOverview()));
         if (context.userNotes() != null && !context.userNotes().isBlank()) {
             sb.append(String.format("- Ghi chú của du khách: %s\n", context.userNotes()));
@@ -80,26 +78,18 @@ public class AiCopilotContextBuilder {
             } else if (item.openingStatus() == PlaceOpeningStatus.CLOSED) {
                 hoursInfo = " (Đóng cửa cả ngày)";
             } else if (item.openingTime() != null && item.closingTime() != null) {
-                hoursInfo = String.format(
-                    " (Mở: %s - Đóng: %s)",
-                    item.openingTime().format(TIME_FORMAT),
-                    item.closingTime().format(TIME_FORMAT)
-                );
+                hoursInfo = String.format(" (Mở: %s - Đóng: %s)", item.openingTime().format(TIME_FORMAT),
+                    item.closingTime().format(TIME_FORMAT));
             } else {
                 hoursInfo = " (Mở cả ngày)";
             }
 
-            String spilloverText = item.isSpillover()
-                ? String.format(
-                      " [TRÀN TỪ KẾ HOẠCH NGÀY %s]",
-                      item.plannedDate() != null ? item.plannedDate().format(DATE_FORMAT) : "trước"
-                  )
+            String spilloverText = item.isSpillover() ? String.format(" [TRÀN TỪ KẾ HOẠCH NGÀY %s]",
+                item.plannedDate() != null ? item.plannedDate().format(DATE_FORMAT) : "trước")
                 : "";
             String midnightText = item.crossesMidnight() ? " (+1 ngày)" : "";
             String waitingText =
-                item.waitingMinutes() > 0
-                    ? String.format(" (Chờ %d phút trước giờ mở cửa)", item.waitingMinutes())
-                    : "";
+                item.waitingMinutes() > 0 ? String.format(" (Chờ %d phút trước giờ mở cửa)", item.waitingMinutes()) : "";
 
             sb.append(
                 String.format(
@@ -128,14 +118,8 @@ public class AiCopilotContextBuilder {
             for (int i = 0; i < context.detectedIssues().size(); i++) {
                 DetectedIssue issue = context.detectedIssues().get(i);
                 sb.append(
-                    String.format(
-                        "- Vấn đề %d [%s - %s]: Tại '%s' (ID: %s)\n",
-                        i + 1,
-                        issue.category(),
-                        issue.severity(),
-                        issue.placeName(),
-                        issue.placeId()
-                    )
+                    String.format("- Vấn đề %d [%s - %s]: Tại '%s' (ID: %s)\n", i + 1, issue.category(), issue.severity(),
+                        issue.placeName(), issue.placeId())
                 );
                 sb.append(String.format("  Lý do: %s\n", issue.reason()));
                 sb.append(String.format("  Gợi ý xử lý xác định: %s\n", issue.suggestionHint()));

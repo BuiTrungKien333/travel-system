@@ -16,7 +16,6 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @ExtendWith(MockitoExtension.class)
 class JwtAuthenticationEntryPointTest {
-
     @Mock
     private HandlerExceptionResolver resolver;
 

@@ -66,13 +66,14 @@ public class GeoapifyNavigationClient {
         String waypoints = points.stream().map(p -> p.latitude() + "," + p.longitude())
             .collect(Collectors.joining("|"));
         String body;
+
         try {
             body = client.get().uri(UriComponentsBuilder.fromUriString(baseUrl).path("/v1/routing")
-                .queryParam("waypoints", waypoints).queryParam("mode", mode).queryParam("type", type)
-                .queryParam("format", "json").queryParam("units", "metric").queryParam("lang", "en")
-                .queryParam("details", "instruction_details,route_details,polyline5,admin_areas")
-                .queryParam("optimize_stops", "false").queryParam("intermediate_waypoint_mode", "stopover")
-                .queryParam("apiKey", apiKey).build().encode().toUri()).retrieve().body(String.class);
+                    .queryParam("waypoints", waypoints).queryParam("mode", mode).queryParam("type", type)
+                    .queryParam("format", "json").queryParam("units", "metric").queryParam("lang", "en")
+                    .queryParam("details", "instruction_details,route_details,polyline5,admin_areas")
+                    .queryParam("optimize_stops", "false").queryParam("intermediate_waypoint_mode", "stopover")
+                    .queryParam("apiKey", apiKey).build().encode().toUri()).retrieve().body(String.class);
         } catch (RestClientResponseException failure) {
             int status = failure.getStatusCode().value();
             log.warn("Geoapify routing failed: status={}, vehicle={}, type={}", status, vehicle, type);
@@ -88,8 +89,9 @@ public class GeoapifyNavigationClient {
             var cause = failure.getMostSpecificCause();
             log.warn("Geoapify routing failed: cause={}, vehicle={}, type={}", cause.getClass().getSimpleName(), vehicle, type);
             throw new AppException(cause instanceof SocketTimeoutException
-                ? ErrorCode.NAVIGATION_PROVIDER_TIMEOUT : ErrorCode.NAVIGATION_PROVIDER_UNAVAILABLE);
+                    ? ErrorCode.NAVIGATION_PROVIDER_TIMEOUT : ErrorCode.NAVIGATION_PROVIDER_UNAVAILABLE);
         }
+
         try {
             return parse(json.readTree(body), points, mode);
         } catch (AppException failure) {
@@ -101,8 +103,8 @@ public class GeoapifyNavigationClient {
 
     static void validatePosition(Position point) {
         if (point == null || point.latitude() == null || point.longitude() == null
-            || !Double.isFinite(point.latitude()) || !Double.isFinite(point.longitude())
-            || point.latitude() < 7 || point.latitude() > 24 || point.longitude() < 102 || point.longitude() > 114)
+                || !Double.isFinite(point.latitude()) || !Double.isFinite(point.longitude())
+                || point.latitude() < 7 || point.latitude() > 24 || point.longitude() < 102 || point.longitude() > 114)
             throw new AppException(ErrorCode.INVALID_ITINERARY);
     }
 
@@ -126,45 +128,53 @@ public class GeoapifyNavigationClient {
         for (var country : countries) if (!"vn".equals(country.asText())) throw invalid();
         var waypoints = route.path("waypoints");
         if (!waypoints.isArray() || waypoints.size() != points.size()) throw invalid();
+
         for (int i = 0; i < points.size(); i++) {
             var waypoint = waypoints.get(i);
             var location = waypoint.path("location");
             if (!waypoint.path("original_index").canConvertToInt() || waypoint.path("original_index").intValue() != i
-                || !location.isArray() || location.size() != 2
-                || Math.abs(coordinate(location.get(0)) - points.get(i).longitude()) > 0.00001
-                || Math.abs(coordinate(location.get(1)) - points.get(i).latitude()) > 0.00001) throw invalid();
+                    || !location.isArray() || location.size() != 2
+                    || Math.abs(coordinate(location.get(0)) - points.get(i).longitude()) > 0.00001
+                    || Math.abs(coordinate(location.get(1)) - points.get(i).latitude()) > 0.00001) throw invalid();
         }
+
         var rawLegs = route.path("legs");
         var geometry = route.path("geometry");
         if (!rawLegs.isArray() || rawLegs.size() != points.size() - 1
-            || !geometry.isArray() || geometry.size() != rawLegs.size()) throw invalid();
+                || !geometry.isArray() || geometry.size() != rawLegs.size()) throw invalid();
         List<Leg> legs = new ArrayList<>();
         double totalDistance = 0, totalTime = 0;
+
         for (int i = 0; i < rawLegs.size(); i++) {
             var leg = rawLegs.get(i);
             var rawGeometry = geometry.get(i);
             if (!rawGeometry.isArray() || rawGeometry.isEmpty() || rawGeometry.size() > 200000) throw invalid();
             List<Point> positions = new ArrayList<>();
+
             for (var position : rawGeometry) {
                 double lat = coordinate(position.path("lat")), lon = coordinate(position.path("lon"));
                 if (lat < 7 || lat > 24 || lon < 102 || lon > 114) throw invalid();
                 positions.add(new Point(lat, lon));
             }
+
             var rawSteps = leg.path("steps");
             if (!rawSteps.isArray() || rawSteps.isEmpty() || rawSteps.size() > 20000) throw invalid();
             List<Step> steps = new ArrayList<>();
             double stepDistance = 0, stepTime = 0;
+
             for (var step : rawSteps) {
                 int from = index(step.path("from_index")), to = index(step.path("to_index"));
                 if (from < 0 || to < from || to >= positions.size()) throw invalid();
                 double distance = metric(step, "distance"), time = metric(step, "time");
                 var instruction = step.path("instruction");
                 Maneuver maneuver = null;
+
                 if (instruction.isObject()) {
                     String instructionType = instruction.path("type").asText();
                     if (instructionType.isBlank() || instructionType.length() > 100) throw invalid();
                     List<String> streets = new ArrayList<>();
                     var rawStreets = instruction.path("streets");
+
                     if (rawStreets.isArray()) {
                         if (rawStreets.size() > 20) throw invalid();
                         for (var street : rawStreets) {
@@ -172,29 +182,33 @@ public class GeoapifyNavigationClient {
                             streets.add(street.asText());
                         }
                     }
+
                     var exit = instruction.path("roundabout_exit");
                     Integer exitNumber = exit.isMissingNode() || exit.isNull() ? null : index(exit);
                     if (exitNumber != null && (exitNumber < 1 || exitNumber > 100)) throw invalid();
                     maneuver = new Maneuver(instructionType, List.copyOf(streets), exitNumber);
                 }
+
                 steps.add(new Step(from, to, distance, time, maneuver));
                 stepDistance += distance;
                 stepTime += time;
             }
+
             double distance = metric(leg, "distance"), time = metric(leg, "time");
             if (Math.abs(stepDistance - distance) > Math.max(Math.max(1, steps.size()), distance * 0.005)
-                || Math.abs(stepTime - time) > Math.max(1, steps.size())) throw invalid();
+                    || Math.abs(stepTime - time) > Math.max(1, steps.size())) throw invalid();
             legs.add(new Leg(distance, time, List.copyOf(positions), List.copyOf(steps)));
             totalDistance += distance;
             totalTime += time;
         }
+
         double distance = metric(route, "distance"), time = metric(route, "time");
         if (distance > 5000000 || Math.abs(totalDistance - distance) > Math.max(1, legs.size())
-            || Math.abs(totalTime - time) > Math.max(1, legs.size())) throw invalid();
+                || Math.abs(totalTime - time) > Math.max(1, legs.size())) throw invalid();
         var lastLeg = legs.getLast();
         var arrival = lastLeg.steps().getLast();
         if (arrival.maneuver() == null || !arrival.maneuver().type().startsWith("DestinationReached")
-            || arrival.toIndex() != lastLeg.geometry().size() - 1) throw invalid();
+                || arrival.toIndex() != lastLeg.geometry().size() - 1) throw invalid();
         return new Candidate(distance, time, List.copyOf(legs));
     }
 

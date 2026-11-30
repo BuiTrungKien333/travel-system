@@ -10,7 +10,6 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 
 @Component
 public class ApiAccessDeniedHandler implements AccessDeniedHandler {
-
     private final HandlerExceptionResolver resolver;
 
     public ApiAccessDeniedHandler(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {

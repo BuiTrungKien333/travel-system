@@ -43,7 +43,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class MemoryCaptureIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -81,56 +80,32 @@ class MemoryCaptureIntegrationTest {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         String password = UUID.randomUUID() + ".Ab1";
         User user = users.save(
-            User.builder()
-                .fullName("Memory Tester")
-                .email(UUID.randomUUID() + "@example.com")
-                .passwordHash(encoder.encode(password))
-                .emailVerifiedAt(Instant.now().minusSeconds(600))
-                .build()
+            User.builder().fullName("Memory Tester").email(UUID.randomUUID() + "@example.com")
+                .passwordHash(encoder.encode(password)).emailVerifiedAt(Instant.now().minusSeconds(600)).build()
         );
         owner = user.getId();
         token = data(
-            mvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", password)))
-                )
+            mvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", password)))
+            )
                 .andExpect(status().isOk())
         )
-            .path("accessToken")
-            .asText();
+            .path("accessToken").asText();
         trip = UUID.fromString(
             data(
-                mvc
-                    .perform(
-                        post("/api/v1/trips")
-                            .header("Authorization", bearer())
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(
-                                json.writeValueAsString(
-                                    Map.of(
-                                        "clientRequestId",
-                                        UUID.randomUUID(),
-                                        "destination",
-                                        Map.of("name", "Đà Lạt"),
-                                        "startDate",
-                                        java.time.LocalDate.now(com.travel.trip.service.TripCalendar.ZONE)
-                                            .plusDays(1)
-                                            .toString(),
-                                        "endDate",
-                                        java.time.LocalDate.now(com.travel.trip.service.TripCalendar.ZONE)
-                                            .plusDays(3)
-                                            .toString()
-                                    )
-                                )
-                            )
+                mvc.perform(
+                    post("/api/v1/trips").header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON).content(
+                        json.writeValueAsString(
+                            Map.of("clientRequestId", UUID.randomUUID(), "destination", Map.of("name", "Đà Lạt"), "startDate",
+                                java.time.LocalDate.now(com.travel.trip.service.TripCalendar.ZONE).plusDays(1).toString(), "endDate",
+                                java.time.LocalDate.now(com.travel.trip.service.TripCalendar.ZONE).plusDays(3).toString())
+                        )
                     )
+                )
                     .andExpect(status().isCreated())
             )
-                .path("trip")
-                .path("id")
-                .asText()
+                .path("trip").path("id").asText()
         );
         place = UUID.randomUUID();
         jdbc.update("INSERT INTO places(id,name,latitude,longitude) VALUES (?,'Memory fixture',11.94,108.44)", place);
@@ -144,18 +119,8 @@ class MemoryCaptureIntegrationTest {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             Map<?, ?> params = invocation.getArgument(1);
             assertThat(params.get("overwrite")).isEqualTo(false);
-            return Map.of(
-                "secure_url",
-                "https://res.cloudinary.com/fixture/image/upload/photo.jpg",
-                "public_id",
-                params.get("folder") + "/" + params.get("public_id"),
-                "bytes",
-                image.length,
-                "width",
-                8,
-                "height",
-                6
-            );
+            return Map.of("secure_url", "https://res.cloudinary.com/fixture/image/upload/photo.jpg", "public_id",
+                params.get("folder") + "/" + params.get("public_id"), "bytes", image.length, "width", 8, "height", 6);
         });
     }
 
@@ -164,14 +129,10 @@ class MemoryCaptureIntegrationTest {
     }
 
     UUID otherOwner() {
-        return users
-            .save(
-                User.builder()
-                    .fullName("Other Tester")
-                    .email(UUID.randomUUID() + "@example.com")
-                    .passwordHash(encoder.encode("Unused.fixture.Ab1"))
-                    .build()
-            )
+        return users.save(
+            User.builder().fullName("Other Tester").email(UUID.randomUUID() + "@example.com")
+                .passwordHash(encoder.encode("Unused.fixture.Ab1")).build()
+        )
             .getId();
     }
 
@@ -191,9 +152,7 @@ class MemoryCaptureIntegrationTest {
 
     ResultActions create(Map<String, Object> body) throws Exception {
         return mvc.perform(
-            post("/api/v1/journal/memories")
-                .header("Authorization", bearer())
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/journal/memories").header("Authorization", bearer()).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body))
         );
     }
@@ -204,11 +163,8 @@ class MemoryCaptureIntegrationTest {
 
     ResultActions upload(UUID memory) throws Exception {
         return mvc.perform(
-            multipart("/api/v1/media/upload")
-                .file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", image))
-                .param("memoryId", memory.toString())
-                .param("tripId", trip.toString())
-                .header("Authorization", bearer())
+            multipart("/api/v1/media/upload").file(new MockMultipartFile("file", "photo.jpg", "image/jpeg", image))
+                .param("memoryId", memory.toString()).param("tripId", trip.toString()).header("Authorization", bearer())
         );
     }
 
@@ -216,9 +172,7 @@ class MemoryCaptureIntegrationTest {
         return Objects.requireNonNull(
             jdbc.queryForObject(
                 "SELECT count(*) FROM " + table + " WHERE " + (table.equals("media") ? "memory_id" : "id") + "=?",
-                Long.class,
-                memory
-            )
+                Long.class, memory)
         );
     }
 
@@ -227,34 +181,27 @@ class MemoryCaptureIntegrationTest {
         var body = request();
         body.put("experiencedAt", "2026-10-21T17:30:00Z"); // 00:30 on 22/10 in Vietnam.
         UUID id = UUID.fromString(
-            data(create(body).andExpect(status().isCreated()).andExpect(jsonPath("$.data.version").value(0)))
-                .path("id")
+            data(create(body).andExpect(status().isCreated()).andExpect(jsonPath("$.data.version").value(0))).path("id")
                 .asText()
         );
         create(body).andExpect(status().isCreated()).andExpect(jsonPath("$.data.id").value(id.toString()));
         var first = data(upload(id).andExpect(status().isCreated()));
-        upload(id)
-            .andExpect(status().isCreated())
+        upload(id).andExpect(status().isCreated())
             .andExpect(jsonPath("$.data.mediaId").value(first.path("mediaId").asText()));
         verify(uploader, times(1)).upload(any(byte[].class), anyMap());
         assertThat(count("memories", id)).isEqualTo(1);
         assertThat(count("media", id)).isEqualTo(1);
         mvc.perform(
-            get("/api/v1/journal/memories")
-                .param("tripId", trip.toString())
-                .param("date", "2026-10-22")
+            get("/api/v1/journal/memories").param("tripId", trip.toString()).param("date", "2026-10-22")
                 .header("Authorization", bearer())
         )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content[0].media[0].id").value(first.path("mediaId").asText()));
         mvc.perform(
-            get("/api/v1/journal/memories")
-                .param("tripId", trip.toString())
-                .param("date", "2026-10-21")
+            get("/api/v1/journal/memories").param("tripId", trip.toString()).param("date", "2026-10-21")
                 .header("Authorization", bearer())
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.totalElements").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(0));
     }
 
     @Test
@@ -285,14 +232,8 @@ class MemoryCaptureIntegrationTest {
             Map<?, ?> params = invocation.getArgument(1);
             publicIds.add(params.get("public_id"));
             if (publicIds.size() == 1) throw new IOException("Response lost");
-            return Map.of(
-                "existing",
-                true,
-                "secure_url",
-                "https://res.cloudinary.com/fixture/photo.jpg",
-                "public_id",
-                "fixture/photo"
-            );
+            return Map.of("existing", true, "secure_url", "https://res.cloudinary.com/fixture/photo.jpg", "public_id",
+                "fixture/photo");
         });
         upload(id).andExpect(status().isInternalServerError()).andExpect(jsonPath("$.code").value("UPLOAD_004"));
         assertThat(count("media", id)).isZero();
@@ -306,6 +247,7 @@ class MemoryCaptureIntegrationTest {
     void concurrentCreateRetriesConvergeAndChangedPayloadConflicts() throws Exception {
         var body = request();
         var barrier = new CyclicBarrier(2);
+
         try (var pool = Executors.newFixedThreadPool(2)) {
             Callable<String> operation = () -> {
                 barrier.await(10, TimeUnit.SECONDS);
@@ -315,6 +257,7 @@ class MemoryCaptureIntegrationTest {
             var b = pool.submit(operation);
             assertThat(a.get(30, TimeUnit.SECONDS)).isEqualTo(b.get(30, TimeUnit.SECONDS));
         }
+
         assertThat(jdbc.queryForObject("SELECT count(*) FROM memories WHERE user_id=?", Long.class, owner)).isEqualTo(
             1
         );
@@ -326,6 +269,7 @@ class MemoryCaptureIntegrationTest {
     void concurrentUploadsConvergeInDatabase() throws Exception {
         UUID id = create();
         var barrier = new CyclicBarrier(2);
+
         try (var pool = Executors.newFixedThreadPool(2)) {
             Callable<String> operation = () -> {
                 barrier.await(10, TimeUnit.SECONDS);
@@ -335,6 +279,7 @@ class MemoryCaptureIntegrationTest {
             var b = pool.submit(operation);
             assertThat(a.get(30, TimeUnit.SECONDS)).isEqualTo(b.get(30, TimeUnit.SECONDS));
         }
+
         assertThat(count("media", id)).isEqualTo(1);
     }
 
@@ -342,30 +287,22 @@ class MemoryCaptureIntegrationTest {
     void noteEditingChecksVersionAndOwnership() throws Exception {
         UUID id = create();
         mvc.perform(
-            patch("/api/v1/journal/memories/" + id)
-                .header("Authorization", bearer())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":0,\"note\":\"Đã cập nhật\"}")
+            patch("/api/v1/journal/memories/" + id).header("Authorization", bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"note\":\"Đã cập nhật\"}")
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.version").value(1));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.version").value(1));
         mvc.perform(
-            patch("/api/v1/journal/memories/" + id)
-                .header("Authorization", bearer())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":0,\"note\":\"Stale\"}")
+            patch("/api/v1/journal/memories/" + id).header("Authorization", bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"note\":\"Stale\"}")
         )
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("MEMORY_003"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEMORY_003"));
         assertThat(jdbc.queryForObject("SELECT note FROM memories WHERE id=?", String.class, id)).isEqualTo(
             "Đã cập nhật"
         );
         jdbc.update("UPDATE memories SET user_id=? WHERE id=?", otherOwner(), id);
         mvc.perform(
-            patch("/api/v1/journal/memories/" + id)
-                .header("Authorization", bearer())
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":1,\"note\":\"Foreign\"}")
+            patch("/api/v1/journal/memories/" + id).header("Authorization", bearer())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"version\":1,\"note\":\"Foreign\"}")
         ).andExpect(status().isForbidden());
         upload(id).andExpect(status().isForbidden());
         verifyNoInteractions(uploader);
@@ -404,8 +341,7 @@ class MemoryCaptureIntegrationTest {
         upload(second).andExpect(status().isCreated());
         jdbc.update("UPDATE memories SET user_id=? WHERE id=?", otherOwner(), second);
         mvc.perform(get("/api/v1/journal/memories").param("size", "500").header("Authorization", bearer()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.size").value(50))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.size").value(50))
             .andExpect(jsonPath("$.data.totalElements").value(1))
             .andExpect(jsonPath("$.data.content[0].id").value(first.toString()));
     }
@@ -413,26 +349,20 @@ class MemoryCaptureIntegrationTest {
     @Test
     void limitsMultipartPairAndActualFileContentAreValidated() throws Exception {
         mvc.perform(get("/api/v1/media/limits")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/v1/media/limits").header("Authorization", bearer()))
-            .andExpect(status().isOk())
+        mvc.perform(get("/api/v1/media/limits").header("Authorization", bearer())).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.maxFileBytes").value(10485760))
             .andExpect(jsonPath("$.data.maxPixels").value(25000000));
         UUID id = create();
         mvc.perform(
-            multipart("/api/v1/media/upload")
-                .file(new MockMultipartFile("file", "test.jpg", "image/jpeg", image))
-                .param("memoryId", id.toString())
-                .header("Authorization", bearer())
+            multipart("/api/v1/media/upload").file(new MockMultipartFile("file", "test.jpg", "image/jpeg", image))
+                .param("memoryId", id.toString()).header("Authorization", bearer())
         ).andExpect(status().isBadRequest());
         mvc.perform(
             multipart("/api/v1/media/upload")
                 .file(new MockMultipartFile("file", "fake.jpg", "image/jpeg", "Not a photo".getBytes()))
-                .param("memoryId", id.toString())
-                .param("tripId", trip.toString())
-                .header("Authorization", bearer())
+                .param("memoryId", id.toString()).param("tripId", trip.toString()).header("Authorization", bearer())
         )
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.code").value("UPLOAD_003"));
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UPLOAD_003"));
         assertThat(count("media", id)).isZero();
         verifyNoInteractions(uploader);
     }
@@ -444,15 +374,10 @@ class MemoryCaptureIntegrationTest {
         var request = multipart("/api/v1/media/uploads")
             .file(new MockMultipartFile("files", "first.jpg", "image/jpeg", image))
             .file(new MockMultipartFile("files", "invalid.jpg", "image/jpeg", "not an image".getBytes()))
-            .file(new MockMultipartFile("files", "second.jpg", "image/jpeg", second))
-            .param("tripId", trip.toString())
-            .param("memoryId", memory.toString())
-            .header("Authorization", bearer());
-        mvc.perform(request)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.succeeded").value(2))
-            .andExpect(jsonPath("$.data.failed").value(1))
-            .andExpect(jsonPath("$.data.items[0].media.mediaId").exists())
+            .file(new MockMultipartFile("files", "second.jpg", "image/jpeg", second)).param("tripId", trip.toString())
+            .param("memoryId", memory.toString()).header("Authorization", bearer());
+        mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.data.succeeded").value(2))
+            .andExpect(jsonPath("$.data.failed").value(1)).andExpect(jsonPath("$.data.items[0].media.mediaId").exists())
             .andExpect(jsonPath("$.data.items[1].index").value(1))
             .andExpect(jsonPath("$.data.items[1].errorCode").value("UPLOAD_003"))
             .andExpect(jsonPath("$.data.items[2].media.mediaId").exists());
@@ -469,24 +394,15 @@ class MemoryCaptureIntegrationTest {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             if (calls.getAndIncrement() == 0) throw new IOException("fixture failure");
             Map<?, ?> params = invocation.getArgument(1);
-            return Map.of(
-                "secure_url",
-                "https://res.cloudinary.com/fixture/image/upload/photo.jpg",
-                "public_id",
-                params.get("folder") + "/" + params.get("public_id")
-            );
+            return Map.of("secure_url", "https://res.cloudinary.com/fixture/image/upload/photo.jpg", "public_id",
+                params.get("folder") + "/" + params.get("public_id"));
         })
-            .when(uploader)
-            .upload(any(byte[].class), anyMap());
+            .when(uploader).upload(any(byte[].class), anyMap());
         var request = multipart("/api/v1/media/uploads")
             .file(new MockMultipartFile("files", "first.jpg", "image/jpeg", image))
             .file(new MockMultipartFile("files", "second.jpg", "image/jpeg", Arrays.copyOf(image, image.length + 1)))
-            .param("tripId", trip.toString())
-            .param("memoryId", memory.toString())
-            .header("Authorization", bearer());
-        mvc.perform(request)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.succeeded").value(1))
+            .param("tripId", trip.toString()).param("memoryId", memory.toString()).header("Authorization", bearer());
+        mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.data.succeeded").value(1))
             .andExpect(jsonPath("$.data.items[0].errorCode").value("UPLOAD_004"));
         mvc.perform(request).andExpect(status().isOk()).andExpect(jsonPath("$.data.succeeded").value(2));
         assertThat(count("media", memory)).isEqualTo(2);
@@ -496,31 +412,22 @@ class MemoryCaptureIntegrationTest {
     @Test
     void batchRequiresOwnedMemoryAndEnforcesRequestBoundariesBeforeProviderCalls() throws Exception {
         UUID memory = create();
-        var request = multipart("/api/v1/media/uploads")
-            .param("tripId", trip.toString())
-            .param("memoryId", memory.toString())
-            .header("Authorization", bearer());
+        var request = multipart("/api/v1/media/uploads").param("tripId", trip.toString())
+            .param("memoryId", memory.toString()).header("Authorization", bearer());
         for (int i = 0; i < 11; i++) request.file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image));
         mvc.perform(request).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("UPLOAD_005"));
         jdbc.update("UPDATE memories SET user_id=? WHERE id=?", otherOwner(), memory);
         mvc.perform(
-            multipart("/api/v1/media/uploads")
-                .file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
-                .param("tripId", trip.toString())
-                .param("memoryId", memory.toString())
-                .header("Authorization", bearer())
+            multipart("/api/v1/media/uploads").file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
+                .param("tripId", trip.toString()).param("memoryId", memory.toString()).header("Authorization", bearer())
         ).andExpect(status().isForbidden());
         mvc.perform(
-            multipart("/api/v1/media/uploads")
-                .file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
-                .param("tripId", trip.toString())
-                .header("Authorization", bearer())
+            multipart("/api/v1/media/uploads").file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
+                .param("tripId", trip.toString()).header("Authorization", bearer())
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            multipart("/api/v1/media/uploads")
-                .file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
-                .param("tripId", trip.toString())
-                .param("memoryId", memory.toString())
+            multipart("/api/v1/media/uploads").file(new MockMultipartFile("files", "photo.jpg", "image/jpeg", image))
+                .param("tripId", trip.toString()).param("memoryId", memory.toString())
         ).andExpect(status().isUnauthorized());
         verifyNoInteractions(uploader);
     }
@@ -541,23 +448,19 @@ class MemoryCaptureIntegrationTest {
             assertThat(parameters.get("resource_type")).isEqualTo("image");
             return Map.of("result", "ok");
         })
-            .when(uploader)
-            .destroy(anyString(), anyMap());
+            .when(uploader).destroy(anyString(), anyMap());
     }
 
     @Test
     void deleteConfirmsCloudAndRepeatsWithoutAnotherProviderCall() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         storageDeletesSuccessfully();
         erase(photo).andExpect(status().isNoContent());
         assertThat(count("media", memory)).isZero();
         assertThat(
-            jdbc.queryForObject(
-                "SELECT completed_at IS NOT NULL FROM media_deletions WHERE media_id=?",
-                Boolean.class,
-                photo
-            )
+            jdbc.queryForObject("SELECT completed_at IS NOT NULL FROM media_deletions WHERE media_id=?", Boolean.class,
+                photo)
         ).isTrue();
         assertThat(
             jdbc.queryForObject("SELECT deleted_at IS NULL FROM memories WHERE id=?", Boolean.class, memory)
@@ -565,12 +468,9 @@ class MemoryCaptureIntegrationTest {
         erase(photo).andExpect(status().isNoContent());
         verify(uploader, times(1)).destroy(anyString(), anyMap());
         mvc.perform(
-            get("/api/v1/journal/memories/detail")
-                .param("memoryId", memory.toString())
-                .header("Authorization", bearer())
+            get("/api/v1/journal/memories/detail").param("memoryId", memory.toString()).header("Authorization", bearer())
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.mediaCount").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.mediaCount").value(0));
         upload(memory).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_004"));
         verify(uploader, times(1)).upload(any(byte[].class), anyMap());
     }
@@ -578,16 +478,13 @@ class MemoryCaptureIntegrationTest {
     @Test
     void providerFailureKeepsPhotoAndRequestAndManualRetryCompletes() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         when(uploader.destroy(anyString(), anyMap())).thenThrow(new IOException("fixture failure"));
         erase(photo).andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("MEDIA_002"));
         assertThat(count("media", memory)).isEqualTo(1);
         assertThat(
-            jdbc.queryForObject(
-                "SELECT completed_at IS NULL AND attempts=1 FROM media_deletions WHERE media_id=?",
-                Boolean.class,
-                photo
-            )
+            jdbc.queryForObject("SELECT completed_at IS NULL AND attempts=1 FROM media_deletions WHERE media_id=?",
+                Boolean.class, photo)
         ).isTrue();
         storageDeletesSuccessfully();
         erase(photo).andExpect(status().isNoContent());
@@ -600,31 +497,28 @@ class MemoryCaptureIntegrationTest {
     @Test
     void cloudSuccessFollowedByDatabaseFailureRetainsTheReceiptForSafeRetry() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         storageDeletesSuccessfully();
         jdbc.execute(
-            "CREATE FUNCTION media_delete_fixture_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN " +
-                "IF OLD.id='" +
-                photo +
-                "'::uuid THEN RAISE EXCEPTION 'fixture deletion failure'; END IF; RETURN OLD; END; $$"
+            "CREATE FUNCTION media_delete_fixture_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN " + "IF OLD.id='" +
+            photo + "'::uuid THEN RAISE EXCEPTION 'fixture deletion failure'; END IF; RETURN OLD; END; $$"
         );
         jdbc.execute(
             "CREATE TRIGGER media_delete_fixture BEFORE DELETE ON media FOR EACH ROW EXECUTE FUNCTION media_delete_fixture_failure()"
         );
+
         try {
             erase(photo).andExpect(status().isInternalServerError());
             assertThat(count("media", memory)).isEqualTo(1);
             assertThat(
-                jdbc.queryForObject(
-                    "SELECT completed_at IS NULL FROM media_deletions WHERE media_id=?",
-                    Boolean.class,
-                    photo
-                )
+                jdbc.queryForObject("SELECT completed_at IS NULL FROM media_deletions WHERE media_id=?", Boolean.class,
+                    photo)
             ).isTrue();
         } finally {
             jdbc.execute("DROP TRIGGER media_delete_fixture ON media");
             jdbc.execute("DROP FUNCTION media_delete_fixture_failure()");
         }
+
         doReturn(Map.of("result", "not found")).when(uploader).destroy(anyString(), anyMap());
         erase(photo).andExpect(status().isNoContent());
         assertThat(count("media", memory)).isZero();
@@ -633,7 +527,7 @@ class MemoryCaptureIntegrationTest {
     @Test
     void unknownProviderResponseFailsAndNotFoundOnRetryIsAccepted() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         when(uploader.destroy(anyString(), anyMap())).thenReturn(Map.of("result", "unexpected"));
         erase(photo).andExpect(status().isServiceUnavailable());
         assertThat(count("media", memory)).isEqualTo(1);
@@ -645,7 +539,7 @@ class MemoryCaptureIntegrationTest {
     @Test
     void persistedPendingDeletionIsRecoveredByCleanup() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         when(uploader.destroy(anyString(), anyMap())).thenThrow(new IOException("fixture failure"));
         erase(photo).andExpect(status().isServiceUnavailable());
         jdbc.update("UPDATE media_deletions SET next_attempt_at=now()-interval '1 second' WHERE media_id=?", photo);
@@ -653,18 +547,15 @@ class MemoryCaptureIntegrationTest {
         deletion.retryPending();
         assertThat(count("media", memory)).isZero();
         assertThat(
-            jdbc.queryForObject(
-                "SELECT completed_at IS NOT NULL FROM media_deletions WHERE media_id=?",
-                Boolean.class,
-                photo
-            )
+            jdbc.queryForObject("SELECT completed_at IS NOT NULL FROM media_deletions WHERE media_id=?", Boolean.class,
+                photo)
         ).isTrue();
     }
 
     @Test
     void deletionRequiresAuthenticationAndOwnershipBeforeCloud() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         jdbc.update("UPDATE memories SET user_id=? WHERE id=?", otherOwner(), memory);
         erase(photo).andExpect(status().isNotFound());
         erase(UUID.randomUUID()).andExpect(status().isNotFound());
@@ -703,9 +594,7 @@ class MemoryCaptureIntegrationTest {
         UUID second = create();
         uploadedPhoto(second);
         mvc.perform(
-            delete("/api/v1/trips/" + trip)
-                .param("version", "0")
-                .header("Authorization", bearer())
+            delete("/api/v1/trips/" + trip).param("version", "0").header("Authorization", bearer())
         ).andExpect(status().isNoContent());
         deletion.retryPending();
         assertThat(count("media", second)).isZero();
@@ -714,7 +603,7 @@ class MemoryCaptureIntegrationTest {
     @Test
     void oldCloudinaryPhotoWithoutIdentityIsRetainedRatherThanGuessing() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         jdbc.update("UPDATE media SET public_id=NULL WHERE id=?", photo);
         erase(photo).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("MEDIA_003"));
         assertThat(count("media", memory)).isEqualTo(1);
@@ -724,19 +613,21 @@ class MemoryCaptureIntegrationTest {
     @Test
     void concurrentDeletesConvergeOnOneReceipt() throws Exception {
         UUID memory = create(),
-            photo = uploadedPhoto(memory);
+        photo = uploadedPhoto(memory);
         var barrier = new CyclicBarrier(2);
         when(uploader.destroy(anyString(), anyMap())).thenAnswer(invocation -> {
             assertThat(TransactionSynchronizationManager.isActualTransactionActive()).isFalse();
             barrier.await(10, TimeUnit.SECONDS);
             return Map.of("result", "ok");
         });
+
         try (var pool = Executors.newFixedThreadPool(2)) {
             var first = pool.submit(() -> erase(photo).andExpect(status().isNoContent()));
             var second = pool.submit(() -> erase(photo).andExpect(status().isNoContent()));
             first.get(20, TimeUnit.SECONDS);
             second.get(20, TimeUnit.SECONDS);
         }
+
         assertThat(count("media", memory)).isZero();
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM media_deletions WHERE media_id=?", Long.class, photo)
@@ -752,20 +643,12 @@ class MemoryCaptureIntegrationTest {
             entered.countDown();
             assertThat(release.await(20, TimeUnit.SECONDS)).isTrue();
             Map<?, ?> parameters = invocation.getArgument(1);
-            return Map.of(
-                "secure_url",
-                "https://res.cloudinary.com/fixture/image/upload/photo.jpg",
-                "public_id",
-                parameters.get("folder") + "/" + parameters.get("public_id"),
-                "bytes",
-                image.length,
-                "width",
-                8,
-                "height",
-                6
-            );
+            return Map.of("secure_url", "https://res.cloudinary.com/fixture/image/upload/photo.jpg", "public_id",
+                parameters.get("folder") + "/" + parameters.get("public_id"), "bytes", image.length, "width", 8,
+                "height", 6);
         });
         storageDeletesSuccessfully();
+
         try (var pool = Executors.newSingleThreadExecutor()) {
             var pending = pool.submit(() -> upload(memory));
             try {
@@ -776,16 +659,15 @@ class MemoryCaptureIntegrationTest {
             } finally {
                 release.countDown();
             }
+
             pending.get(20, TimeUnit.SECONDS).andExpect(status().isNotFound());
         }
+
         assertThat(count("media", memory)).isZero();
         verify(uploader, times(1)).destroy(anyString(), anyMap());
         assertThat(
-            jdbc.queryForObject(
-                "SELECT completed_at IS NOT NULL FROM media_deletions WHERE memory_id=?",
-                Boolean.class,
-                memory
-            )
+            jdbc.queryForObject("SELECT completed_at IS NOT NULL FROM media_deletions WHERE memory_id=?", Boolean.class,
+                memory)
         ).isTrue();
     }
 
@@ -800,21 +682,14 @@ class MemoryCaptureIntegrationTest {
                 entered.countDown();
                 assertThat(release.await(20, TimeUnit.SECONDS)).isTrue();
             }
+
             Map<?, ?> parameters = invocation.getArgument(1);
-            return Map.of(
-                "secure_url",
-                "https://res.cloudinary.com/fixture/image/upload/photo.jpg",
-                "public_id",
-                parameters.get("folder") + "/" + parameters.get("public_id"),
-                "bytes",
-                image.length,
-                "width",
-                8,
-                "height",
-                6
-            );
+            return Map.of("secure_url", "https://res.cloudinary.com/fixture/image/upload/photo.jpg", "public_id",
+                parameters.get("folder") + "/" + parameters.get("public_id"), "bytes", image.length, "width", 8,
+                "height", 6);
         });
         storageDeletesSuccessfully();
+
         try (var pool = Executors.newSingleThreadExecutor()) {
             var first = pool.submit(() -> upload(memory));
             try {
@@ -824,16 +699,15 @@ class MemoryCaptureIntegrationTest {
             } finally {
                 release.countDown();
             }
+
             first.get(20, TimeUnit.SECONDS).andExpect(status().isConflict());
         }
+
         assertThat(count("media", memory)).isZero();
         verify(uploader, times(2)).destroy(anyString(), anyMap());
         assertThat(
-            jdbc.queryForObject(
-                "SELECT completed_at IS NOT NULL FROM media_deletions WHERE memory_id=?",
-                Boolean.class,
-                memory
-            )
+            jdbc.queryForObject("SELECT completed_at IS NOT NULL FROM media_deletions WHERE memory_id=?", Boolean.class,
+                memory)
         ).isTrue();
     }
 }

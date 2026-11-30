@@ -22,22 +22,17 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/users")
 @RequiredArgsConstructor
-@Tag(name = "User Management", description = "Endpoints for managing user profile and account")
+@Tag(name = "Users")
 @SecurityRequirement(name = "bearerAuth")
 @Slf4j(topic = "USER_CONTROLLER")
 public class UserController {
-
     private final UserService userService;
 
-    @Operation(
-        summary = "Get current user profile",
-        description = "Retrieve detailed profile information of the currently authenticated user identified via JWT token"
-    )
+    @Operation(summary = "Get current user profile",
+        description = "Retrieve detailed profile information of the currently authenticated user identified via JWT token")
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "200",
-            description = "User profile retrieved successfully"
-        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "User profile retrieved successfully"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "401",
             description = "Unauthorized - Missing or invalid JWT token",
@@ -81,15 +76,11 @@ public class UserController {
         return ResponseEntity.ok(ApiResponse.success("Profile retrieved successfully", response));
     }
 
-    @Operation(
-        summary = "Update current user profile",
-        description = "Update display name and avatar URL of the currently authenticated user identified via JWT token"
-    )
+    @Operation(summary = "Update current user profile",
+        description = "Update display name and avatar URL of the currently authenticated user identified via JWT token")
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "200",
-            description = "User profile updated successfully"
-        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "User profile updated successfully"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
             description = "Validation failure on input fields",

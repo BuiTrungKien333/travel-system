@@ -9,7 +9,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 
 public final class SecurityUtils {
-
     private SecurityUtils() {}
 
     /**
@@ -20,6 +19,7 @@ public final class SecurityUtils {
         if (authentication != null && authentication.getPrincipal() instanceof CustomUserDetails userDetails) {
             return Optional.of(userDetails);
         }
+
         return Optional.empty();
     }
 
@@ -27,8 +27,7 @@ public final class SecurityUtils {
      * Lấy UUID của người dùng hiện tại, ném AppException(ErrorCode.UNAUTHORIZED) nếu chưa đăng nhập
      */
     public static UUID getCurrentUserId() {
-        return getCurrentUserDetails()
-            .map(CustomUserDetails::getId)
+        return getCurrentUserDetails().map(CustomUserDetails::getId)
             .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
 
@@ -36,8 +35,7 @@ public final class SecurityUtils {
      * Lấy email của người dùng hiện tại, ném AppException(ErrorCode.UNAUTHORIZED) nếu chưa đăng nhập
      */
     public static String getCurrentUserEmail() {
-        return getCurrentUserDetails()
-            .map(CustomUserDetails::getEmail)
+        return getCurrentUserDetails().map(CustomUserDetails::getEmail)
             .orElseThrow(() -> new AppException(ErrorCode.UNAUTHORIZED));
     }
 }

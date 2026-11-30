@@ -13,7 +13,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.security.core.GrantedAuthority;
 
 class UserRoleTest {
-
     @Test
     @DisplayName("Role.GUEST should have authority ROLE_GUEST")
     void roleGuest_shouldHaveCorrectAuthority() {
@@ -35,12 +34,8 @@ class UserRoleTest {
     @Test
     @DisplayName("CustomUserDetails should correctly map User entity without permissions")
     void customUserDetails_shouldMapUserCorrectly() {
-        User user = User.builder()
-            .fullName("Nguyen Van A")
-            .email("vana@gmail.com")
-            .passwordHash("hashed_password_123")
-            .role(Role.ADMIN)
-            .build();
+        User user = User.builder().fullName("Nguyen Van A").email("vana@gmail.com").passwordHash("hashed_password_123")
+            .role(Role.ADMIN).build();
 
         CustomUserDetails userDetails = new CustomUserDetails(user);
 
@@ -59,21 +54,14 @@ class UserRoleTest {
     @Test
     @DisplayName("CustomUserDetails should contain both Role authority and fine-grained Permission authorities")
     void customUserDetails_withPermissions_shouldContainAllAuthorities() {
-        User user = User.builder()
-            .fullName("Tran Thi B")
-            .email("thib@gmail.com")
-            .passwordHash("hashed_password_456")
-            .role(Role.USER)
-            .build();
+        User user = User.builder().fullName("Tran Thi B").email("thib@gmail.com").passwordHash("hashed_password_456")
+            .role(Role.USER).build();
 
         Set<String> permissions = Set.of("place:read", "trip:read", "trip:create", "memory:create");
 
         CustomUserDetails userDetails = new CustomUserDetails(user, permissions);
 
-        List<String> authorityStrings = userDetails
-            .getAuthorities()
-            .stream()
-            .map(GrantedAuthority::getAuthority)
+        List<String> authorityStrings = userDetails.getAuthorities().stream().map(GrantedAuthority::getAuthority)
             .toList();
 
         // Must contain ROLE_USER + 4 permissions = 5 authorities
@@ -90,12 +78,8 @@ class UserRoleTest {
     @Test
     @DisplayName("CustomUserDetails with soft-deleted user should be disabled")
     void customUserDetails_withSoftDeletedUser_shouldBeDisabled() {
-        User user = User.builder()
-            .fullName("Nguyen Van B")
-            .email("vanb@gmail.com")
-            .passwordHash("hashed_password_123")
-            .role(Role.USER)
-            .build();
+        User user = User.builder().fullName("Nguyen Van B").email("vanb@gmail.com").passwordHash("hashed_password_123")
+            .role(Role.USER).build();
 
         user.softDelete();
 

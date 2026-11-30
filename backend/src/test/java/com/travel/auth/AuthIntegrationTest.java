@@ -35,7 +35,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class AuthIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -65,8 +64,7 @@ class AuthIntegrationTest {
             emails.computeIfAbsent(email.recipient(), key -> new LinkedBlockingQueue<>()).add(email);
             return null;
         })
-            .when(sender)
-            .send(any());
+            .when(sender).send(any());
     }
 
     private String email() {
@@ -79,31 +77,23 @@ class AuthIntegrationTest {
 
     private JsonNode register(String email) throws Exception {
         mvc.perform(
-            post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("fullName", "Nguyễn Văn An", "email", email, "password", PASSWORD)))
         )
-            .andExpect(status().isAccepted())
-            .andExpect(jsonPath("$.success").value(true))
+            .andExpect(status().isAccepted()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.user.passwordHash").doesNotExist())
             .andExpect(jsonPath("$.data.accessToken").doesNotExist());
         AuthEmail message = emails.computeIfAbsent(email, key -> new LinkedBlockingQueue<>()).poll(5, TimeUnit.SECONDS);
         assertThat(message).isNotNull();
         mvc.perform(
-            post("/api/v1/auth/verify-email")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/verify-email").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("token", message.token())))
         ).andExpect(status().isNoContent());
-        String response = mvc
-            .perform(
-                post("/api/v1/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(body(Map.of("email", email, "password", PASSWORD)))
-            )
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+        String response = mvc.perform(
+            post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("email", email, "password", PASSWORD)))
+        )
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         return json.readTree(response).path("data");
     }
 
@@ -117,39 +107,26 @@ class AuthIntegrationTest {
         JsonNode registered = register(email);
         assertThat(encoder.matches(PASSWORD, users.findByEmail(email).orElseThrow().getPasswordHash())).isTrue();
         assertThat(
-            jdbc.queryForObject(
-                "SELECT token_hash FROM auth_refresh_tokens WHERE user_id = ?",
-                String.class,
-                UUID.fromString(registered.path("user").path("id").asText())
-            )
+            jdbc.queryForObject("SELECT token_hash FROM auth_refresh_tokens WHERE user_id = ?", String.class,
+                UUID.fromString(registered.path("user").path("id").asText()))
         ).isEqualTo(AuthServiceImpl.hashToken(registered.path("refreshToken").asText()));
-        String loginResponse = mvc
-            .perform(
-                post("/api/v1/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(body(Map.of("email", email.toUpperCase(java.util.Locale.ROOT), "password", PASSWORD)))
-            )
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+        String loginResponse = mvc.perform(
+            post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                .content(body(Map.of("email", email.toUpperCase(java.util.Locale.ROOT), "password", PASSWORD)))
+        )
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode login = json.readTree(loginResponse).path("data");
         mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + login.path("accessToken").asText()))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.email").value(email));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.email").value(email));
         mvc.perform(
             get("/api/v1/users/me").header("Authorization", "Bearer " + login.path("refreshToken").asText())
         ).andExpect(status().isUnauthorized());
         String refreshed = mvc
             .perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(login)))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         JsonNode next = json.readTree(refreshed).path("data");
         mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(login)))
-            .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.code").value("AUTH_005"));
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTH_005"));
         mvc.perform(
             post("/api/v1/auth/logout").contentType(MediaType.APPLICATION_JSON).content(refreshBody(next))
         ).andExpect(status().isNoContent());
@@ -159,6 +136,7 @@ class AuthIntegrationTest {
         mvc.perform(
             post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(next))
         ).andExpect(status().isUnauthorized());
+
         // Đăng xuất một thiết bị không thu hồi refresh token thiết bị khác.
         mvc.perform(
             post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(registered))
@@ -167,8 +145,7 @@ class AuthIntegrationTest {
 
     @Test
     void protectedProfileRequiresAuthenticationAndPublicWhitelistIsNarrow() throws Exception {
-        mvc.perform(get("/api/v1/users/me"))
-            .andExpect(status().isUnauthorized())
+        mvc.perform(get("/api/v1/users/me")).andExpect(status().isUnauthorized())
             .andExpect(jsonPath("$.code").value("AUTH_001"));
         mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer invalid")).andExpect(
             status().isUnauthorized()
@@ -181,29 +158,25 @@ class AuthIntegrationTest {
         String email = email();
         register(email);
         mvc.perform(
-            post("/api/v1/auth/register")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("fullName", "An", "email", email, "password", PASSWORD)))
         )
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("AUTH_003"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("AUTH_003"));
+
         for (String password : new String[] { "1234567", "a".repeat(51), "ệ".repeat(25) }) {
             mvc.perform(
-                post("/api/v1/auth/register")
-                    .contentType(MediaType.APPLICATION_JSON)
+                post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
                     .content(body(Map.of("fullName", "An", "email", email(), "password", password)))
             )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.password").exists());
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.password").exists());
         }
+
         for (String attemptedEmail : new String[] { email, email() }) {
             mvc.perform(
-                post("/api/v1/auth/login")
-                    .contentType(MediaType.APPLICATION_JSON)
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                     .content(body(Map.of("email", attemptedEmail, "password", "wrongpassword")))
             )
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.code").value("AUTH_004"));
+                .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTH_004"));
         }
     }
 
@@ -213,12 +186,10 @@ class AuthIntegrationTest {
         JsonNode data = register(email);
         jdbc.update("UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE email = ?", email);
         mvc.perform(
-            post("/api/v1/auth/login")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("email", email, "password", PASSWORD)))
         )
-            .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.code").value("AUTH_007"));
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_007"));
         mvc.perform(
             post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(data))
         ).andExpect(status().isForbidden());
@@ -231,14 +202,12 @@ class AuthIntegrationTest {
     void refreshRejectsAccessTokenAndDatabaseExpiredToken() throws Exception {
         JsonNode data = register(email());
         mvc.perform(
-            post("/api/v1/auth/refresh")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content(body(Map.of("refreshToken", data.path("accessToken").asText())))
         ).andExpect(status().isUnauthorized());
         jdbc.update(
             "UPDATE auth_refresh_tokens SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 minute' WHERE token_hash = ?",
-            AuthServiceImpl.hashToken(data.path("refreshToken").asText())
-        );
+            AuthServiceImpl.hashToken(data.path("refreshToken").asText()));
         mvc.perform(
             post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(refreshBody(data))
         ).andExpect(status().isUnauthorized());
@@ -249,11 +218,8 @@ class AuthIntegrationTest {
         String content = refreshBody(register(email()));
         assertThat(
             race(() ->
-                mvc
-                    .perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(content))
-                    .andReturn()
-                    .getResponse()
-                    .getStatus()
+                mvc.perform(post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON).content(content)).andReturn()
+                    .getResponse().getStatus()
             )
         ).containsExactlyInAnyOrder(200, 401);
     }
@@ -263,11 +229,8 @@ class AuthIntegrationTest {
         String content = body(Map.of("fullName", "An", "email", email(), "password", PASSWORD));
         assertThat(
             race(() ->
-                mvc
-                    .perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(content))
-                    .andReturn()
-                    .getResponse()
-                    .getStatus()
+                mvc.perform(post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON).content(content)).andReturn()
+                    .getResponse().getStatus()
             )
         ).containsExactlyInAnyOrder(202, 409);
     }
@@ -280,18 +243,17 @@ class AuthIntegrationTest {
     @Test
     void expoWebCorsPreflightAllowsLanguageAndAuthorization() throws Exception {
         mvc.perform(
-            options("/api/v1/auth/login")
-                .header("Origin", "http://localhost:8081")
+            options("/api/v1/auth/login").header("Origin", "http://localhost:8081")
                 .header("Access-Control-Request-Method", "POST")
                 .header("Access-Control-Request-Headers", "Content-Type,Accept-Language,Authorization")
         )
-            .andExpect(status().isOk())
-            .andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:8081"));
+            .andExpect(status().isOk()).andExpect(header().string("Access-Control-Allow-Origin", "http://localhost:8081"));
     }
 
     private java.util.List<Integer> race(Callable<Integer> request) throws Exception {
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
+
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
             Callable<Integer> runner = () -> {
                 ready.countDown();

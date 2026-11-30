@@ -11,34 +11,26 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class TripWeatherRepository {
-
     private final JdbcTemplate jdbc;
 
     public record TripDates(LocalDate start, LocalDate end, UUID provinceId) {}
 
     public Optional<TripDates> trip(UUID owner, UUID id) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT start_date,end_date,destination_province_id FROM trips
                 WHERE id=? AND user_id=? AND deleted_at IS NULL
                 """,
-                (r, i) ->
-                    new TripDates(
-                        r.getObject(1, LocalDate.class),
-                        r.getObject(2, LocalDate.class),
-                        r.getObject(3, UUID.class)
-                    ),
-                id,
-                owner
-            )
-            .stream()
-            .findFirst();
+            (r, i) ->
+            new TripDates(r.getObject(1, LocalDate.class), r.getObject(2, LocalDate.class), r.getObject(3, UUID.class)),
+            id,
+            owner
+        )
+            .stream().findFirst();
     }
 
     public Optional<Location> location(UUID owner, UUID trip, UUID province, LocalDate date) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT * FROM (
                   SELECT p.id,p.name,p.latitude,p.longitude,'ITINERARY' AS basis,0 AS priority,ii.sequence AS sequence
@@ -56,22 +48,16 @@ public class TripWeatherRepository {
                 ) candidates WHERE latitude BETWEEN -90 AND 90 AND longitude BETWEEN -180 AND 180
                 ORDER BY priority,sequence,id LIMIT 1
                 """,
-                (r, i) ->
-                    new Location(
-                        r.getObject("id", UUID.class),
-                        r.getString("name"),
-                        r.getDouble("latitude"),
-                        r.getDouble("longitude"),
-                        r.getString("basis")
-                    ),
-                trip,
-                date,
-                owner,
-                trip,
-                owner,
-                province
-            )
-            .stream()
-            .findFirst();
+            (r, i) ->
+            new Location(r.getObject("id", UUID.class), r.getString("name"), r.getDouble("latitude"),
+                r.getDouble("longitude"), r.getString("basis")),
+            trip,
+            date,
+            owner,
+            trip,
+            owner,
+            province
+        )
+            .stream().findFirst();
     }
 }

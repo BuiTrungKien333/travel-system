@@ -25,7 +25,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 
 @Service
 public class MapboxDirectionsService {
-
     public record RoadMatrix(double[][] distances, double[][] durations) {}
 
     public enum Mode {
@@ -75,13 +74,8 @@ public class MapboxDirectionsService {
         );
         if (token.isBlank()) return TripDayRoute.unavailable(Status.NOT_CONFIGURED);
 
-        var uri = uri("directions/v5", points, mode)
-            .queryParam("geometries", "polyline")
-            .queryParam("overview", "simplified")
-            .queryParam("steps", false)
-            .build()
-            .encode()
-            .toUri();
+        var uri = uri("directions/v5", points, mode).queryParam("geometries", "polyline")
+            .queryParam("overview", "simplified").queryParam("steps", false).build().encode().toUri();
         JsonNode response = request(uri);
         String code = response.path("code").asText();
         if ("NoRoute".equals(code) || "NoSegment".equals(code)) return TripDayRoute.unavailable(Status.NO_ROUTE);
@@ -91,18 +85,13 @@ public class MapboxDirectionsService {
         var geometry = first.path("geometry");
         var rawLegs = first.path("legs");
         if (
-            !geometry.isTextual() ||
-            geometry.asText().isBlank() ||
-            geometry.asText().length() > 250_000 ||
-            !rawLegs.isArray() ||
-            rawLegs.size() != points.size() - 1
+            !geometry.isTextual() || geometry.asText().isBlank() || geometry.asText().length() > 250_000 ||
+            !rawLegs.isArray() || rawLegs.size() != points.size() - 1
         ) throw invalid();
         List<Leg> legs = new ArrayList<>(rawLegs.size());
         for (JsonNode leg : rawLegs) legs.add(new Leg(metric(leg, "distance"), metric(leg, "duration")));
-        return new TripDayRoute(
-            Status.READY,
-            new Route(metric(first, "distance"), metric(first, "duration"), geometry.asText(), List.copyOf(legs))
-        );
+        return new TripDayRoute(Status.READY,
+            new Route(metric(first, "distance"), metric(first, "duration"), geometry.asText(), List.copyOf(legs)));
     }
 
     public RoadMatrix matrix(List<RoutePoint> points, Mode mode) {
@@ -111,18 +100,13 @@ public class MapboxDirectionsService {
         ) throw new AppException(ErrorCode.INVALID_ITINERARY);
         if (token.isBlank()) throw new AppException(ErrorCode.PLACE_PROVIDER_UNAVAILABLE);
         var response = request(
-            uri("directions-matrix/v1", points, mode)
-                .queryParam("annotations", "duration,distance")
-                .build()
-                .encode()
+            uri("directions-matrix/v1", points, mode).queryParam("annotations", "duration,distance").build().encode()
                 .toUri()
         );
         if ("NoRoute".equals(response.path("code").asText())) throw new AppException(ErrorCode.RESOURCE_NOT_FOUND);
         if (!"Ok".equals(response.path("code").asText())) throw invalid();
-        return new RoadMatrix(
-            matrixValues(response.path("distances"), points.size()),
-            matrixValues(response.path("durations"), points.size())
-        );
+        return new RoadMatrix(matrixValues(response.path("distances"), points.size()),
+            matrixValues(response.path("durations"), points.size()));
     }
 
     public void checkConnection() {
@@ -132,9 +116,11 @@ public class MapboxDirectionsService {
     private double[][] matrixValues(JsonNode rows, int size) {
         if (!rows.isArray() || rows.size() != size) throw invalid();
         double[][] result = new double[size][size];
+
         for (int from = 0; from < size; from++) {
             var row = rows.get(from);
             if (!row.isArray() || row.size() != size) throw invalid();
+
             for (int to = 0; to < size; to++) {
                 var value = row.get(to);
                 if (value.isNull()) result[from][to] = Double.POSITIVE_INFINITY;
@@ -146,17 +132,15 @@ public class MapboxDirectionsService {
                 }
             }
         }
+
         return result;
     }
 
     private UriComponentsBuilder uri(String endpoint, List<RoutePoint> points, Mode mode) {
-        String coordinates = points
-            .stream()
-            .map(p -> p.longitude() + "," + p.latitude())
+        String coordinates = points.stream().map(p -> p.longitude() + "," + p.latitude())
             .collect(Collectors.joining(";"));
         return UriComponentsBuilder.fromUriString("https://api.mapbox.com/" + endpoint + "/mapbox")
-            .pathSegment(mode.profile, coordinates)
-            .queryParam("access_token", token);
+            .pathSegment(mode.profile, coordinates).queryParam("access_token", token);
     }
 
     private JsonNode request(URI uri) {
@@ -175,11 +159,8 @@ public class MapboxDirectionsService {
 
     private static boolean valid(RoutePoint point) {
         return (
-            point.latitude() != null &&
-            point.longitude() != null &&
-            Double.isFinite(point.latitude()) &&
-            Math.abs(point.latitude()) <= 85.0511 &&
-            Double.isFinite(point.longitude()) &&
+            point.latitude() != null && point.longitude() != null && Double.isFinite(point.latitude()) &&
+            Math.abs(point.latitude()) <= 85.0511 && Double.isFinite(point.longitude()) &&
             Math.abs(point.longitude()) <= 180
         );
     }

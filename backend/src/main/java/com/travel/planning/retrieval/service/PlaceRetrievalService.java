@@ -20,17 +20,12 @@ import org.springframework.stereotype.Service;
 @Service
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class PlaceRetrievalService {
-
     private final PlaceRetrievalRepository repository;
     private final GeminiEmbeddingClient embeddings;
     private final RagProperties properties;
     private final AtomicBoolean indexing = new AtomicBoolean();
 
-    public PlaceRetrievalService(
-        PlaceRetrievalRepository repository,
-        GeminiEmbeddingClient embeddings,
-        RagProperties properties
-    ) {
+    public PlaceRetrievalService(PlaceRetrievalRepository repository, GeminiEmbeddingClient embeddings, RagProperties properties) {
         this.repository = repository;
         this.embeddings = embeddings;
         this.properties = properties;
@@ -60,30 +55,23 @@ public class PlaceRetrievalService {
     public String resolveProvinceCode(String provinceName) {
         if (provinceName == null || provinceName.isBlank()) return null;
         String normalized = canonicalProvinceName(provinceName);
-        List<String> matches = repository
-            .provinces()
-            .stream()
-            .filter(province -> canonicalProvinceName(province.name()).equals(normalized))
-            .map(ProvinceOption::code)
-            .distinct()
-            .toList();
+        List<String> matches = repository.provinces().stream()
+            .filter(province -> canonicalProvinceName(province.name()).equals(normalized)).map(ProvinceOption::code)
+            .distinct().toList();
         return matches.size() == 1 ? matches.getFirst() : null;
     }
 
     public static String canonicalProvinceName(String value) {
-        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replaceAll("\\p{M}", "")
-            .replace('đ', 'd')
-            .replace('Đ', 'D')
-            .toLowerCase(Locale.ROOT)
-            .replaceAll("[^a-z0-9]+", " ")
-            .strip();
+        String normalized = Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "").replace('đ', 'd')
+            .replace('Đ', 'D').toLowerCase(Locale.ROOT).replaceAll("[^a-z0-9]+", " ").strip();
+
         for (String prefix : List.of("thanh pho ", "tinh ", "tp ")) {
             if (normalized.startsWith(prefix)) {
                 normalized = normalized.substring(prefix.length()).strip();
                 break;
             }
         }
+
         return switch (normalized) {
             case "sai gon", "tphcm", "tp hcm", "hcm", "hcmc" -> "ho chi minh";
             default -> normalized;
@@ -93,14 +81,16 @@ public class PlaceRetrievalService {
     public PlaceIndexResponse index() {
         if (!indexing.compareAndSet(false, true)) throw new AppException(ErrorCode.AI_RATE_LIMIT_EXCEEDED);
         int updated = 0,
-            skipped = 0,
-            failed = 0;
+        skipped = 0,
+        failed = 0;
+
         try {
             for (var place : repository.catalog()) {
                 if (repository.indexed(place, properties.getEmbeddingModel())) {
                     skipped++;
                     continue;
                 }
+
                 try {
                     float[] vector = embeddings.embed(place.document(), true);
                     if (repository.saveEmbedding(place, properties.getEmbeddingModel(), vector)) updated++;
@@ -109,6 +99,7 @@ public class PlaceRetrievalService {
                     failed++;
                 }
             }
+
             return new PlaceIndexResponse(updated, skipped, failed, properties.getEmbeddingModel());
         } finally {
             indexing.set(false);
@@ -120,12 +111,9 @@ public class PlaceRetrievalService {
         List<UUID> semantic;
         String mode;
         String fallbackReason = null;
+
         try {
-            semantic = repository.semantic(
-                embeddings.embed(positiveQuery, false),
-                properties.getEmbeddingModel(),
-                provinceCode
-            );
+            semantic = repository.semantic(embeddings.embed(positiveQuery, false), properties.getEmbeddingModel(), provinceCode);
             mode = semantic.isEmpty() ? "LEXICAL_ONLY_NO_CURRENT_EMBEDDINGS" : "HYBRID";
             if (semantic.isEmpty()) fallbackReason = "NO_CURRENT_EMBEDDINGS";
         } catch (AppException ex) {
@@ -133,32 +121,20 @@ public class PlaceRetrievalService {
             mode = "LEXICAL_FALLBACK_EMBEDDING_UNAVAILABLE";
             fallbackReason = ex instanceof AiCallFailure failure ? failure.reason() : "EMBEDDING_UNAVAILABLE";
         }
+
         Map<UUID, Double> scores = new HashMap<>();
         addRanks(scores, lexical);
         addRanks(scores, semantic);
         Set<String> excluded = new HashSet<>(excludedTags);
         Set<UUID> lexicalIds = new HashSet<>(lexical);
         Set<UUID> semanticIds = new HashSet<>(semantic);
+
         // Hydrate only approved, existing DB rows. Rankings never create places.
-        List<Match> matches = repository
-            .candidates(scores.keySet(), provinceCode)
-            .stream()
+        List<Match> matches = repository.candidates(scores.keySet(), provinceCode).stream()
             .filter(p -> p.tags().stream().noneMatch(excluded::contains))
-            .map(p ->
-                new Match(
-                    p,
-                    scores.get(p.placeId()),
-                    lexicalIds.contains(p.placeId()),
-                    semanticIds.contains(p.placeId())
-                )
-            )
-            .sorted(
-                Comparator.comparingDouble(Match::rankScore)
-                    .reversed()
-                    .thenComparing(m -> m.place().placeId())
-            )
-            .limit(limit)
-            .toList();
+            .map(p -> new Match(p, scores.get(p.placeId()), lexicalIds.contains(p.placeId()), semanticIds.contains(p.placeId())))
+            .sorted(Comparator.comparingDouble(Match::rankScore).reversed().thenComparing(m -> m.place().placeId()))
+            .limit(limit).toList();
         return new PlaceSearchResponse(mode, properties.getEmbeddingModel(), matches, fallbackReason);
     }
 

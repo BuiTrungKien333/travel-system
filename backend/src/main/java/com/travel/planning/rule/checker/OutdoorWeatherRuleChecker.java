@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j(topic = "OUTDOOR_WEATHER_RULE")
 public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
-
     private final WeatherService weatherService;
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm, dd/MM/yyyy");
 
@@ -41,11 +40,7 @@ public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
                 continue;
             }
 
-            Optional<HourlyWeather> weatherOpt = weatherService.getForecastAt(
-                item.latitude(),
-                item.longitude(),
-                item.arrivalTime()
-            );
+            Optional<HourlyWeather> weatherOpt = weatherService.getForecastAt(item.latitude(), item.longitude(), item.arrivalTime());
 
             if (weatherOpt.isEmpty()) {
                 continue;
@@ -55,11 +50,7 @@ public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
             String formattedTime = item.arrivalTime().format(TIME_FORMAT);
 
             // Ca 1: Thời tiết cực đoan / Nguy hiểm (Dông bão, mưa lớn, nhiệt độ >= 38°C)
-            if (
-                weather.riskLevel() == WeatherRiskLevel.HAZARDOUS ||
-                weather.condition().isSevere() ||
-                weather.temperature() >= 38.0
-            ) {
+            if (weather.riskLevel() == WeatherRiskLevel.HAZARDOUS || weather.condition().isSevere() || weather.temperature() >= 38.0) {
                 String reason;
                 if (weather.condition() == WeatherCondition.THUNDERSTORM) {
                     reason = String.format(
@@ -93,25 +84,14 @@ public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
                         IssueSeverity.CRITICAL,
                         reason,
                         "Hủy hoặc tạm hoãn hoạt động ngoài trời này, chuyển sang địa điểm trong nhà (INDOOR) như bảo tàng, quán cafe, trung tâm thương mại hoặc đổi thời gian.",
-                        Map.of(
-                            "temperature",
-                            weather.temperature(),
-                            "condition",
-                            weather.condition().name(),
-                            "rainProbability",
-                            weather.precipitationProbability(),
-                            "rainMm",
-                            weather.rainMm()
-                        )
+                        Map.of("temperature", weather.temperature(), "condition", weather.condition().name(), "rainProbability",
+                            weather.precipitationProbability(), "rainMm", weather.rainMm())
                     )
                 );
             }
+
             // Ca 2: Mưa rào, mưa vừa, khả năng mưa cao
-            else if (
-                weather.condition().isRainyOrStormy() ||
-                weather.precipitationProbability() >= 60 ||
-                weather.rainMm() > 0.5
-            ) {
+            else if (weather.condition().isRainyOrStormy() || weather.precipitationProbability() >= 60 || weather.rainMm() > 0.5) {
                 issues.add(
                     new DetectedIssue(
                         item.placeId(),
@@ -119,34 +99,18 @@ public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
                         item.arrivalTime(),
                         IssueCategory.ADVERSE_WEATHER,
                         IssueSeverity.IMPORTANT,
-                        String.format(
-                            "Dự báo có mưa (%s, lượng mưa %.1f mm, xác suất mưa %d%%) lúc %s tại '%s'.",
-                            weather.condition().getDescription(),
-                            weather.rainMm(),
-                            weather.precipitationProbability(),
-                            formattedTime,
-                            item.placeName()
-                        ),
+                        String.format("Dự báo có mưa (%s, lượng mưa %.1f mm, xác suất mưa %d%%) lúc %s tại '%s'.",
+                            weather.condition().getDescription(), weather.rainMm(), weather.precipitationProbability(),
+                            formattedTime, item.placeName()),
                         "Cần mang theo ô/dù, áo mưa bỏ túi, bọc chống nước cho đồ điện tử hoặc chuẩn bị phương án vào khu vực có mái che.",
-                        Map.of(
-                            "temperature",
-                            weather.temperature(),
-                            "condition",
-                            weather.condition().name(),
-                            "rainProbability",
-                            weather.precipitationProbability(),
-                            "rainMm",
-                            weather.rainMm()
-                        )
+                        Map.of("temperature", weather.temperature(), "condition", weather.condition().name(), "rainProbability",
+                            weather.precipitationProbability(), "rainMm", weather.rainMm())
                     )
                 );
             }
+
             // Ca 3: Nắng nóng giữa trưa (11:00 - 14:00) với nhiệt độ >= 35°C
-            else if (
-                weather.temperature() >= 35.0 &&
-                item.arrivalTime().getHour() >= 11 &&
-                item.arrivalTime().getHour() <= 14
-            ) {
+            else if (weather.temperature() >= 35.0 && item.arrivalTime().getHour() >= 11 && item.arrivalTime().getHour() <= 14) {
                 issues.add(
                     new DetectedIssue(
                         item.placeId(),
@@ -154,12 +118,8 @@ public class OutdoorWeatherRuleChecker implements ScheduleRuleChecker {
                         item.arrivalTime(),
                         IssueCategory.ADVERSE_WEATHER,
                         IssueSeverity.IMPORTANT,
-                        String.format(
-                            "Trời nắng gắt đỉnh điểm (nhiệt độ %.1f°C) vào khung giờ trưa lúc %s tại '%s'.",
-                            weather.temperature(),
-                            formattedTime,
-                            item.placeName()
-                        ),
+                        String.format("Trời nắng gắt đỉnh điểm (nhiệt độ %.1f°C) vào khung giờ trưa lúc %s tại '%s'.",
+                            weather.temperature(), formattedTime, item.placeName()),
                         "Nên trang bị kem chống nắng, mũ nón rộng vành, kính râm, uống đủ nước hoặc sắp xếp thời gian ăn trưa, nghỉ ngơi trong bóng râm.",
                         Map.of("temperature", weather.temperature(), "condition", weather.condition().name())
                     )

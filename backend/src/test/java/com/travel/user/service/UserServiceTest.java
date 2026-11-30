@@ -29,7 +29,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class UserServiceTest {
-
     @Mock
     private UserRepository userRepository;
 
@@ -42,21 +41,13 @@ class UserServiceTest {
     @BeforeEach
     void setUp() {
         userId = UUID.randomUUID();
-        mockUser = User.builder()
-            .fullName("Nguyen Van A")
-            .email("user@travel.com")
-            .passwordHash("hashed_password")
-            .role(Role.USER)
-            .avatarUrl("https://example.com/avatar.png")
-            .build();
+        mockUser = User.builder().fullName("Nguyen Van A").email("user@travel.com").passwordHash("hashed_password")
+            .role(Role.USER).avatarUrl("https://example.com/avatar.png").build();
 
         // Giả lập user đã đăng nhập trong SecurityContext
         CustomUserDetails userDetails = new CustomUserDetails(userId, "user@travel.com", Role.USER, List.of());
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-            userDetails,
-            null,
-            userDetails.getAuthorities()
-        );
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
     }
 
@@ -86,10 +77,8 @@ class UserServiceTest {
     void getCurrentProfile_userNotFound_throwsAppException() {
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.getCurrentProfile())
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        assertThatThrownBy(() -> userService.getCurrentProfile()).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.USER_NOT_FOUND);
 
         verify(userRepository, times(1)).findById(userId);
     }
@@ -100,10 +89,8 @@ class UserServiceTest {
         mockUser.softDelete();
         when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
 
-        assertThatThrownBy(() -> userService.getCurrentProfile())
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.ACCOUNT_LOCKED_OR_DELETED);
+        assertThatThrownBy(() -> userService.getCurrentProfile()).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.ACCOUNT_LOCKED_OR_DELETED);
 
         verify(userRepository, times(1)).findById(userId);
     }
@@ -113,10 +100,8 @@ class UserServiceTest {
     void getCurrentProfile_unauthenticated_throwsAppException() {
         SecurityContextHolder.clearContext();
 
-        assertThatThrownBy(() -> userService.getCurrentProfile())
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.UNAUTHORIZED);
+        assertThatThrownBy(() -> userService.getCurrentProfile()).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.UNAUTHORIZED);
 
         verify(userRepository, never()).findById(any());
     }
@@ -124,10 +109,8 @@ class UserServiceTest {
     @Test
     @DisplayName("updateProfile should update user fields and return updated profile")
     void updateProfile_success_updatesFieldsAndReturnsResponse() {
-        UpdateProfileRequest request = UpdateProfileRequest.builder()
-            .fullName("  Nguyen Van B  ")
-            .avatarUrl("  https://example.com/new-avatar.jpg  ")
-            .build();
+        UpdateProfileRequest request = UpdateProfileRequest.builder().fullName("  Nguyen Van B  ")
+            .avatarUrl("  https://example.com/new-avatar.jpg  ").build();
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
         when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -167,10 +150,8 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.empty());
 
-        assertThatThrownBy(() -> userService.updateProfile(request))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.USER_NOT_FOUND);
+        assertThatThrownBy(() -> userService.updateProfile(request)).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.USER_NOT_FOUND);
 
         verify(userRepository, times(1)).findById(userId);
         verify(userRepository, never()).save(any());
@@ -184,10 +165,8 @@ class UserServiceTest {
 
         when(userRepository.findById(userId)).thenReturn(Optional.of(mockUser));
 
-        assertThatThrownBy(() -> userService.updateProfile(request))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.ACCOUNT_LOCKED_OR_DELETED);
+        assertThatThrownBy(() -> userService.updateProfile(request)).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.ACCOUNT_LOCKED_OR_DELETED);
 
         verify(userRepository, times(1)).findById(userId);
         verify(userRepository, never()).save(any());
@@ -199,10 +178,8 @@ class UserServiceTest {
         SecurityContextHolder.clearContext();
         UpdateProfileRequest request = UpdateProfileRequest.builder().fullName("Nguyen Van B").build();
 
-        assertThatThrownBy(() -> userService.updateProfile(request))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.UNAUTHORIZED);
+        assertThatThrownBy(() -> userService.updateProfile(request)).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.UNAUTHORIZED);
 
         verify(userRepository, never()).findById(any());
         verify(userRepository, never()).save(any());

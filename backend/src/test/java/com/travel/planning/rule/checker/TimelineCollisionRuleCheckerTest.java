@@ -19,7 +19,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class TimelineCollisionRuleCheckerTest {
-
     private TimelineCollisionRuleChecker checker;
 
     @BeforeEach
@@ -36,22 +35,10 @@ class TimelineCollisionRuleCheckerTest {
         ScheduleItemContext itemDay1 = createItem(day1, day1.atTime(18, 0), 120); // Ends at 20:00
         ScheduleItemContext itemDay2 = createItem(day2, day2.atTime(8, 0), 60); // Starts at 08:00 next day (12h rest)
 
-        DayScheduleResponse day1Resp = new DayScheduleResponse(
-            day1,
-            "ALL_CLEAR",
-            10.0,
-            30,
-            List.of(itemDay1),
-            ItineraryEvaluationResult.of(List.of())
-        );
-        DayScheduleResponse day2Resp = new DayScheduleResponse(
-            day2,
-            "ALL_CLEAR",
-            12.0,
-            35,
-            List.of(itemDay2),
-            ItineraryEvaluationResult.of(List.of())
-        );
+        DayScheduleResponse day1Resp = new DayScheduleResponse(day1, "ALL_CLEAR", 10.0, 30, List.of(itemDay1),
+            ItineraryEvaluationResult.of(List.of()));
+        DayScheduleResponse day2Resp = new DayScheduleResponse(day2, "ALL_CLEAR", 12.0, 35, List.of(itemDay2),
+            ItineraryEvaluationResult.of(List.of()));
 
         List<DetectedIssue> issues = checker.evaluateCrossDayCollisions(List.of(day1Resp, day2Resp));
 
@@ -66,25 +53,14 @@ class TimelineCollisionRuleCheckerTest {
 
         // Ngày 1 bị kéo dài sang ngày hôm sau và kết thúc lúc 09:30 ngày 2/10
         ScheduleItemContext itemDay1 = createItem(day1, day2.atTime(8, 30), 60); // Ends at 09:30 2/10
+
         // Ngày 2 bắt đầu lúc 08:00 ngày 2/10 -> Bị đè lên 90 phút!
         ScheduleItemContext itemDay2 = createItem(day2, day2.atTime(8, 0), 60);
 
-        DayScheduleResponse day1Resp = new DayScheduleResponse(
-            day1,
-            "CONFLICTS_DETECTED",
-            15.0,
-            45,
-            List.of(itemDay1),
-            ItineraryEvaluationResult.of(List.of())
-        );
-        DayScheduleResponse day2Resp = new DayScheduleResponse(
-            day2,
-            "ALL_CLEAR",
-            10.0,
-            25,
-            List.of(itemDay2),
-            ItineraryEvaluationResult.of(List.of())
-        );
+        DayScheduleResponse day1Resp = new DayScheduleResponse(day1, "CONFLICTS_DETECTED", 15.0, 45, List.of(itemDay1),
+            ItineraryEvaluationResult.of(List.of()));
+        DayScheduleResponse day2Resp = new DayScheduleResponse(day2, "ALL_CLEAR", 10.0, 25, List.of(itemDay2),
+            ItineraryEvaluationResult.of(List.of()));
 
         List<DetectedIssue> issues = checker.evaluateCrossDayCollisions(List.of(day1Resp, day2Resp));
 
@@ -103,25 +79,14 @@ class TimelineCollisionRuleCheckerTest {
 
         // Ngày 1 kết thúc lúc 03:00 sáng ngày 2/10
         ScheduleItemContext itemDay1 = createItem(day1, day2.atTime(2, 0), 60); // Ends at 03:00
+
         // Ngày 2 bắt đầu lúc 07:00 sáng ngày 2/10 -> Chỉ được ngủ 4 tiếng
         ScheduleItemContext itemDay2 = createItem(day2, day2.atTime(7, 0), 60);
 
-        DayScheduleResponse day1Resp = new DayScheduleResponse(
-            day1,
-            "ALL_CLEAR",
-            10.0,
-            30,
-            List.of(itemDay1),
-            ItineraryEvaluationResult.of(List.of())
-        );
-        DayScheduleResponse day2Resp = new DayScheduleResponse(
-            day2,
-            "ALL_CLEAR",
-            10.0,
-            30,
-            List.of(itemDay2),
-            ItineraryEvaluationResult.of(List.of())
-        );
+        DayScheduleResponse day1Resp = new DayScheduleResponse(day1, "ALL_CLEAR", 10.0, 30, List.of(itemDay1),
+            ItineraryEvaluationResult.of(List.of()));
+        DayScheduleResponse day2Resp = new DayScheduleResponse(day2, "ALL_CLEAR", 10.0, 30, List.of(itemDay2),
+            ItineraryEvaluationResult.of(List.of()));
 
         List<DetectedIssue> issues = checker.evaluateCrossDayCollisions(List.of(day1Resp, day2Resp));
 
@@ -133,26 +98,9 @@ class TimelineCollisionRuleCheckerTest {
     }
 
     private ScheduleItemContext createItem(LocalDate plannedDate, LocalDateTime arrival, int duration) {
-        return new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm tham quan",
-            16.0,
-            108.0,
-            PlaceType.INDOOR,
-            plannedDate,
-            arrival.toLocalDate(),
-            arrival.toLocalDate().isAfter(plannedDate),
-            arrival,
-            duration,
-            false,
-            0,
-            com.travel.place.enums.PlaceOpeningStatus.OPEN,
-            LocalTime.of(8, 0),
-            LocalTime.of(23, 0),
-            null,
-            5.0,
-            15,
-            com.travel.planning.enums.VisitStatus.NOT_VISITED
-        );
+        return new ScheduleItemContext(UUID.randomUUID(), "Điểm tham quan", 16.0, 108.0, PlaceType.INDOOR, plannedDate,
+            arrival.toLocalDate(), arrival.toLocalDate().isAfter(plannedDate), arrival, duration, false, 0,
+            com.travel.place.enums.PlaceOpeningStatus.OPEN, LocalTime.of(8, 0), LocalTime.of(23, 0), null, 5.0, 15,
+            com.travel.planning.enums.VisitStatus.NOT_VISITED);
     }
 }

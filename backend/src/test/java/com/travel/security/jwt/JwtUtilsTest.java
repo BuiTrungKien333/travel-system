@@ -17,7 +17,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class JwtUtilsTest {
-
     private JwtUtils jwtUtils;
 
     // Chuẩn Base64 cho khóa bí mật tối thiểu 256 bits (32 bytes)
@@ -41,12 +40,8 @@ class JwtUtilsTest {
         ReflectionTestUtils.invokeMethod(jwtUtils, "initKeys");
 
         userId = UUID.randomUUID();
-        User user = User.builder()
-            .fullName("Nguyen Van Test")
-            .email("test@travel.com")
-            .passwordHash("hashed_pwd")
-            .role(Role.USER)
-            .build();
+        User user = User.builder().fullName("Nguyen Van Test").email("test@travel.com").passwordHash("hashed_pwd")
+            .role(Role.USER).build();
         ReflectionTestUtils.setField(user, "id", userId);
 
         userDetails = new CustomUserDetails(user, Set.of("trip:read", "trip:create"));
@@ -104,12 +99,8 @@ class JwtUtilsTest {
     void isTokenValid_wrongUser_returnsFalse() {
         String token = jwtUtils.generateAccessToken(userDetails);
 
-        User anotherUser = User.builder()
-            .fullName("Another User")
-            .email("another@travel.com")
-            .passwordHash("pwd")
-            .role(Role.USER)
-            .build();
+        User anotherUser = User.builder().fullName("Another User").email("another@travel.com").passwordHash("pwd")
+            .role(Role.USER).build();
         CustomUserDetails anotherDetails = new CustomUserDetails(anotherUser);
 
         assertThat(jwtUtils.isTokenValid(token, anotherDetails, TokenType.ACCESS_TOKEN)).isFalse();

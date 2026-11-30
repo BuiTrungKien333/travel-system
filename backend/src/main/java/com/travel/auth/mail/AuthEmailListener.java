@@ -10,7 +10,6 @@ import org.springframework.transaction.event.TransactionalEventListener;
 @Component
 @Slf4j
 public class AuthEmailListener {
-
     private final AuthEmailSender sender;
     private final Executor executor;
     private final Clock clock;
@@ -30,16 +29,14 @@ public class AuthEmailListener {
                     sender.send(email);
                 } catch (RuntimeException failure) {
                     // SMTP exceptions may contain recipients/URLs/credentials; do not log them.
-                    log.warn(
-                        "Auth email delivery failed; purpose={}, cause={}",
-                        email.purpose(),
-                        failure.getClass().getSimpleName()
-                    );
+                    log.warn("Auth email delivery failed; purpose={}, cause={}", email.purpose(),
+                        failure.getClass().getSimpleName());
                 }
             });
         } catch (RejectedExecutionException failure) {
             log.warn("Auth email queue is full; purpose={}", email.purpose());
         }
+
         // TODO: Nên thêm transactional outbox với payload được mã hóa và worker retry để bảo đảm
         // email không mất khi restart/SMTP lỗi. MVP dùng gửi sau commit và cho phép yêu cầu lại link.
     }

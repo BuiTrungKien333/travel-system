@@ -24,7 +24,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class GeminiDraftClient {
-
     private final GeminiStructuredClient ai;
     private final ObjectMapper mapper;
     private final Map<String, Object> schema;
@@ -49,43 +48,24 @@ public class GeminiDraftClient {
         }
     }
 
-    public DraftAllocation allocate(
-        List<PlaceCandidate> candidates,
-        Set<UUID> required,
-        TravelIntent intent,
-        LocalDate startDate
-    ) {
+    public DraftAllocation allocate(List<PlaceCandidate> candidates, Set<UUID> required, TravelIntent intent, LocalDate startDate) {
         Map<String, PlaceCandidate> refs = new LinkedHashMap<>();
         List<Candidate> cards = new ArrayList<>();
+
         for (var place : candidates) {
             String ref = "P" + (refs.size() + 1);
             refs.put(ref, place);
             cards.add(
-                new Candidate(
-                    ref,
-                    place.name(),
-                    place.description(),
-                    place.tags(),
-                    place.latitude(),
-                    place.longitude(),
-                    place.estimatedDurationMinutes(),
-                    place.hoursQuality(),
-                    required.contains(place.placeId()),
+                new Candidate(ref, place.name(), place.description(), place.tags(), place.latitude(), place.longitude(),
+                    place.estimatedDurationMinutes(), place.hoursQuality(), required.contains(place.placeId()),
                     place.openingTime() == null ? null : place.openingTime().toString(),
-                    place.closingTime() == null ? null : place.closingTime().toString()
-                )
+                    place.closingTime() == null ? null : place.closingTime().toString())
             );
         }
-        var preferences = new Preferences(
-            intent.interests(),
-            intent.dailyStartTime(),
-            intent.dailyEndTime(),
-            intent.travelPace()
-        );
+
+        var preferences = new Preferences(intent.interests(), intent.dailyStartTime(), intent.dailyEndTime(), intent.travelPace());
         try {
-            String input = mapper.writeValueAsString(
-                new Context(intent.numberOfDays(), startDate.toString(), preferences, cards)
-            );
+            String input = mapper.writeValueAsString(new Context(intent.numberOfDays(), startDate.toString(), preferences, cards));
             JsonNode root = ai.generate(Stage.ALLOCATION, INSTRUCTION, input, schema);
             return validate(root, refs, required, intent.numberOfDays());
         } catch (IOException ex) {
@@ -93,64 +73,55 @@ public class GeminiDraftClient {
         }
     }
 
-    private DraftAllocation validate(
-        JsonNode root,
-        Map<String, PlaceCandidate> refs,
-        Set<UUID> required,
-        int dayCount
-    ) {
-        if (
-            root == null || root.size() != 1 || !root.path("days").isArray() || root.path("days").size() != dayCount
-        ) throw invalid();
+    private DraftAllocation validate(JsonNode root, Map<String, PlaceCandidate> refs, Set<UUID> required, int dayCount) {
+        if (root == null || root.size() != 1 || !root.path("days").isArray() || root.path("days").size() != dayCount) throw invalid();
         List<List<UUID>> days = new ArrayList<>(Collections.nCopies(dayCount, null));
         Map<Integer, ThemeHint> themes = new HashMap<>();
         Set<UUID> seen = new HashSet<>();
+
         for (JsonNode day : root.path("days")) {
             var index = day.path("dayIndex");
             if (
-                !index.isIntegralNumber() ||
-                !index.canConvertToInt() ||
-                index.intValue() < 1 ||
-                index.intValue() > dayCount
+                !index.isIntegralNumber() || !index.canConvertToInt() || index.intValue() < 1 || index.intValue() > dayCount
             ) throw invalid();
             int position = index.intValue() - 1;
             if (
-                days.get(position) != null ||
-                !day.path("placeRefs").isArray() ||
+                days.get(position) != null || !day.path("placeRefs").isArray() ||
                 day.path("placeRefs").size() > Math.min(refs.size(), DraftLimits.MAX_STOPS_PER_DAY)
             ) throw invalid();
             if (day.size() != 2 && day.size() != 4) throw invalid();
-            for (var fields = day.fieldNames(); fields.hasNext(); ) {
+            for (var fields = day.fieldNames(); fields.hasNext();) {
                 if (!Set.of("dayIndex", "placeRefs", "theme", "highlightRefs").contains(fields.next())) throw invalid();
             }
+
             List<UUID> ids = new ArrayList<>();
             for (JsonNode ref : day.path("placeRefs")) {
                 PlaceCandidate place = ref.isTextual() ? refs.get(ref.asText()) : null;
                 if (place == null || !seen.add(place.placeId())) throw invalid();
                 ids.add(place.placeId());
             }
+
             days.set(position, List.copyOf(ids));
             ThemeHint hint = themeHint(day, refs, ids);
             if (hint != null) themes.put(position + 1, hint);
         }
+
         if (seen.isEmpty() || !seen.containsAll(required)) throw invalid();
         return new DraftAllocation(List.copyOf(days), Map.copyOf(themes), "AI", null);
     }
 
     private ThemeHint themeHint(JsonNode day, Map<String, PlaceCandidate> refs, List<UUID> assigned) {
         if (
-            !day.path("theme").isTextual() ||
-            !day.path("highlightRefs").isArray() ||
-            day.path("highlightRefs").size() > 3
+            !day.path("theme").isTextual() || !day.path("highlightRefs").isArray() || day.path("highlightRefs").size() > 3
         ) return null;
         List<UUID> highlights = new ArrayList<>();
+
         for (JsonNode ref : day.path("highlightRefs")) {
             PlaceCandidate place = ref.isTextual() ? refs.get(ref.asText()) : null;
-            if (
-                place == null || !assigned.contains(place.placeId()) || highlights.contains(place.placeId())
-            ) return null;
+            if (place == null || !assigned.contains(place.placeId()) || highlights.contains(place.placeId())) return null;
             highlights.add(place.placeId());
         }
+
         return new ThemeHint(day.path("theme").asText(), List.copyOf(highlights));
     }
 
@@ -162,17 +133,7 @@ public class GeminiDraftClient {
 
     private record Context(int numberOfDays, String startDate, Preferences preferences, List<Candidate> candidates) {}
 
-    private record Candidate(
-        String ref,
-        String name,
-        String description,
-        List<String> tags,
-        double latitude,
-        double longitude,
-        int durationMinutes,
-        String hoursQuality,
-        boolean required,
-        String openingTime,
-        String closingTime
-    ) {}
+    private record Candidate(String ref, String name, String description, List<String> tags, double latitude,
+        double longitude, int durationMinutes, String hoursQuality, boolean required, String openingTime,
+        String closingTime) {}
 }

@@ -14,7 +14,6 @@ import org.springframework.stereotype.Component;
 @Profile("!test")
 @Slf4j
 public class TripDraftCleanupScheduler {
-
     static final int BATCH_SIZE = 500;
 
     private final TripDraftRepository drafts;
@@ -29,15 +28,14 @@ public class TripDraftCleanupScheduler {
         if (retentionDays < 1 || retentionDays > 365) {
             throw new IllegalArgumentException("Draft retentionDays must be between 1 and 365");
         }
+
         this.drafts = drafts;
         this.clock = clock;
         this.retentionDays = retentionDays;
     }
 
-    @Scheduled(
-        fixedDelayString = "${application.planning.draft-cleanup-delay-ms:3600000}",
-        initialDelayString = "${application.planning.draft-cleanup-initial-delay-ms:120000}"
-    )
+    @Scheduled(fixedDelayString = "${application.planning.draft-cleanup-delay-ms:3600000}",
+        initialDelayString = "${application.planning.draft-cleanup-initial-delay-ms:120000}")
     public void cleanExpired() {
         try {
             Instant cutoff = clock.instant().minus(Duration.ofDays(retentionDays));

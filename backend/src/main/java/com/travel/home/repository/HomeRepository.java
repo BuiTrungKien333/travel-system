@@ -21,7 +21,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class HomeRepository {
-
     private final JdbcTemplate jdbc;
 
     private static final String TODAY_STOPS = """
@@ -33,8 +32,7 @@ public class HomeRepository {
     """;
 
     public Optional<UUID> selectedTrip(UUID owner, LocalDate today) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 WITH calendar AS (SELECT ?::date AS today), candidates AS (
                   SELECT t.id,t.created_at,t.start_date,c.today,
@@ -48,12 +46,11 @@ public class HomeRepository {
                       WHEN mode='PLANNING' AND start_date>today AND start_date<=today+7 THEN 1
                       WHEN mode='PLANNING' THEN 2 ELSE 3 END, created_at DESC,id DESC LIMIT 1
                 """,
-                (row, index) -> row.getObject("id", UUID.class),
-                today,
-                owner
-            )
-            .stream()
-            .findFirst();
+            (row, index) -> row.getObject("id", UUID.class),
+            today,
+            owner
+        )
+            .stream().findFirst();
     }
 
     public Footprint footprint(UUID owner, LocalDate today) {
@@ -79,39 +76,25 @@ public class HomeRepository {
     }
 
     public Stop nextStop(UUID trip, LocalDate today) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT tp.id, p.id AS place_id,ii.id AS itinerary_item_id,p.name,p.address,p.latitude,p.longitude,p.category,
                        to_char(ii.arrival_at,'HH24:MI') AS time,ii.duration_minutes,ii.note
                 """ +
-                    TODAY_STOPS +
-                    " AND NOT tp.visited ORDER BY ii.sequence,ii.id LIMIT 1",
-                (r, i) ->
-                    new Stop(
-                        r.getObject("id", UUID.class),
-                        r.getObject("place_id", UUID.class),
-                        r.getObject("itinerary_item_id", UUID.class),
-                        r.getString("name"),
-                        r.getString("address"),
-                        r.getObject("latitude", Double.class),
-                        r.getObject("longitude", Double.class),
-                        r.getString("category"),
-                        r.getString("time"),
-                        r.getInt("duration_minutes"),
-                        r.getString("note")
-                    ),
-                trip,
-                today
-            )
-            .stream()
-            .findFirst()
-            .orElse(null);
+            TODAY_STOPS + " AND NOT tp.visited ORDER BY ii.sequence,ii.id LIMIT 1",
+            (r, i) ->
+            new Stop(r.getObject("id", UUID.class), r.getObject("place_id", UUID.class),
+                r.getObject("itinerary_item_id", UUID.class), r.getString("name"), r.getString("address"),
+                r.getObject("latitude", Double.class), r.getObject("longitude", Double.class), r.getString("category"),
+                r.getString("time"), r.getInt("duration_minutes"), r.getString("note")),
+            trip,
+            today
+        )
+            .stream().findFirst().orElse(null);
     }
 
     public Integer firstEmptyDay(UUID trip) {
-        return jdbc
-            .query(
+        return jdbc.query(
                 """
                 SELECT (d.date-t.start_date)+1 AS day FROM trip_days d JOIN trips t ON t.id=d.trip_id WHERE d.trip_id=?
                   AND d.date BETWEEN t.start_date AND t.end_date
@@ -120,24 +103,24 @@ public class HomeRepository {
                       AND ii.date=d.date AND ii.removed_at IS NULL)
                 ORDER BY d.date LIMIT 1
                 """,
-                (r, i) -> r.getInt("day"),
-                trip
-            )
-            .stream()
-            .findFirst()
-            .orElse(null);
+            (r, i) -> r.getInt("day"),
+            trip
+        )
+            .stream().findFirst().orElse(null);
     }
 
     public List<Photo> photos(UUID owner, UUID liveTrip, LocalDate today) {
         List<Object> args = new ArrayList<>();
         args.add(owner);
         String scope = "";
+
         if (liveTrip != null) {
             scope = " AND m.trip_id=? AND m.experienced_at>=? AND m.experienced_at<?";
             args.add(liveTrip);
             args.add(Timestamp.from(today.atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
             args.add(Timestamp.from(today.plusDays(1).atStartOfDay(ZoneId.of("Asia/Ho_Chi_Minh")).toInstant()));
         }
+
         return jdbc.query(
             """
             SELECT photo.id,m.id AS memory_id,m.trip_id,t.destination,p.name AS place_name,photo.url,m.note,m.experienced_at,
@@ -148,21 +131,12 @@ public class HomeRepository {
             WHERE m.user_id=? AND m.deleted_at IS NULL AND photo.mime_type LIKE 'image/%'
               AND (m.trip_id IS NULL OR (t.user_id=m.user_id AND t.deleted_at IS NULL))
             """ +
-                scope +
-                " ORDER BY m.experienced_at DESC NULLS LAST,m.id DESC,photo.display_order,photo.id LIMIT 6",
+            scope + " ORDER BY m.experienced_at DESC NULLS LAST,m.id DESC,photo.display_order,photo.id LIMIT 6",
             (r, i) ->
-                new Photo(
-                    r.getObject("id", UUID.class),
-                    r.getObject("memory_id", UUID.class),
-                    r.getObject("trip_id", UUID.class),
-                    r.getString("destination"),
-                    r.getString("place_name"),
-                    r.getString("url"),
-                    r.getString("note"),
-                    r.getObject("date", LocalDate.class),
-                    r.getString("time"),
-                    r.getTimestamp("experienced_at") == null ? null : r.getTimestamp("experienced_at").toInstant()
-                ),
+            new Photo(r.getObject("id", UUID.class), r.getObject("memory_id", UUID.class),
+                r.getObject("trip_id", UUID.class), r.getString("destination"), r.getString("place_name"),
+                r.getString("url"), r.getString("note"), r.getObject("date", LocalDate.class), r.getString("time"),
+                r.getTimestamp("experienced_at") == null ? null : r.getTimestamp("experienced_at").toInstant()),
             args.toArray()
         );
     }

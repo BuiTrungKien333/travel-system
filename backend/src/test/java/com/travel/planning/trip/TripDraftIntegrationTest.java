@@ -42,7 +42,6 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest
 @ActiveProfiles({ "test", "planning-ai" })
 class TripDraftIntegrationTest {
-
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
         DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres")
     );
@@ -94,22 +93,12 @@ class TripDraftIntegrationTest {
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         owner = users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("Draft owner")
-                .passwordHash("unused-test-hash")
-                .role(Role.USER)
-                .emailVerifiedAt(Instant.now())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("Draft owner")
+                .passwordHash("unused-test-hash").role(Role.USER).emailVerifiedAt(Instant.now()).build()
         );
         start = LocalDate.now(com.travel.trip.service.TripCalendar.ZONE).plusDays(30);
         trip = trips.saveAndFlush(
-            Trip.builder()
-                .user(owner)
-                .name("AI trip")
-                .destination("Đà Nẵng")
-                .startDate(start)
-                .endDate(start.plusDays(1))
+            Trip.builder().user(owner).name("AI trip").destination("Đà Nẵng").startDate(start).endDate(start.plusDays(1))
                 .build()
         );
         when(embeddings.embed(anyString(), anyBoolean())).thenThrow(new AiCallFailure("TEST_UNAVAILABLE", null));
@@ -117,9 +106,7 @@ class TripDraftIntegrationTest {
             new AiCallFailure("TEST_UNAVAILABLE", null)
         );
         when(maps.matrix(anyList(), any())).thenThrow(
-            new com.travel.common.exception.AppException(
-                com.travel.common.exception.ErrorCode.PLACE_PROVIDER_UNAVAILABLE
-            )
+            new com.travel.common.exception.AppException(com.travel.common.exception.ErrorCode.PLACE_PROVIDER_UNAVAILABLE)
         );
     }
 
@@ -132,23 +119,18 @@ class TripDraftIntegrationTest {
     void previewReopensWithoutMutatingTripAndApplyIsIdempotent() throws Exception {
         String body = body(UUID.randomUUID());
         JsonNode draft = create(body);
-        java.nio.file.Files.writeString(
-            java.nio.file.Path.of("target/trip-draft-contract.json"),
-            json.writeValueAsString(draft)
-        );
+        java.nio.file.Files.writeString(java.nio.file.Path.of("target/trip-draft-contract.json"),
+            json.writeValueAsString(draft));
         assertThat(draft.path("canApply").asBoolean()).isTrue();
         assertThat(
             jdbc.queryForObject(
                 "SELECT count(*) FROM itinerary_items i JOIN itineraries t ON t.id=i.itinerary_id WHERE t.trip_id=?",
-                Integer.class,
-                trip.getId()
-            )
+                Integer.class, trip.getId())
         ).isZero();
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM trip_places WHERE trip_id=?", Integer.class, trip.getId())
         ).isZero();
-        send(get(path() + "/latest"))
-            .andExpect(status().isOk())
+        send(get(path() + "/latest")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.id").value(draft.path("id").asText()));
         assertThat(create(body).path("id").asText()).isEqualTo(draft.path("id").asText());
         String apply = path() + "/" + draft.path("id").asText() + "/apply";
@@ -161,14 +143,10 @@ class TripDraftIntegrationTest {
             jdbc.queryForObject("SELECT count(*) FROM itineraries WHERE trip_id=?", Integer.class, trip.getId())
         ).isEqualTo(1);
         assertThat(
-            jdbc.queryForObject(
-                "SELECT applied_at IS NOT NULL FROM trip_planning_drafts WHERE id=?",
-                Boolean.class,
-                UUID.fromString(draft.path("id").asText())
-            )
+            jdbc.queryForObject("SELECT applied_at IS NOT NULL FROM trip_planning_drafts WHERE id=?", Boolean.class,
+                UUID.fromString(draft.path("id").asText()))
         ).isTrue();
-        send(get("/api/v1/trips/" + trip.getId() + "/itinerary"))
-            .andExpect(status().isOk())
+        send(get("/api/v1/trips/" + trip.getId() + "/itinerary")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.days[0].stops[0].placeId").isNotEmpty());
     }
 
@@ -182,10 +160,8 @@ class TripDraftIntegrationTest {
             UUID.randomUUID(),
             "outsider@example.com",
             Role.USER,
-            List.of(
-                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER"),
-                new org.springframework.security.core.authority.SimpleGrantedAuthority("planning:generate")
-            )
+            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_USER"),
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("planning:generate"))
         );
         mvc.perform(get(path() + "/" + draft.path("id").asText()).with(user(outsider))).andExpect(
             status().isNotFound()
@@ -200,15 +176,16 @@ class TripDraftIntegrationTest {
         doAnswer(call -> {
             int count = ((List<?>) call.getArgument(0)).size();
             double[][] distance = new double[count][count],
-                duration = new double[count][count];
+            duration = new double[count][count];
+
             for (int from = 0; from < count; from++) for (int to = 0; to < count; to++) if (from != to) {
                 distance[from][to] = 1400;
                 duration[from][to] = 420;
             }
+
             return new MapboxDirectionsService.RoadMatrix(distance, duration);
         })
-            .when(maps)
-            .matrix(anyList(), any());
+            .when(maps).matrix(anyList(), any());
         var draft = create(body(UUID.randomUUID()));
         assertThat(draft.at("/proposal/metadata/routeSource").asText()).isEqualTo("MAPBOX_DRIVING");
         assertThat(draft.at("/proposal/metadata/optimizationScope").asText()).isEqualTo(
@@ -219,8 +196,7 @@ class TripDraftIntegrationTest {
         send(get(path() + "/latest")).andExpect(
             jsonPath("$.data.proposal.metadata.routeSource").value("MAPBOX_DRIVING")
         );
-        send(post(path() + "/" + draft.path("id").asText() + "/apply"))
-            .andExpect(status().isOk())
+        send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.days[0].stops[0].travelMinutesFromPrevious").value(7))
             .andExpect(jsonPath("$.data.days[0].stops[0].distanceFromPreviousKm").value(1.4));
         verify(maps, times(1)).matrix(anyList(), any());
@@ -229,8 +205,7 @@ class TripDraftIntegrationTest {
     @Test
     void aMissingRoadRouteStaysBlockingInTheStoredDraft() throws Exception {
         doThrow(new com.travel.common.exception.AppException(com.travel.common.exception.ErrorCode.RESOURCE_NOT_FOUND))
-            .when(maps)
-            .matrix(anyList(), any());
+            .when(maps).matrix(anyList(), any());
         var draft = create(body(UUID.randomUUID()));
         assertThat(draft.path("canApply").asBoolean()).isFalse();
         assertThat(draft.at("/proposal/status").asText()).isEqualTo("CONFLICTS_DETECTED");
@@ -261,17 +236,13 @@ class TripDraftIntegrationTest {
             owner.getId(),
             owner.getEmail(),
             Role.ADMIN,
-            List.of(
-                new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"),
-                new org.springframework.security.core.authority.SimpleGrantedAuthority("admin:ai:index")
-            )
+            List.of(new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"),
+                new org.springframework.security.core.authority.SimpleGrantedAuthority("admin:ai:index"))
         );
-        mvc.perform(post(endpoint).with(user(admin)))
-            .andExpect(status().isOk())
+        mvc.perform(post(endpoint).with(user(admin))).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.failed").value(0));
         clearInvocations(embeddings);
-        mvc.perform(post(endpoint).with(user(admin)))
-            .andExpect(status().isOk())
+        mvc.perform(post(endpoint).with(user(admin))).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.updated").value(0));
         verifyNoInteractions(embeddings);
     }
@@ -280,18 +251,14 @@ class TripDraftIntegrationTest {
     void rejectsChangedTripAndExpiredDraftWithoutPartialWrites() throws Exception {
         var draft = create(body(UUID.randomUUID()));
         jdbc.update("UPDATE trips SET version=version+1 WHERE id=?", trip.getId());
-        send(post(path() + "/" + draft.path("id").asText() + "/apply"))
-            .andExpect(status().isConflict())
+        send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("TRIP_008"));
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM trip_places WHERE trip_id=?", Integer.class, trip.getId())
         ).isZero();
-        jdbc.update(
-            "UPDATE trip_planning_drafts SET expires_at=now()-interval '1 minute' WHERE id=?",
-            UUID.fromString(draft.path("id").asText())
-        );
-        send(post(path() + "/" + draft.path("id").asText() + "/apply"))
-            .andExpect(status().isConflict())
+        jdbc.update("UPDATE trip_planning_drafts SET expires_at=now()-interval '1 minute' WHERE id=?",
+            UUID.fromString(draft.path("id").asText()));
+        send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("DRAFT_002"));
     }
 
@@ -299,6 +266,7 @@ class TripDraftIntegrationTest {
     void revokedCatalogEntryCannotBeApplied() throws Exception {
         var draft = create(body(UUID.randomUUID()));
         UUID placeId = UUID.fromString(draft.at("/proposal/days/0/stops/0/place/placeId").asText());
+
         try {
             jdbc.update("UPDATE place_retrieval_profiles SET approved=false WHERE place_id=?", placeId);
             send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().isConflict());
@@ -315,6 +283,7 @@ class TripDraftIntegrationTest {
         var draft = create(body(UUID.randomUUID()));
         String uri = path() + "/" + draft.path("id").asText() + "/apply";
         var gate = new CountDownLatch(1);
+
         try (var pool = Executors.newFixedThreadPool(2)) {
             Callable<Integer> apply = () -> {
                 gate.await(5, TimeUnit.SECONDS);
@@ -326,6 +295,7 @@ class TripDraftIntegrationTest {
             assertThat(one.get(20, TimeUnit.SECONDS)).isEqualTo(200);
             assertThat(two.get(20, TimeUnit.SECONDS)).isEqualTo(200);
         }
+
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM itineraries WHERE trip_id=?", Integer.class, trip.getId())
         ).isEqualTo(1);
@@ -337,8 +307,7 @@ class TripDraftIntegrationTest {
             jdbc.update("UPDATE trips SET version=version+1 WHERE id=?", trip.getId());
             throw new AiCallFailure("TEST_UNAVAILABLE", null);
         })
-            .when(structured)
-            .generate(any(), anyString(), anyString(), anyMap());
+            .when(structured).generate(any(), anyString(), anyString(), anyMap());
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID()))).andExpect(
             status().isConflict()
         );
@@ -355,8 +324,7 @@ class TripDraftIntegrationTest {
             post(path()).contentType(MediaType.APPLICATION_JSON).content(body(requestId).replace("17:00", "18:00"))
         ).andExpect(status().isConflict());
         send(
-            post(path())
-                .contentType(MediaType.APPLICATION_JSON)
+            post(path()).contentType(MediaType.APPLICATION_JSON)
                 .content(body(UUID.randomUUID()).replace(start.toString(), start.plusDays(1).toString()))
         ).andExpect(status().isBadRequest());
     }
@@ -392,21 +360,36 @@ class TripDraftIntegrationTest {
     }
 
     @Test
+    void unreadableSupplementReturnsReopenableDraftWithGuidance() throws Exception {
+        String body = body(UUID.randomUUID()).replace("\"preferences\":", "\"additionalText\":\"Ưu tiên địa điểm yên tĩnh\",\"preferences\":");
+
+        var draft = create(body);
+
+        assertThat(draft.path("canApply").asBoolean()).isFalse();
+        assertThat(draft.at("/proposal/status").asText()).isEqualTo("NEEDS_INPUT");
+        assertThat(draft.at("/proposal/days")).isEmpty();
+        assertThat(draft.at("/proposal/issues/0/code").asText()).isEqualTo("SUPPLEMENT_UNAVAILABLE");
+        assertThat(draft.at("/proposal/issues/0/message").asText()).contains("xóa phần mô tả");
+        assertThat(draft.at("/proposal/metadata/nextAction").asText()).isEqualTo("RETRY_OR_REMOVE_SUPPLEMENTAL_TEXT");
+        String draftPath = path() + "/" + draft.path("id").asText();
+        assertThat(data(send(get(draftPath)).andExpect(status().isOk()))).isEqualTo(draft);
+        send(post(draftPath + "/apply")).andExpect(status().isUnprocessableEntity()).andExpect(jsonPath("$.code").value("AI_005"));
+    }
+
+    @Test
     void generationBudgetAndPendingRetriesDoNotCallProviderAgain() throws Exception {
         UUID request = UUID.randomUUID();
         create(body(request));
         jdbc.update("UPDATE trip_planning_drafts SET response_json=NULL WHERE trip_id=?", trip.getId());
         clearInvocations(embeddings, structured);
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(request)))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("DRAFT_003"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRAFT_003"));
         verifyNoInteractions(embeddings, structured);
         create(body(UUID.randomUUID()));
         create(body(UUID.randomUUID()));
         clearInvocations(embeddings, structured);
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(UUID.randomUUID())))
-            .andExpect(status().isTooManyRequests())
-            .andExpect(jsonPath("$.code").value("AI_003"));
+            .andExpect(status().isTooManyRequests()).andExpect(jsonPath("$.code").value("AI_003"));
         verifyNoInteractions(embeddings, structured);
     }
 
@@ -415,43 +398,30 @@ class TripDraftIntegrationTest {
         UUID request = UUID.randomUUID();
         create(body(request));
         jdbc.update("UPDATE trip_planning_drafts SET response_json=NULL WHERE trip_id=?", trip.getId());
-        send(get(path() + "/latest"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("DRAFT_003"));
-        jdbc.update(
-            "UPDATE trip_planning_drafts SET created_at=now()-interval '3 minutes' WHERE trip_id=?",
-            trip.getId()
-        );
-        send(get(path() + "/latest"))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("DRAFT_005"));
+        send(get(path() + "/latest")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRAFT_003"));
+        jdbc.update("UPDATE trip_planning_drafts SET created_at=now()-interval '3 minutes' WHERE trip_id=?",
+            trip.getId());
+        send(get(path() + "/latest")).andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRAFT_005"));
         clearInvocations(embeddings, structured);
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(request)))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("DRAFT_005"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRAFT_005"));
         verifyNoInteractions(embeddings, structured);
     }
 
     @Test
     void unexpectedGenerationFailureIsRecordedAndCannotRestartOnAnAutomaticRetry() throws Exception {
         UUID request = UUID.randomUUID();
-        doThrow(new RuntimeException("controlled test failure"))
-            .when(structured)
+        doThrow(new RuntimeException("controlled test failure")).when(structured)
             .generate(any(), anyString(), anyString(), anyMap());
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(request))).andExpect(
             status().isInternalServerError()
         );
         assertThat(
-            jdbc.queryForObject(
-                "SELECT failure_code FROM trip_planning_drafts WHERE trip_id=?",
-                String.class,
-                trip.getId()
-            )
+            jdbc.queryForObject("SELECT failure_code FROM trip_planning_drafts WHERE trip_id=?", String.class, trip.getId())
         ).isEqualTo("INTERNAL_SERVER_ERROR");
         clearInvocations(embeddings, structured);
         send(post(path()).contentType(MediaType.APPLICATION_JSON).content(body(request)))
-            .andExpect(status().isConflict())
-            .andExpect(jsonPath("$.code").value("DRAFT_005"));
+            .andExpect(status().isConflict()).andExpect(jsonPath("$.code").value("DRAFT_005"));
         verifyNoInteractions(embeddings, structured);
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM trip_places WHERE trip_id=?", Integer.class, trip.getId())
@@ -464,6 +434,7 @@ class TripDraftIntegrationTest {
         jdbc.execute(
             "ALTER TABLE itinerary_items ADD CONSTRAINT draft_rollback_test CHECK (duration_minutes < 0) NOT VALID"
         );
+
         try {
             send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().is5xxServerError());
             assertThat(
@@ -473,15 +444,13 @@ class TripDraftIntegrationTest {
                 jdbc.queryForObject("SELECT count(*) FROM itineraries WHERE trip_id=?", Integer.class, trip.getId())
             ).isZero();
             assertThat(
-                jdbc.queryForObject(
-                    "SELECT applied_at IS NULL FROM trip_planning_drafts WHERE id=?",
-                    Boolean.class,
-                    UUID.fromString(draft.path("id").asText())
-                )
+                jdbc.queryForObject("SELECT applied_at IS NULL FROM trip_planning_drafts WHERE id=?", Boolean.class,
+                    UUID.fromString(draft.path("id").asText()))
             ).isTrue();
         } finally {
             jdbc.execute("ALTER TABLE itinerary_items DROP CONSTRAINT draft_rollback_test");
         }
+
         send(post(path() + "/" + draft.path("id").asText() + "/apply")).andExpect(status().isOk());
     }
 

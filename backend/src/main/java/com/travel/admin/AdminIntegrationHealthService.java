@@ -38,17 +38,8 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @Profile("!test")
 @Slf4j
 public class AdminIntegrationHealthService {
-
-    public record Check(
-        String key,
-        String name,
-        String status,
-        Instant checkedAt,
-        Instant lastSuccessAt,
-        long durationMillis,
-        String detailCode,
-        boolean stale
-    ) {}
+    public record Check(String key, String name, String status, Instant checkedAt, Instant lastSuccessAt,
+        long durationMillis, String detailCode, boolean stale) {}
 
     public record Snapshot(Instant asOf, long intervalMillis, boolean checking, List<Check> integrations) {}
 
@@ -63,15 +54,10 @@ public class AdminIntegrationHealthService {
 
     private record ProbeResult(String status, String detailCode) {}
 
-    private static final List<Integration> INTEGRATIONS = List.of(
-        new Integration("postgresql", "PostgreSQL"),
-        new Integration("mongodb", "MongoDB · telemetry"),
-        new Integration("gemini", "Gemini · lập lịch"),
-        new Integration("embedding", "Gemini · embedding RAG"),
-        new Integration("mapbox", "Mapbox · định tuyến"),
-        new Integration("weather", "Dịch vụ thời tiết"),
-        new Integration("cloudinary", "Cloudinary · ảnh")
-    );
+    private static final List<Integration> INTEGRATIONS = List.of(new Integration("postgresql", "PostgreSQL"),
+        new Integration("mongodb", "MongoDB · telemetry"), new Integration("gemini", "Gemini · lập lịch"),
+        new Integration("embedding", "Gemini · embedding RAG"), new Integration("mapbox", "Mapbox · định tuyến"),
+        new Integration("weather", "Dịch vụ thời tiết"), new Integration("cloudinary", "Cloudinary · ảnh"));
 
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
@@ -126,10 +112,8 @@ public class AdminIntegrationHealthService {
         this.client = RestClient.builder().requestFactory(factory).build();
     }
 
-    @Scheduled(
-        fixedDelayString = "${application.integration-health.interval-ms:1800000}",
-        initialDelayString = "${application.integration-health.initial-delay-ms:15000}"
-    )
+    @Scheduled(fixedDelayString = "${application.integration-health.interval-ms:1800000}",
+        initialDelayString = "${application.integration-health.initial-delay-ms:15000}")
     public void scheduleChecks() {
         startChecks();
     }
@@ -177,13 +161,8 @@ public class AdminIntegrationHealthService {
         RagProperties rag = ragProperties.getIfAvailable();
         String key = rag != null ? clean(rag.getApiKey()) : clean(aiProperties.getGemini().getApiKey());
         if (key == null) return notConfigured();
-        String model = embedding
-            ? rag == null
-                ? null
-                : clean(rag.getEmbeddingModel())
-            : rag == null
-              ? clean(aiProperties.getGemini().getModel())
-              : clean(rag.getIntentModel());
+        String model = embedding ? rag == null ? null : clean(rag.getEmbeddingModel()) : rag == null
+            ? clean(aiProperties.getGemini().getModel()) : clean(rag.getIntentModel());
         if (model == null) return notConfigured();
         String baseUrl = rag == null ? aiProperties.getGemini().getBaseUrl() : rag.getBaseUrl();
         URI uri = UriComponentsBuilder.fromUriString(baseUrl).pathSegment("models", model).build().encode().toUri();
@@ -216,16 +195,9 @@ public class AdminIntegrationHealthService {
     private ProbeResult checkCloudinary() {
         if (cloudinaryName == null || cloudinaryKey == null || cloudinarySecret == null) return notConfigured();
         URI uri = UriComponentsBuilder.fromUriString("https://api.cloudinary.com/v1_1")
-            .pathSegment(cloudinaryName, "ping")
-            .build()
-            .encode()
-            .toUri();
-        String raw = client
-            .get()
-            .uri(uri)
-            .headers(headers -> headers.setBasicAuth(cloudinaryKey, cloudinarySecret))
-            .retrieve()
-            .body(String.class);
+            .pathSegment(cloudinaryName, "ping").build().encode().toUri();
+        String raw = client.get().uri(uri).headers(headers -> headers.setBasicAuth(cloudinaryKey, cloudinarySecret))
+            .retrieve().body(String.class);
         JsonNode response = parseJson(raw);
         if (response == null || !"ok".equalsIgnoreCase(response.path("status").asText())) return new ProbeResult(
             "DOWN",
@@ -257,6 +229,7 @@ public class AdminIntegrationHealthService {
             log.warn("Integration health check failed unexpectedly for {} ({})", key, type);
             result = new ProbeResult("DOWN", code);
         }
+
         long duration = Math.max(0, Duration.ofNanos(System.nanoTime() - started).toMillis());
         try {
             jdbc.update(
@@ -280,51 +253,32 @@ public class AdminIntegrationHealthService {
     }
 
     public Snapshot snapshot() {
-        Map<String, Check> saved = jdbc
-            .query(
-                "SELECT integration_key,status,checked_at,last_success_at,duration_ms,detail_code FROM integration_health_checks",
-                (rs, row) ->
-                    new Check(
-                        rs.getString("integration_key"),
-                        null,
-                        rs.getString("status"),
-                        rs.getTimestamp("checked_at").toInstant(),
-                        rs.getTimestamp("last_success_at") == null
-                            ? null
-                            : rs.getTimestamp("last_success_at").toInstant(),
-                        rs.getLong("duration_ms"),
-                        rs.getString("detail_code"),
-                        false
-                    )
-            )
-            .stream()
-            .collect(java.util.stream.Collectors.toMap(Check::key, check -> check));
+        Map<String, Check> saved = jdbc.query(
+            "SELECT integration_key,status,checked_at,last_success_at,duration_ms,detail_code FROM integration_health_checks",
+            (rs, row) ->
+            new Check(rs.getString("integration_key"), null, rs.getString("status"),
+                rs.getTimestamp("checked_at").toInstant(),
+                rs.getTimestamp("last_success_at") == null ? null : rs.getTimestamp("last_success_at").toInstant(),
+                rs.getLong("duration_ms"), rs.getString("detail_code"), false)
+        )
+            .stream().collect(java.util.stream.Collectors.toMap(Check::key, check -> check));
         Instant now = clock.instant();
         Instant staleAfter = now.minusMillis(intervalMillis * 2);
-        List<Check> checks = INTEGRATIONS.stream()
-            .map(integration -> {
-                Check check = saved.get(integration.key());
-                if (check == null) return new Check(
-                    integration.key(),
-                    integration.name(),
-                    "NOT_CHECKED",
-                    null,
-                    null,
-                    0,
-                    null,
-                    false
-                );
-                return new Check(
-                    check.key(),
-                    integration.name(),
-                    check.status(),
-                    check.checkedAt(),
-                    check.lastSuccessAt(),
-                    check.durationMillis(),
-                    check.detailCode(),
-                    check.checkedAt().isBefore(staleAfter)
-                );
-            })
+        List<Check> checks = INTEGRATIONS.stream().map(integration -> {
+            Check check = saved.get(integration.key());
+            if (check == null) return new Check(
+                integration.key(),
+                integration.name(),
+                "NOT_CHECKED",
+                null,
+                null,
+                0,
+                null,
+                false
+            );
+            return new Check(check.key(), integration.name(), check.status(), check.checkedAt(), check.lastSuccessAt(),
+                check.durationMillis(), check.detailCode(), check.checkedAt().isBefore(staleAfter));
+        })
             .toList();
         return new Snapshot(now, intervalMillis, checking.get(), checks);
     }
@@ -339,6 +293,7 @@ public class AdminIntegrationHealthService {
             if (cause instanceof ConnectException) return "CONNECTION_REFUSED";
             cause = cause.getCause();
         }
+
         return "NETWORK_ERROR";
     }
 

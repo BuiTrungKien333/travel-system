@@ -12,9 +12,7 @@ import java.util.List;
 import java.util.UUID;
 
 @JsonIgnoreProperties(ignoreUnknown = true)
-@Schema(
-    description = "Yêu cầu tối ưu hóa thứ tự và thẩm định toàn diện lịch trình du lịch (Held-Karp + Weather + Rules + AI Copilot)"
-)
+@Schema(description = "Yêu cầu tối ưu hóa thứ tự và thẩm định toàn diện lịch trình du lịch (Held-Karp + Weather + Rules + AI Copilot)")
 public record OptimizeAndAuditRequest(
     @Schema(description = "Tên thành phố / điểm đến", example = "Đà Nẵng") String destination,
 
@@ -26,9 +24,7 @@ public record OptimizeAndAuditRequest(
 
     @Schema(description = "ID địa điểm xuất phát (nếu có, ví dụ khách sạn)") UUID startPlaceId,
 
-    @Valid
-    @Schema(description = "Điểm neo xuất phát của ngày (Khách sạn hoặc vị trí hiện tại)")
-    TspLocationRequest originPlace,
+    @Valid @Schema(description = "Điểm neo xuất phát của ngày (Khách sạn hoặc vị trí hiện tại)") TspLocationRequest originPlace,
 
     @Schema(description = "Có quay về điểm xuất phát khi kết thúc ngày không", example = "false") Boolean isRoundTrip,
 
@@ -45,23 +41,18 @@ public record OptimizeAndAuditRequest(
         if (tripDate == null) {
             tripDate = LocalDate.now();
         }
+
         if (startTime == null) {
             startTime = LocalTime.of(8, 0);
         }
+
         if (isRoundTrip == null) {
             isRoundTrip = Boolean.FALSE;
         }
     }
 
-    public OptimizeAndAuditRequest(
-        String destination,
-        LocalDate tripDate,
-        LocalTime startTime,
-        UUID startPlaceId,
-        boolean isRoundTrip,
-        List<TspLocationRequest> locations,
-        String userNotes
-    ) {
+    public OptimizeAndAuditRequest(String destination, LocalDate tripDate, LocalTime startTime, UUID startPlaceId,
+        boolean isRoundTrip, List<TspLocationRequest> locations, String userNotes) {
         this(destination, tripDate, startTime, startPlaceId, null, isRoundTrip, locations, userNotes);
     }
 

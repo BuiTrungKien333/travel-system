@@ -31,7 +31,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class JwtAuthenticationFilterTest {
-
     @Mock
     private JwtUtils jwtUtils;
 

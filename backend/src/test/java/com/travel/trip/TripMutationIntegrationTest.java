@@ -30,7 +30,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import({ TestcontainersConfiguration.class, TripCrudIntegrationTest.FixedTime.class })
 class TripMutationIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -57,27 +56,18 @@ class TripMutationIntegrationTest {
     void setup() throws Exception {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         var user = users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("Fixture")
-                .passwordHash(encoder.encode("fixture-password"))
-                .emailVerifiedAt(Instant.now())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("Fixture")
+                .passwordHash(encoder.encode("fixture-password")).emailVerifiedAt(Instant.now()).build()
         );
         owner = user.getId();
         token = read(
-            mvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password"))
-                        )
-                )
+            mvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password")))
+            )
                 .andExpect(status().isOk())
         )
-            .path("accessToken")
-            .asText();
+            .path("accessToken").asText();
     }
 
     JsonNode read(ResultActions result) throws Exception {
@@ -86,47 +76,29 @@ class TripMutationIntegrationTest {
 
     JsonNode create() throws Exception {
         return read(
-            mvc
-                .perform(
-                    post("/api/v1/trips")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(
-                                Map.of(
-                                    "clientRequestId",
-                                    UUID.randomUUID(),
-                                    "destination",
-                                    Map.of("name", "Đà Lạt"),
-                                    "startDate",
-                                    "2026-11-20",
-                                    "endDate",
-                                    "2026-11-22",
-                                    "notes",
-                                    "Original",
-                                    "budget",
-                                    Map.of("amount", 1000, "currency", "VND")
-                                )
-                            )
-                        )
+            mvc.perform(
+                post("/api/v1/trips").header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                    json.writeValueAsString(
+                        Map.of("clientRequestId", UUID.randomUUID(), "destination", Map.of("name", "Đà Lạt"), "startDate", "2026-11-20",
+                            "endDate", "2026-11-22", "notes", "Original", "budget", Map.of("amount", 1000, "currency", "VND"))
+                    )
                 )
+            )
                 .andExpect(status().isCreated())
         ).path("trip");
     }
 
     ResultActions patchTrip(String id, Map<String, ?> body) throws Exception {
         return mvc.perform(
-            patch("/api/v1/trips/" + id)
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
+            patch("/api/v1/trips/" + id).header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(body))
         );
     }
 
     ResultActions preview(String id, long version, String start, String end) throws Exception {
         return mvc.perform(
-            post("/api/v1/trips/" + id + "/date-change-preview")
-                .header("Authorization", "Bearer " + token)
+            post("/api/v1/trips/" + id + "/date-change-preview").header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("version", version, "startDate", start, "endDate", end)))
         );
@@ -134,8 +106,7 @@ class TripMutationIntegrationTest {
 
     ResultActions deleteTrip(String id, long version) throws Exception {
         return mvc.perform(
-            delete("/api/v1/trips/" + id)
-                .param("version", Long.toString(version))
+            delete("/api/v1/trips/" + id).param("version", Long.toString(version))
                 .header("Authorization", "Bearer " + token)
         );
     }
@@ -148,7 +119,7 @@ class TripMutationIntegrationTest {
 
     UUID schedule(String trip, UUID place, String date, boolean membership) {
         UUID tripId = UUID.fromString(trip),
-            item = UUID.randomUUID();
+        item = UUID.randomUUID();
         if (membership) jdbc.update(
             "INSERT INTO trip_places(trip_id,place_id,notes,estimated_duration,visited) VALUES (?,?,'Place note',75,true) ON CONFLICT DO NOTHING",
             tripId,
@@ -199,7 +170,7 @@ class TripMutationIntegrationTest {
     void invalidOrUnknownFieldsNeverMutateTrip() throws Exception {
         var trip = create();
         String id = trip.path("id").asText();
-        for (Map<String, ?> body : List.<Map<String, ?>>of(
+        for (Map<String, ?> body : List.<Map<String, ?>> of(
             Map.of("version", 0),
             Map.of("version", 0, "owner", "fake"),
             Map.of("version", 0, "title", " "),
@@ -213,10 +184,10 @@ class TripMutationIntegrationTest {
             Map.of("version", 0, "destination", Map.of("name", "Test", "ownerId", UUID.randomUUID())),
             Map.of("version", 0, "budget", Map.of("amount", 1.5, "currency", "VND"))
         )) {
-            assertThat(patchTrip(id, body).andReturn().getResponse().getStatus())
-                .as("invalid body: %s", body)
+            assertThat(patchTrip(id, body).andReturn().getResponse().getStatus()).as("invalid body: %s", body)
                 .isEqualTo(400);
         }
+
         Map<String, Object> body = new HashMap<>();
         body.put("version", 0);
         body.put("title", null);
@@ -229,25 +200,14 @@ class TripMutationIntegrationTest {
     @Test
     void foreignOwnerCannotReadConflictOrMutate() throws Exception {
         String id = create().path("id").asText();
-        jdbc.update(
-            "UPDATE trips SET user_id=? WHERE id=?",
-            users
-                .saveAndFlush(
-                    User.builder()
-                        .email(UUID.randomUUID() + "@example.com")
-                        .fullName("Other")
-                        .build()
-                )
-                .getId(),
-            UUID.fromString(id)
-        );
+        jdbc.update("UPDATE trips SET user_id=? WHERE id=?",
+            users.saveAndFlush(User.builder().email(UUID.randomUUID() + "@example.com").fullName("Other").build()).getId(),
+            UUID.fromString(id));
         patchTrip(id, Map.of("version", 99, "title", "No")).andExpect(status().isNotFound());
         preview(id, 99, "2026-11-21", "2026-11-22").andExpect(status().isNotFound());
         deleteTrip(id, 99).andExpect(status().isNotFound());
         mvc.perform(
-            patch("/api/v1/trips/" + id)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":0,\"title\":\"No\"}")
+            patch("/api/v1/trips/" + id).contentType(MediaType.APPLICATION_JSON).content("{\"version\":0,\"title\":\"No\"}")
         ).andExpect(status().isUnauthorized());
     }
 
@@ -255,8 +215,7 @@ class TripMutationIntegrationTest {
     void cancelledTripIsReadOnlyButDeletable() throws Exception {
         String id = create().path("id").asText();
         jdbc.update("UPDATE trips SET status='CANCELLED' WHERE id=?", UUID.fromString(id));
-        patchTrip(id, Map.of("version", 0, "title", "No"))
-            .andExpect(status().isConflict())
+        patchTrip(id, Map.of("version", 0, "title", "No")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("TRIP_006"));
         preview(id, 0, "2026-11-21", "2026-11-22").andExpect(status().isConflict());
         deleteTrip(id, 0).andExpect(status().isNoContent());
@@ -267,11 +226,10 @@ class TripMutationIntegrationTest {
         var trip = create();
         String id = trip.path("id").asText();
         UUID place = place(),
-            item = schedule(id, place, "2026-11-20", true);
+        item = schedule(id, place, "2026-11-20", true);
         UUID day = UUID.fromString(trip.path("days").get(1).path("id").asText());
         jdbc.update("UPDATE trip_days SET start_location='Hotel',return_to_start=true WHERE id=?", day);
-        preview(id, 0, "2026-11-21", "2026-11-23")
-            .andExpect(status().isOk())
+        preview(id, 0, "2026-11-21", "2026-11-23").andExpect(status().isOk())
             .andExpect(jsonPath("$.data.movedToPoolCount").value(1))
             .andExpect(jsonPath("$.data.requiresAcknowledgement").value(true));
         var body = new HashMap<String, Object>(
@@ -289,35 +247,19 @@ class TripMutationIntegrationTest {
             "Hotel"
         );
         assertThat(
-            jdbc.queryForObject(
-                "SELECT note FROM itinerary_items WHERE id=? AND removed_at IS NOT NULL",
-                String.class,
-                item
-            )
+            jdbc.queryForObject("SELECT note FROM itinerary_items WHERE id=? AND removed_at IS NOT NULL", String.class, item)
         ).isEqualTo("Appointment note");
         assertThat(
-            jdbc.queryForObject(
-                "SELECT estimated_duration FROM trip_places WHERE trip_id=? AND place_id=?",
-                Integer.class,
-                UUID.fromString(id),
-                place
-            )
+            jdbc.queryForObject("SELECT estimated_duration FROM trip_places WHERE trip_id=? AND place_id=?", Integer.class,
+                UUID.fromString(id), place)
         ).isEqualTo(75);
         assertThat(
-            jdbc.queryForObject(
-                "SELECT notes FROM trip_places WHERE trip_id=? AND place_id=?",
-                String.class,
-                UUID.fromString(id),
-                place
-            )
+            jdbc.queryForObject("SELECT notes FROM trip_places WHERE trip_id=? AND place_id=?", String.class,
+                UUID.fromString(id), place)
         ).isEqualTo("Place note");
         assertThat(
-            jdbc.queryForObject(
-                "SELECT visited FROM trip_places WHERE trip_id=? AND place_id=?",
-                Boolean.class,
-                UUID.fromString(id),
-                place
-            )
+            jdbc.queryForObject("SELECT visited FROM trip_places WHERE trip_id=? AND place_id=?", Boolean.class,
+                UUID.fromString(id), place)
         ).isTrue();
         assertThat(
             jdbc.queryForObject("SELECT end_time FROM itinerary_items WHERE id=?", java.sql.Time.class, item).toString()
@@ -333,24 +275,19 @@ class TripMutationIntegrationTest {
         UUID place = place();
         schedule(id, place, "2026-11-20", true);
         schedule(id, place, "2026-11-21", true);
-        preview(id, 0, "2026-11-21", "2026-11-22")
-            .andExpect(status().isOk())
+        preview(id, 0, "2026-11-21", "2026-11-22").andExpect(status().isOk())
             .andExpect(jsonPath("$.data.movedToPoolCount").value(0));
         patchTrip(id, Map.of("version", 0, "startDate", "2026-11-21", "endDate", "2026-11-22"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.trip.readiness.unscheduledCount").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.trip.readiness.unscheduledCount").value(0));
     }
 
     @Test
     void legacyScheduleWithoutMembershipIsRecoveredIntoPool() throws Exception {
         String id = create().path("id").asText();
         schedule(id, place(), "2026-11-20", false);
-        patchTrip(
-            id,
-            Map.of("version", 0, "startDate", "2026-11-21", "endDate", "2026-11-22", "acknowledgeDateImpact", true)
-        )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.trip.stopCount").value(1))
+        patchTrip(id,
+            Map.of("version", 0, "startDate", "2026-11-21", "endDate", "2026-11-22", "acknowledgeDateImpact", true))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.trip.stopCount").value(1))
             .andExpect(jsonPath("$.data.trip.readiness.unscheduledCount").value(1));
     }
 
@@ -358,8 +295,7 @@ class TripMutationIntegrationTest {
     void stalePreviewAndEditsRequireReloadRatherThanOverwriting() throws Exception {
         String id = create().path("id").asText();
         patchTrip(id, Map.of("version", 0, "notes", "Changed")).andExpect(status().isOk());
-        patchTrip(id, Map.of("version", 0, "title", "No"))
-            .andExpect(status().isConflict())
+        patchTrip(id, Map.of("version", 0, "title", "No")).andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("TRIP_002"));
         preview(id, 0, "2026-11-21", "2026-11-22").andExpect(status().isConflict());
         deleteTrip(id, 0).andExpect(status().isConflict());
@@ -369,20 +305,15 @@ class TripMutationIntegrationTest {
     void concurrentPatchesWithSameVersionHaveOneWinner() throws Exception {
         String id = create().path("id").asText();
         var start = new CountDownLatch(1);
+
         try (var pool = Executors.newFixedThreadPool(2)) {
             Callable<Integer> a = () -> {
                 assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
-                return patchTrip(id, Map.of("version", 0, "title", "A"))
-                    .andReturn()
-                    .getResponse()
-                    .getStatus();
+                return patchTrip(id, Map.of("version", 0, "title", "A")).andReturn().getResponse().getStatus();
             };
             Callable<Integer> b = () -> {
                 assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
-                return patchTrip(id, Map.of("version", 0, "title", "B"))
-                    .andReturn()
-                    .getResponse()
-                    .getStatus();
+                return patchTrip(id, Map.of("version", 0, "title", "B")).andReturn().getResponse().getStatus();
             };
             var first = pool.submit(a);
             var second = pool.submit(b);
@@ -397,13 +328,9 @@ class TripMutationIntegrationTest {
     void deleteIsIdempotentAndSoftDeletesOnlyRelatedMemoriesWhileKeepingMedia() throws Exception {
         String id = create().path("id").asText();
         UUID memory = UUID.randomUUID(),
-            other = UUID.randomUUID();
-        jdbc.update(
-            "INSERT INTO memories(id,user_id,trip_id,note) VALUES (?,?,?,'Keep metadata')",
-            memory,
-            owner,
-            UUID.fromString(id)
-        );
+        other = UUID.randomUUID();
+        jdbc.update("INSERT INTO memories(id,user_id,trip_id,note) VALUES (?,?,?,'Keep metadata')", memory, owner,
+            UUID.fromString(id));
         jdbc.update("INSERT INTO memories(id,user_id,note) VALUES (?,?,'Other memory')", other, owner);
         jdbc.update("INSERT INTO media(memory_id,url) VALUES (?,'https://example.com/fixture.jpg')", memory);
         deleteTrip(id, 0).andExpect(status().isNoContent());
@@ -431,10 +358,10 @@ class TripMutationIntegrationTest {
         String id = create().path("id").asText();
         UUID item = schedule(id, place(), "2026-11-20", true);
         jdbc.execute(
-            "ALTER TABLE trip_days ADD CONSTRAINT phase2_test_failure CHECK (trip_id <> '" +
-                id +
-                "'::uuid OR date <> '2026-11-23'::date)"
+            "ALTER TABLE trip_days ADD CONSTRAINT phase2_test_failure CHECK (trip_id <> '" + id +
+            "'::uuid OR date <> '2026-11-23'::date)"
         );
+
         try {
             patchTrip(
                 id,
@@ -447,11 +374,7 @@ class TripMutationIntegrationTest {
                 jdbc.queryForObject("SELECT version FROM trips WHERE id=?", Long.class, UUID.fromString(id))
             ).isZero();
             assertThat(
-                jdbc.queryForObject(
-                    "SELECT count(*) FROM trip_days WHERE trip_id=?",
-                    Integer.class,
-                    UUID.fromString(id)
-                )
+                jdbc.queryForObject("SELECT count(*) FROM trip_days WHERE trip_id=?", Integer.class, UUID.fromString(id))
             ).isEqualTo(3);
         } finally {
             jdbc.execute("ALTER TABLE trip_days DROP CONSTRAINT phase2_test_failure");
@@ -464,10 +387,10 @@ class TripMutationIntegrationTest {
         UUID memory = UUID.randomUUID();
         jdbc.update("INSERT INTO memories(id,user_id,trip_id) VALUES (?,?,?)", memory, owner, UUID.fromString(id));
         jdbc.execute(
-            "ALTER TABLE memories ADD CONSTRAINT phase2_delete_failure CHECK (id <> '" +
-                memory +
-                "'::uuid OR deleted_at IS NULL)"
+            "ALTER TABLE memories ADD CONSTRAINT phase2_delete_failure CHECK (id <> '" + memory +
+            "'::uuid OR deleted_at IS NULL)"
         );
+
         try {
             deleteTrip(id, 0).andExpect(status().is5xxServerError());
             mvc.perform(get("/api/v1/trips/" + id).header("Authorization", "Bearer " + token)).andExpect(

@@ -5,6 +5,7 @@ import com.travel.planning.rule.dto.EvaluateItineraryRequest;
 import com.travel.planning.rule.model.ItineraryEvaluationResult;
 import com.travel.planning.rule.service.RuleEvaluatorService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -19,26 +20,20 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping({ "/api/v1/public/planning/rules", "/api/v1/planning/rules" })
 @RequiredArgsConstructor
 @Slf4j(topic = "RULE_EVALUATION_CONTROLLER")
-@Tag(
-    name = "Planning - Rule Evaluator",
-    description = "API thẩm định các quy tắc xác định trong lịch trình trước khi gọi AI"
-)
+@Tag(name = "Planning - Optimization & Rules")
+@SecurityRequirement(name = "bearerAuth")
 public class RuleEvaluationController {
-
     private final RuleEvaluatorService ruleEvaluatorService;
 
     @PostMapping("/evaluate")
     @Operation(
-        summary = "Thẩm định các quy tắc xác định trong lịch trình",
-        description = "Kiểm tra xung đột giờ mở/đóng cửa, thời tiết khắc nghiệt ngoài trời và tính khả thi của thời gian di chuyển. Chỉ bật cờ shouldTriggerAi khi phát hiện xung đột."
+        summary = "Evaluate deterministic itinerary rules",
+        description = "Checks opening-hour conflicts, outdoor weather risks, and transit feasibility; enables shouldTriggerAi only when conflicts are found."
     )
     public ResponseEntity<ApiResponse<ItineraryEvaluationResult>> evaluateItinerary(
         @Valid @RequestBody EvaluateItineraryRequest request
     ) {
-        log.info(
-            "[RULE_EVALUATION_CONTROLLER] Received itinerary evaluation request with {} locations",
-            request.items().size()
-        );
+        log.info("[RULE_EVALUATION_CONTROLLER] Received itinerary evaluation request with {} locations", request.items().size());
 
         ItineraryEvaluationResult result = ruleEvaluatorService.evaluateItinerary(request.items());
         return ResponseEntity.ok(ApiResponse.success(result));

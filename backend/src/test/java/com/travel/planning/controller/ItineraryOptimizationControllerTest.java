@@ -35,7 +35,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class ItineraryOptimizationControllerTest {
-
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
 
@@ -66,32 +65,21 @@ class ItineraryOptimizationControllerTest {
             LocalTime.of(8, 0),
             null,
             false,
-            List.of(
-                new TspLocationRequest(id1, "Cầu Rồng", 16.06, 108.22),
-                new TspLocationRequest(id2, "Bãi biển Mỹ Khê", 16.07, 108.24)
-            ),
+            List.of(new TspLocationRequest(id1, "Cầu Rồng", 16.06, 108.22),
+                new TspLocationRequest(id2, "Bãi biển Mỹ Khê", 16.07, 108.24)),
             null
         );
 
-        TripOptimizationResponse mockResponse = new TripOptimizationResponse(
-            "ALL_CLEAR",
-            5.2,
-            18,
-            List.of(),
-            ItineraryEvaluationResult.of(List.of()),
-            null
-        );
+        TripOptimizationResponse mockResponse = new TripOptimizationResponse("ALL_CLEAR", 5.2, 18, List.of(),
+            ItineraryEvaluationResult.of(List.of()), null);
 
         when(tripOptimizationService.optimizeAndAuditItinerary(any())).thenReturn(mockResponse);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/itinerary/optimize-and-audit")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/itinerary/optimize-and-audit").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.status").value("ALL_CLEAR"))
             .andExpect(jsonPath("$.data.totalDistanceKm").value(5.2));
     }
@@ -99,45 +87,21 @@ class ItineraryOptimizationControllerTest {
     @Test
     @DisplayName("POST /api/v1/public/planning/itinerary/apply-recommendation should return 200 and updated response")
     void applyRecommendation_validRequest_returns200() throws Exception {
-        ScheduleItemContext item = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Cầu Rồng",
-            16.06,
-            108.22,
-            PlaceType.INDOOR,
-            null,
-            null,
-            LocalDate.of(2026, 10, 1).atTime(8, 0),
-            60,
-            0.0,
-            0
-        );
-        ApplyRecommendationRequest request = new ApplyRecommendationRequest(
-            "card-123",
-            CopilotActionType.DISMISS,
-            Map.of(),
-            List.of(item)
-        );
+        ScheduleItemContext item = new ScheduleItemContext(UUID.randomUUID(), "Cầu Rồng", 16.06, 108.22,
+            PlaceType.INDOOR, null, null, LocalDate.of(2026, 10, 1).atTime(8, 0), 60, 0.0, 0);
+        ApplyRecommendationRequest request = new ApplyRecommendationRequest("card-123", CopilotActionType.DISMISS,
+            Map.of(), List.of(item));
 
-        TripOptimizationResponse mockResponse = new TripOptimizationResponse(
-            "ALL_CLEAR",
-            5.2,
-            18,
-            List.of(),
-            ItineraryEvaluationResult.of(List.of()),
-            null
-        );
+        TripOptimizationResponse mockResponse = new TripOptimizationResponse("ALL_CLEAR", 5.2, 18, List.of(),
+            ItineraryEvaluationResult.of(List.of()), null);
 
         when(tripOptimizationService.applyCopilotRecommendation(any())).thenReturn(mockResponse);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/itinerary/apply-recommendation")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/itinerary/apply-recommendation").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.status").value("ALL_CLEAR"));
     }
 
@@ -148,40 +112,24 @@ class ItineraryOptimizationControllerTest {
     void optimizeAndAuditMultiDay_validRequest_returns200() throws Exception {
         UUID id1 = UUID.randomUUID();
         com.travel.planning.dto.request.DayPlanRequest day1 = new com.travel.planning.dto.request.DayPlanRequest(
-            LocalDate.of(2026, 10, 1),
-            LocalTime.of(8, 0),
-            null,
-            List.of(new TspLocationRequest(id1, "Cầu Rồng", 16.06, 108.22)),
-            false
-        );
+            LocalDate.of(2026, 10, 1), LocalTime.of(8, 0), null,
+            List.of(new TspLocationRequest(id1, "Cầu Rồng", 16.06, 108.22)), false);
 
         com.travel.planning.dto.request.MultiDayOptimizeAndAuditRequest request =
-            new com.travel.planning.dto.request.MultiDayOptimizeAndAuditRequest(
-                "Đà Nẵng",
-                List.of(day1),
-                "Gia đình đi nghỉ dưỡng"
-            );
+            new com.travel.planning.dto.request.MultiDayOptimizeAndAuditRequest("Đà Nẵng", List.of(day1),
+                "Gia đình đi nghỉ dưỡng");
 
         com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse mockResponse =
-            new com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse(
-                "ALL_CLEAR",
-                10.5,
-                30,
-                List.of(),
-                List.of(),
-                null
-            );
+            new com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse("ALL_CLEAR", 10.5, 30, List.of(),
+                List.of(), null);
 
         when(tripOptimizationService.optimizeAndAuditMultiDay(any())).thenReturn(mockResponse);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/itinerary/optimize-and-audit-multiday")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/itinerary/optimize-and-audit-multiday").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.status").value("ALL_CLEAR"))
             .andExpect(jsonPath("$.data.totalTripDistanceKm").value(10.5));
     }
@@ -213,25 +161,16 @@ class ItineraryOptimizationControllerTest {
         """;
 
         com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse mockResponse =
-            new com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse(
-                "ALL_CLEAR",
-                5.0,
-                15,
-                List.of(),
-                List.of(),
-                null
-            );
+            new com.travel.planning.dto.response.MultiDayOptimizeAndAuditResponse("ALL_CLEAR", 5.0, 15, List.of(),
+                List.of(), null);
 
         when(tripOptimizationService.optimizeAndAuditMultiDay(any())).thenReturn(mockResponse);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/itinerary/optimize-and-audit-multiday")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(jsonPayload)
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/itinerary/optimize-and-audit-multiday").contentType(MediaType.APPLICATION_JSON)
+                .content(jsonPayload)
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.status").value("ALL_CLEAR"));
     }
 }

@@ -25,7 +25,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class WeatherServiceTest {
-
     @Mock
     private WeatherProviderFactory providerFactory;
 
@@ -47,34 +46,14 @@ class WeatherServiceTest {
         LocalDate date = LocalDate.of(2026, 10, 1);
         LocalDateTime time = date.atTime(14, 0);
 
-        HourlyWeather hourly = new HourlyWeather(
-            time,
-            28.0,
-            90,
-            15.0,
-            95,
-            WeatherCondition.THUNDERSTORM,
-            WeatherRiskLevel.HAZARDOUS
-        );
+        HourlyWeather hourly = new HourlyWeather(time, 28.0, 90, 15.0, 95, WeatherCondition.THUNDERSTORM,
+            WeatherRiskLevel.HAZARDOUS);
 
-        DailyWeatherSummary daily = new DailyWeatherSummary(
-            date,
-            24.0,
-            30.0,
-            90,
-            15.0,
-            WeatherCondition.THUNDERSTORM,
-            WeatherRiskLevel.HAZARDOUS,
-            List.of(hourly)
-        );
+        DailyWeatherSummary daily = new DailyWeatherSummary(date, 24.0, 30.0, 90, 15.0, WeatherCondition.THUNDERSTORM,
+            WeatherRiskLevel.HAZARDOUS, List.of(hourly));
 
-        WeatherForecastResult forecastResult = new WeatherForecastResult(
-            16.05,
-            108.24,
-            "Asia/Ho_Chi_Minh",
-            List.of(daily),
-            "mock"
-        );
+        WeatherForecastResult forecastResult = new WeatherForecastResult(16.05, 108.24, "Asia/Ho_Chi_Minh",
+            List.of(daily), "mock");
 
         when(
             weatherProvider.fetchForecast(anyDouble(), anyDouble(), any(LocalDate.class), any(LocalDate.class))
@@ -96,21 +75,9 @@ class WeatherServiceTest {
     void getCurrentWeather_delegatesToProvider() {
         when(providerFactory.getProvider()).thenReturn(weatherProvider);
 
-        com.travel.weather.model.CurrentWeather mockCurrent = new com.travel.weather.model.CurrentWeather(
-            16.05,
-            108.24,
-            LocalDateTime.now(),
-            29.0,
-            33.0,
-            75,
-            0.0,
-            10.0,
-            true,
-            1,
-            WeatherCondition.PARTLY_CLOUDY,
-            WeatherRiskLevel.SAFE,
-            null
-        );
+        com.travel.weather.model.CurrentWeather mockCurrent = new com.travel.weather.model.CurrentWeather(16.05, 108.24,
+            LocalDateTime.now(), 29.0, 33.0, 75, 0.0, 10.0, true, 1, WeatherCondition.PARTLY_CLOUDY,
+            WeatherRiskLevel.SAFE, null);
 
         when(weatherProvider.fetchCurrentWeather(16.05, 108.24)).thenReturn(mockCurrent);
 

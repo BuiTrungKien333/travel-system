@@ -10,7 +10,6 @@ import lombok.*;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class GoogleChallenge {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

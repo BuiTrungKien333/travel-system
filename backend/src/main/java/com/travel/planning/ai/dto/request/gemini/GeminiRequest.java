@@ -7,8 +7,6 @@ import java.util.List;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record GeminiRequest(
     @JsonProperty("system_instruction") GeminiContent systemInstruction,
-
     List<GeminiContent> contents,
-
     @JsonProperty("generationConfig") GeminiGenerationConfig generationConfig
 ) {}

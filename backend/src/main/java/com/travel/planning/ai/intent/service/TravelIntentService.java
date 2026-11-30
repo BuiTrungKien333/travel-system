@@ -27,27 +27,16 @@ import org.springframework.stereotype.Service;
 @Service
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class TravelIntentService {
-
     private final GeminiIntentClient client;
     private final PlaceRetrievalService retrieval;
     private final RagProperties properties;
 
-    private static final Map<String, String> QUERY_WORDS = Map.ofEntries(
-        Map.entry("MUSEUM", "bảo tàng"),
-        Map.entry("HISTORY", "lịch sử"),
-        Map.entry("CULTURE", "văn hóa"),
-        Map.entry("ART", "nghệ thuật"),
-        Map.entry("LOCAL", "địa phương"),
-        Map.entry("MARKET", "chợ"),
-        Map.entry("SHOPPING", "mua sắm"),
-        Map.entry("BEACH", "biển"),
-        Map.entry("SCENERY", "ngắm cảnh"),
-        Map.entry("RELAX", "thư giãn"),
-        Map.entry("OUTDOOR", "ngoài trời"),
-        Map.entry("PARK", "công viên"),
-        Map.entry("ARCHITECTURE", "kiến trúc"),
-        Map.entry("TEMPLE", "chùa")
-    );
+    private static final Map<String, String> QUERY_WORDS = Map.ofEntries(Map.entry("MUSEUM", "bảo tàng"),
+        Map.entry("HISTORY", "lịch sử"), Map.entry("CULTURE", "văn hóa"), Map.entry("ART", "nghệ thuật"),
+        Map.entry("LOCAL", "địa phương"), Map.entry("MARKET", "chợ"), Map.entry("SHOPPING", "mua sắm"),
+        Map.entry("BEACH", "biển"), Map.entry("SCENERY", "ngắm cảnh"), Map.entry("RELAX", "thư giãn"),
+        Map.entry("OUTDOOR", "ngoài trời"), Map.entry("PARK", "công viên"), Map.entry("ARCHITECTURE", "kiến trúc"),
+        Map.entry("TEMPLE", "chùa"));
     private static final Pattern EXPLICIT_TIME = Pattern.compile(
         "(?<!\\d)([01]?\\d|2[0-3])(?::([0-5]\\d)|\\s*(?:gio|h)(?:\\s*([0-5]?\\d)\\s*(?:phut|p)?)?)(?!\\d)"
     );
@@ -78,18 +67,11 @@ public class TravelIntentService {
         compare("giờ bắt đầu", preferences.dailyStartTime(), extra.dailyStartTime(), conflicts, false);
         compare("giờ kết thúc", preferences.dailyEndTime(), extra.dailyEndTime(), conflicts, false);
         compare("nhịp độ", preferences.travelPace(), extra.travelPace(), conflicts, false);
-        TravelIntent merged = new TravelIntent(
-            preferences.destination(),
-            preferences.numberOfDays(),
-            union(preferences.interests(), extra.interests()),
-            union(preferences.excludedTags(), extra.excludedTags()),
-            preferences.dailyStartTime(),
-            preferences.dailyEndTime(),
-            preferences.travelPace(),
+        TravelIntent merged = new TravelIntent(preferences.destination(), preferences.numberOfDays(),
+            union(preferences.interests(), extra.interests()), union(preferences.excludedTags(), extra.excludedTags()),
+            preferences.dailyStartTime(), preferences.dailyEndTime(), preferences.travelPace(),
             union(preferences.mustVisitNames(), extra.mustVisitNames()),
-            union(preferences.excludedPlaceNames(), extra.excludedPlaceNames()),
-            preferences.evidence()
-        );
+            union(preferences.excludedPlaceNames(), extra.excludedPlaceNames()), preferences.evidence());
         IntentAnalysisResponse result = analyzeIntent(merged, null);
         if (conflicts.isEmpty()) return result;
         return withConflicts(result, conflicts);
@@ -98,32 +80,21 @@ public class TravelIntentService {
     private IntentAnalysisResponse withConflicts(IntentAnalysisResponse result, List<String> conflicts) {
         List<String> questions = new ArrayList<>(result.questions());
         questions.add(
-            "Thông tin mô tả bổ sung chưa khớp với biểu mẫu:\n" +
-                String.join("\n", conflicts) +
-                "\nSửa mô tả để khớp với biểu mẫu; nếu mô tả mới là ý đúng, hãy cập nhật trường tương ứng trong biểu mẫu rồi tạo lại."
+            "Thông tin mô tả bổ sung chưa khớp với biểu mẫu:\n" + String.join("\n", conflicts) +
+            "\nSửa mô tả để khớp với biểu mẫu; nếu mô tả mới là ý đúng, hãy cập nhật trường tương ứng trong biểu mẫu rồi tạo lại."
         );
-        return new IntentAnalysisResponse(
-            "NEEDS_INPUT",
-            result.intent(),
-            result.provinceCode(),
-            result.missingFields(),
-            List.copyOf(questions),
-            result.warnings(),
-            result.positiveQuery(),
-            result.mustVisitPlaces(),
-            result.excludedPlaceIds(),
-            result.model()
-        );
+        return new IntentAnalysisResponse("NEEDS_INPUT", result.intent(), result.provinceCode(), result.missingFields(),
+            List.copyOf(questions), result.warnings(), result.positiveQuery(), result.mustVisitPlaces(),
+            result.excludedPlaceIds(), result.model());
     }
 
     private List<String> findExplicitConflicts(TravelIntent preferences, String text) {
-        String normalized = Normalizer.normalize(text, Normalizer.Form.NFD)
-            .replaceAll("\\p{M}", "")
-            .toLowerCase(Locale.ROOT)
-            .replace('đ', 'd');
+        String normalized = Normalizer.normalize(text, Normalizer.Form.NFD).replaceAll("\\p{M}", "")
+            .toLowerCase(Locale.ROOT).replace('đ', 'd');
         List<String> conflicts = new ArrayList<>();
         Matcher dayMatcher = EXPLICIT_DAYS.matcher(normalized);
         Set<Integer> days = new LinkedHashSet<>();
+
         while (dayMatcher.find()) {
             String value = dayMatcher.group(1);
             try {
@@ -132,19 +103,17 @@ public class TravelIntentService {
                 days.add("mot".equals(value) ? 1 : 2);
             }
         }
+
         if (days.size() == 1) compare("số ngày", preferences.numberOfDays(), days.iterator().next(), conflicts, false);
 
         Matcher timeMatcher = EXPLICIT_TIME.matcher(normalized);
         List<String> times = new ArrayList<>();
+
         while (timeMatcher.find()) {
             String minute = timeMatcher.group(2) != null ? timeMatcher.group(2) : timeMatcher.group(3);
-            times.add(
-                "%02d:%02d".formatted(
-                    Integer.parseInt(timeMatcher.group(1)),
-                    minute == null ? 0 : Integer.parseInt(minute)
-                )
-            );
+            times.add("%02d:%02d".formatted(Integer.parseInt(timeMatcher.group(1)), minute == null ? 0 : Integer.parseInt(minute)));
         }
+
         if (times.size() == 2) {
             compare("giờ bắt đầu", preferences.dailyStartTime(), times.get(0), conflicts, false);
             compare("giờ kết thúc", preferences.dailyEndTime(), times.get(1), conflicts, false);
@@ -158,34 +127,21 @@ public class TravelIntentService {
     private String explicitPace(String text) {
         Set<String> paces = new LinkedHashSet<>();
         if (
-            text.contains("thong tha") ||
-            text.contains("thu tha") ||
-            text.contains("nhe nhang") ||
-            text.contains("cham rai")
+            text.contains("thong tha") || text.contains("thu tha") || text.contains("nhe nhang") || text.contains("cham rai")
         ) paces.add("RELAXED");
         if (text.contains("vua phai") || text.contains("can bang")) paces.add("BALANCED");
         if (text.contains("nang dong") || text.contains("lich day") || text.contains("di nhieu")) paces.add("ACTIVE");
         return paces.size() == 1 ? paces.iterator().next() : null;
     }
 
-    private void compare(
-        String field,
-        Object structured,
-        Object supplemental,
-        List<String> conflicts,
-        boolean destination
-    ) {
+    private void compare(String field, Object structured, Object supplemental, List<String> conflicts, boolean destination) {
         if (structured == null || supplemental == null) return;
         boolean same = destination
             ? canonicalDestination(structured.toString()).equals(canonicalDestination(supplemental.toString()))
             : structured.equals(supplemental);
         if (!same) conflicts.add(
-            "• " +
-                field +
-                ": biểu mẫu = " +
-                displayConflictValue(field, structured) +
-                ", mô tả bổ sung = " +
-                displayConflictValue(field, supplemental)
+            "• " + field + ": biểu mẫu = " + displayConflictValue(field, structured) + ", mô tả bổ sung = " +
+            displayConflictValue(field, supplemental)
         );
     }
 
@@ -225,54 +181,51 @@ public class TravelIntentService {
             missing.add("destination");
             questions.add("Bạn muốn đi tỉnh/thành nào?");
         }
+
         if (intent.numberOfDays() == null) {
             missing.add("numberOfDays");
         }
+
         if (intent.dailyStartTime() == null) {
             missing.add("dailyStartTime");
         }
+
         if (intent.dailyEndTime() == null) {
             missing.add("dailyEndTime");
         }
+
         if (intent.travelPace() == null) {
             missing.add("travelPace");
         }
+
         if (intent.numberOfDays() != null && intent.numberOfDays() > 3) {
             warnings.add("Gợi ý lịch trình AI hiện hỗ trợ từ 1 đến 3 ngày.");
         }
+
         if (
-            intent.dailyStartTime() != null &&
-            intent.dailyEndTime() != null &&
+            intent.dailyStartTime() != null && intent.dailyEndTime() != null &&
             !LocalTime.parse(intent.dailyStartTime()).isBefore(LocalTime.parse(intent.dailyEndTime()))
         ) {
-            questions.add(
-                "Khung giờ trong ngày chưa hợp lệ. Hãy chọn giờ bắt đầu sớm hơn giờ kết thúc trong cùng ngày."
-            );
+            questions.add("Khung giờ trong ngày chưa hợp lệ. Hãy chọn giờ bắt đầu sớm hơn giờ kết thúc trong cùng ngày.");
         }
 
         Set<String> overlap = new HashSet<>(intent.interests());
         overlap.retainAll(intent.excludedTags());
         if (!overlap.isEmpty()) {
-            questions.add(
-                "Bạn vừa muốn vừa loại trừ nhóm " + String.join(", ", new TreeSet<>(overlap)) + ". Hãy xác nhận lại."
-            );
+            questions.add("Bạn vừa muốn vừa loại trừ nhóm " + String.join(", ", new TreeSet<>(overlap)) + ". Hãy xác nhận lại.");
         }
 
         String provinceCode = resolveProvinceCode(intent.destination());
         boolean supported = provinceCode != null;
-        String status = supported
-            ? "READY_FOR_RETRIEVAL"
-            : intent.destination() == null
-              ? "NEEDS_INPUT"
-              : "UNSUPPORTED_DESTINATION";
+        String status = supported ? "READY_FOR_RETRIEVAL" : intent.destination() == null ? "NEEDS_INPUT" : "UNSUPPORTED_DESTINATION";
+
         if (intent.destination() != null && !supported) {
             if (mentionsMultipleDestinations(intent.destination())) {
                 questions.add("Một lịch trình hiện gắn với một tỉnh/thành. Hãy chọn một điểm đến cho chuyến đi này.");
             } else {
                 questions.add(
-                    "Chưa nhận diện được tỉnh/thành ‘" +
-                        intent.destination() +
-                        "’ trong danh mục. Hãy chọn một tỉnh/thành có trong hệ thống."
+                    "Chưa nhận diện được tỉnh/thành ‘" + intent.destination() +
+                    "’ trong danh mục. Hãy chọn một tỉnh/thành có trong hệ thống."
                 );
             }
         }
@@ -287,39 +240,30 @@ public class TravelIntentService {
                 List<PlaceCandidate> found = resolve(name, catalog);
                 if (found.size() != 1) {
                     questions.add(
-                        "Điểm bắt buộc '" +
-                            name +
-                            "' chưa xác định duy nhất trong kho địa điểm của " +
-                            intent.destination() +
-                            ". Hãy chọn lại từ danh sách."
+                        "Điểm bắt buộc '" + name + "' chưa xác định duy nhất trong kho địa điểm của " +
+                        intent.destination() + ". Hãy chọn lại từ danh sách."
                     );
                 } else if (required.stream().noneMatch(p -> p.placeId().equals(found.getFirst().placeId()))) {
                     required.add(found.getFirst());
                 }
             }
+
             for (String name : intent.excludedPlaceNames()) {
                 List<PlaceCandidate> found = resolve(name, catalog);
                 if (found.size() != 1) {
                     questions.add(
-                        "Điểm loại trừ '" +
-                            name +
-                            "' chưa xác định duy nhất trong kho địa điểm của " +
-                            intent.destination() +
-                            ". Hãy xác nhận lại."
+                        "Điểm loại trừ '" + name + "' chưa xác định duy nhất trong kho địa điểm của " +
+                        intent.destination() + ". Hãy xác nhận lại."
                     );
                 } else {
                     excludedIds.add(found.getFirst().placeId());
                 }
             }
+
             for (PlaceCandidate place : required) {
-                if (
-                    excludedIds.contains(place.placeId()) ||
-                    place.tags().stream().anyMatch(intent.excludedTags()::contains)
-                ) {
+                if (excludedIds.contains(place.placeId()) || place.tags().stream().anyMatch(intent.excludedTags()::contains)) {
                     questions.add(
-                        "Điểm bắt buộc '" +
-                            place.name() +
-                            "' mâu thuẫn với yêu cầu loại trừ. Bạn muốn giữ hay bỏ điểm này?"
+                        "Điểm bắt buộc '" + place.name() + "' mâu thuẫn với yêu cầu loại trừ. Bạn muốn giữ hay bỏ điểm này?"
                     );
                 }
             }
@@ -335,27 +279,19 @@ public class TravelIntentService {
             missing.add("interests");
             questions.add("Bạn muốn trải nghiệm gì: văn hóa, nghệ thuật, đi chợ hay ngắm biển/cảnh quan?");
         }
+
         if (supported && !questions.isEmpty()) {
             status = "NEEDS_INPUT";
         }
+
         if (!missing.isEmpty()) {
             warnings.add(
                 "Thông tin chưa cung cấp được giữ trống. Truy xuất chỉ cần điểm đến và sở thích/điểm ghé rõ ràng; luồng lập lịch kiểm tra riêng các trường bắt buộc và công bố chính sách cho trường tùy chọn."
             );
         }
 
-        return new IntentAnalysisResponse(
-            status,
-            intent,
-            provinceCode,
-            missing,
-            questions,
-            warnings,
-            positiveQuery,
-            required,
-            List.copyOf(excludedIds),
-            model
-        );
+        return new IntentAnalysisResponse(status, intent, provinceCode, missing, questions, warnings, positiveQuery,
+            required, List.copyOf(excludedIds), model);
     }
 
     public IntentSearchResponse search(String text, int limit) {
@@ -370,39 +306,23 @@ public class TravelIntentService {
         if (!analysis.status().equals("READY_FOR_RETRIEVAL")) {
             return new IntentSearchResponse(analysis.status(), analysis, null);
         }
+
         if (analysis.mustVisitPlaces().size() > limit) {
             var questions = new ArrayList<>(analysis.questions());
             questions.add("Số điểm bắt buộc lớn hơn limit. Hãy tăng limit hoặc giảm số điểm bắt buộc.");
-            var revised = new IntentAnalysisResponse(
-                "NEEDS_INPUT",
-                analysis.intent(),
-                analysis.provinceCode(),
-                analysis.missingFields(),
-                questions,
-                analysis.warnings(),
-                analysis.positiveQuery(),
-                analysis.mustVisitPlaces(),
-                analysis.excludedPlaceIds(),
-                analysis.model()
-            );
+            var revised = new IntentAnalysisResponse("NEEDS_INPUT", analysis.intent(), analysis.provinceCode(),
+                analysis.missingFields(), questions, analysis.warnings(), analysis.positiveQuery(),
+                analysis.mustVisitPlaces(), analysis.excludedPlaceIds(), analysis.model());
             return new IntentSearchResponse("NEEDS_INPUT", revised, null);
         }
 
-        var result = retrieval.search(
-            analysis.positiveQuery(),
-            analysis.intent().excludedTags(),
-            analysis.provinceCode(),
-            limit
-        );
+        var result = retrieval.search(analysis.positiveQuery(), analysis.intent().excludedTags(), analysis.provinceCode(), limit);
         Set<UUID> excluded = new HashSet<>(analysis.excludedPlaceIds());
         List<PlaceSearchResponse.Match> matches = new ArrayList<>();
+
         for (PlaceCandidate required : analysis.mustVisitPlaces()) {
             matches.add(
-                result
-                    .matches()
-                    .stream()
-                    .filter(m -> m.place().placeId().equals(required.placeId()))
-                    .findFirst()
+                result.matches().stream().filter(m -> m.place().placeId().equals(required.placeId())).findFirst()
                     .orElse(new PlaceSearchResponse.Match(required, 0, false, false))
             );
         }
@@ -412,45 +332,34 @@ public class TravelIntentService {
             if (matches.size() >= limit) {
                 break;
             }
+
             if (!excluded.contains(match.place().placeId()) && added.add(match.place().placeId())) {
                 matches.add(match);
             }
         }
 
-        var candidates = new PlaceSearchResponse(
-            result.retrievalMode(),
-            result.embeddingModel(),
-            List.copyOf(matches),
-            result.fallbackReason()
-        );
+        var candidates = new PlaceSearchResponse(result.retrievalMode(), result.embeddingModel(), List.copyOf(matches),
+            result.fallbackReason());
         return new IntentSearchResponse(matches.isEmpty() ? "NO_CANDIDATES" : "CANDIDATES_FOUND", analysis, candidates);
     }
 
     private List<PlaceCandidate> resolve(String name, List<PlaceCandidate> catalog) {
         String query = normalize(name);
-        List<PlaceCandidate> exact = catalog
-            .stream()
-            .filter(p -> normalize(p.name()).equals(query))
-            .toList();
+        List<PlaceCandidate> exact = catalog.stream().filter(p -> normalize(p.name()).equals(query)).toList();
         if (!exact.isEmpty()) {
             return exact;
         }
+
         if (query.length() < 4) {
             return List.of();
         }
-        return catalog
-            .stream()
-            .filter(p -> (" " + normalize(p.name()) + " ").contains(" " + query + " "))
-            .toList();
+
+        return catalog.stream().filter(p -> (" " + normalize(p.name()) + " ").contains(" " + query + " ")).toList();
     }
 
     private String normalize(String value) {
-        return Normalizer.normalize(value, Normalizer.Form.NFD)
-            .replaceAll("\\p{M}", "")
-            .toLowerCase(Locale.ROOT)
-            .replace('đ', 'd')
-            .replaceAll("[^a-z0-9]+", " ")
-            .strip();
+        return Normalizer.normalize(value, Normalizer.Form.NFD).replaceAll("\\p{M}", "").toLowerCase(Locale.ROOT)
+            .replace('đ', 'd').replaceAll("[^a-z0-9]+", " ").strip();
     }
 
     private boolean mentionsMultipleDestinations(String value) {

@@ -17,15 +17,12 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @Tag(name = "Authentication")
 public class EmailActionController {
-
     // TODO: Apply IP/account rate limits before public release; cooldown alone cannot prevent distributed email spam.
     private final EmailActionService service;
 
     @PostMapping("/resend-verification")
-    @Operation(
-        summary = "Request another verification email",
-        description = "Always returns the same accepted payload; requests within the cooldown do not send another email"
-    )
+    @Operation(summary = "Request another verification email",
+        description = "Always returns the same accepted payload; requests within the cooldown do not send another email")
     public ResponseEntity<ApiResponse<EmailRequestResponse>> resend(
         @Valid @RequestBody EmailRequest request,
         @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale
@@ -34,20 +31,16 @@ public class EmailActionController {
     }
 
     @PostMapping("/verify-email")
-    @Operation(
-        summary = "Verify email with a single-use token",
-        description = "Explicit POST confirmation; opening the email link cannot consume the token"
-    )
+    @Operation(summary = "Verify email with a single-use token",
+        description = "Explicit POST confirmation; opening the email link cannot consume the token")
     public ResponseEntity<Void> verify(@Valid @RequestBody ActionTokenRequest request) {
         service.verify(request.token());
         return ResponseEntity.noContent().build();
     }
 
     @PostMapping("/forgot-password")
-    @Operation(
-        summary = "Request a password reset email",
-        description = "Same accepted payload for all emails; never exposes account existence or reset tokens"
-    )
+    @Operation(summary = "Request a password reset email",
+        description = "Same accepted payload for all emails; never exposes account existence or reset tokens")
     public ResponseEntity<ApiResponse<EmailRequestResponse>> forgot(
         @Valid @RequestBody EmailRequest request,
         @RequestHeader(value = "Accept-Language", defaultValue = "vi") String locale

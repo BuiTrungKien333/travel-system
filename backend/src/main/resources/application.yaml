@@ -67,7 +67,7 @@ app:
       expiration: 604800000 # 7 ngày
 
   openapi:
-    dev-url: ${OPENAPI_DEV_URL:http://localhost:${SERVER_PORT:8080}}
+    dev-url: ${OPENAPI_DEV_URL:http://localhost:${SERVER_PORT:18081}}
 
 application:
   integration-health:

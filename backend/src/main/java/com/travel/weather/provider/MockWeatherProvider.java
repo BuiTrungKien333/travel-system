@@ -16,21 +16,10 @@ import org.springframework.stereotype.Component;
 @Component("mockWeatherProvider")
 @Slf4j
 public class MockWeatherProvider implements WeatherProvider {
-
     @Override
-    public WeatherForecastResult fetchForecast(
-        double latitude,
-        double longitude,
-        LocalDate startDate,
-        LocalDate endDate
-    ) {
-        log.info(
-            "[MOCK_WEATHER] Generating mock weather forecast for ({}, {}) from {} to {}",
-            latitude,
-            longitude,
-            startDate,
-            endDate
-        );
+    public WeatherForecastResult fetchForecast(double latitude, double longitude, LocalDate startDate, LocalDate endDate) {
+        log.info("[MOCK_WEATHER] Generating mock weather forecast for ({}, {}) from {} to {}", latitude, longitude,
+            startDate, endDate);
 
         LocalDate start = startDate != null ? startDate : LocalDate.now();
         LocalDate end = endDate != null ? endDate : start;
@@ -53,29 +42,14 @@ public class MockWeatherProvider implements WeatherProvider {
                 WeatherRiskLevel risk = WeatherRiskLevel.evaluate(condition, temp, rainProb);
 
                 hourly.add(
-                    new HourlyWeather(
-                        time,
-                        Math.round(temp * 10.0) / 10.0,
-                        rainProb,
-                        rainMm,
-                        condition == WeatherCondition.LIGHT_RAIN ? 51 : 1,
-                        condition,
-                        risk
-                    )
+                    new HourlyWeather(time, Math.round(temp * 10.0) / 10.0, rainProb, rainMm,
+                        condition == WeatherCondition.LIGHT_RAIN ? 51 : 1, condition, risk)
                 );
             }
 
             dailySummaries.add(
-                new DailyWeatherSummary(
-                    current,
-                    23.0,
-                    32.0,
-                    40,
-                    1.5,
-                    WeatherCondition.PARTLY_CLOUDY,
-                    WeatherRiskLevel.SAFE,
-                    hourly
-                )
+                new DailyWeatherSummary(current, 23.0, 32.0, 40, 1.5, WeatherCondition.PARTLY_CLOUDY, WeatherRiskLevel.SAFE,
+                    hourly)
             );
 
             current = current.plusDays(1);
@@ -99,21 +73,8 @@ public class MockWeatherProvider implements WeatherProvider {
         WeatherCondition condition = WeatherCondition.PARTLY_CLOUDY;
         WeatherRiskLevel risk = WeatherRiskLevel.SAFE;
 
-        return new CurrentWeather(
-            latitude,
-            longitude,
-            now,
-            temp,
-            apparentTemp,
-            humidity,
-            rainMm,
-            windSpeed,
-            isDay,
-            code,
-            condition,
-            risk,
-            null
-        );
+        return new CurrentWeather(latitude, longitude, now, temp, apparentTemp, humidity, rainMm, windSpeed, isDay,
+            code, condition, risk, null);
     }
 
     @Override

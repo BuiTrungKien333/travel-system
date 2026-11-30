@@ -17,51 +17,32 @@ import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 import org.springframework.context.annotation.Bean;
 
 class RagDemoProfileTest {
-
     @ParameterizedTest
     @ValueSource(strings = { "test", "prod" })
     void ragControllersAreAbsentOutsideDevelopmentProfiles(String profile) {
-        new ApplicationContextRunner()
-            .withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
-            .withUserConfiguration(
-                PlaceRetrievalController.class,
-                PlaceIndexController.class,
-                TravelIntentController.class,
-                DraftController.class
-            )
+        new ApplicationContextRunner().withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
+            .withUserConfiguration(PlaceRetrievalController.class, PlaceIndexController.class, TravelIntentController.class,
+            DraftController.class)
             .run(context ->
-                assertThat(context)
-                    .doesNotHaveBean(PlaceRetrievalController.class)
-                    .doesNotHaveBean(PlaceIndexController.class)
-                    .doesNotHaveBean(TravelIntentController.class)
-                    .doesNotHaveBean(DraftController.class)
-            );
+            assertThat(context).doesNotHaveBean(PlaceRetrievalController.class).doesNotHaveBean(PlaceIndexController.class)
+                .doesNotHaveBean(TravelIntentController.class).doesNotHaveBean(DraftController.class)
+        );
     }
 
     @ParameterizedTest
     @ValueSource(strings = { "dev", "rag-demo" })
     void ragControllersAreAvailableInBothDevelopmentProfiles(String profile) {
-        new ApplicationContextRunner()
-            .withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
-            .withUserConfiguration(
-                Dependencies.class,
-                PlaceRetrievalController.class,
-                PlaceIndexController.class,
-                TravelIntentController.class,
-                DraftController.class
-            )
+        new ApplicationContextRunner().withInitializer(context -> context.getEnvironment().setActiveProfiles(profile))
+            .withUserConfiguration(Dependencies.class, PlaceRetrievalController.class, PlaceIndexController.class,
+            TravelIntentController.class, DraftController.class)
             .run(context ->
-                assertThat(context)
-                    .hasSingleBean(PlaceRetrievalController.class)
-                    .hasSingleBean(PlaceIndexController.class)
-                    .hasSingleBean(TravelIntentController.class)
-                    .hasSingleBean(DraftController.class)
-            );
+            assertThat(context).hasSingleBean(PlaceRetrievalController.class).hasSingleBean(PlaceIndexController.class)
+                .hasSingleBean(TravelIntentController.class).hasSingleBean(DraftController.class)
+        );
     }
 
     @TestConfiguration(proxyBeanMethods = false)
     static class Dependencies {
-
         @Bean
         PlaceRetrievalService retrieval() {
             return mock(PlaceRetrievalService.class);

@@ -10,7 +10,6 @@ import org.springframework.web.client.RestTemplate;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(GoogleAuthProperties.class)
 public class GoogleJwtConfiguration {
-
     @Bean("googleJwtDecoder")
     JwtDecoder googleJwtDecoder(GoogleAuthProperties properties) {
         var factory = new SimpleClientHttpRequestFactory();
@@ -18,8 +17,7 @@ public class GoogleJwtConfiguration {
         factory.setReadTimeout(5000);
 
         var decoder = NimbusJwtDecoder.withJwkSetUri("https://www.googleapis.com/oauth2/v3/certs")
-            .restOperations(new RestTemplate(factory))
-            .build();
+            .restOperations(new RestTemplate(factory)).build();
         decoder.setJwtValidator(validators(properties));
 
         return decoder;
@@ -30,8 +28,7 @@ public class GoogleJwtConfiguration {
             String issuer = jwt.getClaimAsString("iss");
             if (
                 ("accounts.google.com".equals(issuer) || "https://accounts.google.com".equals(issuer)) &&
-                jwt.getExpiresAt() != null &&
-                jwt.getAudience().contains(properties.webClientId())
+                jwt.getExpiresAt() != null && jwt.getAudience().contains(properties.webClientId())
             ) return OAuth2TokenValidatorResult.success();
 
             return OAuth2TokenValidatorResult.failure(new OAuth2Error("invalid_token"));

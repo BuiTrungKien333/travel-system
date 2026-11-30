@@ -15,7 +15,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class DestinationCatalogRepository {
-
     private final JdbcTemplate jdbc;
     private static final String ACCENTS = "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ";
     private static final String FOLDED = fold(ACCENTS);
@@ -34,11 +33,8 @@ public class DestinationCatalogRepository {
 
     public long count(Search search) {
         return Objects.requireNonNull(
-            jdbc.queryForObject(
-                "SELECT count(*) FROM provinces " + search.clause(),
-                Long.class,
-                search.arguments().toArray()
-            )
+            jdbc.queryForObject("SELECT count(*) FROM provinces " + search.clause(), Long.class,
+                search.arguments().toArray())
         );
     }
 
@@ -49,13 +45,11 @@ public class DestinationCatalogRepository {
         return jdbc.query(
             "SELECT id,code,name FROM provinces " + search.clause() + " ORDER BY code,id LIMIT ? OFFSET ?",
             (row, index) -> new Option(row.getObject("id", UUID.class), row.getString("code"), row.getString("name")),
-            arguments.toArray()
-        );
+            arguments.toArray());
     }
 
     private static String fold(String value) {
-        return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "")
+        return Normalizer.normalize(value.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
             .replace('đ', 'd');
     }
 }

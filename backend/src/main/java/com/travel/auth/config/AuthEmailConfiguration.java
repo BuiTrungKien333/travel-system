@@ -8,7 +8,6 @@ import org.springframework.context.annotation.*;
 @Configuration(proxyBeanMethods = false)
 @EnableConfigurationProperties(AuthEmailProperties.class)
 public class AuthEmailConfiguration {
-
     @Bean
     Clock authClock() {
         return Clock.systemUTC();
@@ -16,14 +15,7 @@ public class AuthEmailConfiguration {
 
     @Bean(name = "authMailExecutor", destroyMethod = "shutdown")
     ExecutorService authMailExecutor() {
-        return new ThreadPoolExecutor(
-            2,
-            2,
-            0,
-            TimeUnit.MILLISECONDS,
-            new ArrayBlockingQueue<>(100),
-            Thread.ofPlatform().name("auth-mail-", 0).factory(),
-            new ThreadPoolExecutor.AbortPolicy()
-        );
+        return new ThreadPoolExecutor(2, 2, 0, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(100),
+            Thread.ofPlatform().name("auth-mail-", 0).factory(), new ThreadPoolExecutor.AbortPolicy());
     }
 }

@@ -12,7 +12,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class SmtpAuthEmailSender implements AuthEmailSender {
-
     private final JavaMailSender sender;
     private final AuthEmailProperties properties;
 
@@ -25,23 +24,14 @@ public class SmtpAuthEmailSender implements AuthEmailSender {
         // Fragment stays on the client: it is not sent to web servers in a GET request.
         String link =
             (google ? email.linkOverride() : verify ? properties.verifyEmailUrl() : properties.resetPasswordUrl()) +
-            "#token=" +
-            email.token();
-        String subject = vietnamese
-            ? verify
-                ? "Tripzy — Xác thực email"
-                : "Tripzy — Đặt lại mật khẩu"
-            : verify
-              ? "Tripzy — Verify your email"
-              : "Tripzy — Reset your password";
+            "#token=" + email.token();
+        String subject = vietnamese ? verify ? "Tripzy — Xác thực email" : "Tripzy — Đặt lại mật khẩu" : verify
+            ? "Tripzy — Verify your email" : "Tripzy — Reset your password";
 
-        String intro = vietnamese
-            ? verify
-                ? "Mở liên kết và chọn Xác thực email để hoàn tất đăng ký."
-                : "Mở liên kết để tạo mật khẩu mới. Sau khi đổi mật khẩu, mọi phiên cũ sẽ bị thu hồi."
-            : verify
-              ? "Open the link and choose Verify email to complete registration."
-              : "Open the link to choose a new password. All previous sessions will be revoked.";
+        String intro = vietnamese ? verify ? "Mở liên kết và chọn Xác thực email để hoàn tất đăng ký."
+            : "Mở liên kết để tạo mật khẩu mới. Sau khi đổi mật khẩu, mọi phiên cũ sẽ bị thu hồi." : verify
+            ? "Open the link and choose Verify email to complete registration."
+            : "Open the link to choose a new password. All previous sessions will be revoked.";
 
         long minutes = (verify ? properties.verificationTtl() : properties.resetTtl()).toMinutes();
         if (google) {
@@ -54,9 +44,8 @@ public class SmtpAuthEmailSender implements AuthEmailSender {
 
         String details = vietnamese
             ? "Liên kết dùng một lần, hết hạn sau " + minutes + " phút. Nếu bạn không yêu cầu, hãy bỏ qua email này."
-            : "This single-use link expires after " +
-              minutes +
-              " minutes. If you did not request it, ignore this email.";
+            : "This single-use link expires after " + minutes + " minutes. If you did not request it, ignore this email.";
+
         try {
             var message = sender.createMimeMessage();
             var helper = new MimeMessageHelper(message, "UTF-8");

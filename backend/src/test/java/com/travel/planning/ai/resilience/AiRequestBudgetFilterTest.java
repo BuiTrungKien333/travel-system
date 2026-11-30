@@ -9,7 +9,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.mock.web.*;
 
 class AiRequestBudgetFilterTest {
-
     @Test
     void filterCleansUpEvenWhenRequestThrows() throws Exception {
         var context = new AiRequestContext(new RagProperties());

@@ -19,7 +19,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j
 public class TripWeatherService {
-
     private final TripWeatherRepository repository;
     private final WeatherService weather;
     private final Clock clock;
@@ -29,16 +28,11 @@ public class TripWeatherService {
         var trip = repository.trip(owner, id).orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
         var now = clock.instant();
         var today = TripCalendar.today(Clock.fixed(now, TripCalendar.ZONE));
+
         // Explicit-date provider requests follow the UTC window even in Vietnam time.
         var through = today.plusDays(14);
-        var date =
-            requested != null
-                ? requested
-                : trip.start() != null && trip.start().isAfter(today)
-                  ? trip.start()
-                  : trip.end() != null && trip.end().isBefore(today)
-                    ? trip.end()
-                    : today;
+        var date = requested != null ? requested : trip.start() != null && trip.start().isAfter(today) ? trip.start()
+            : trip.end() != null && trip.end().isBefore(today) ? trip.end() : today;
         String reason = null;
         if (TripCalendar.days(trip.start(), trip.end()) == 0) reason = "NO_DATES";
         else if (date.isBefore(trip.start()) || date.isAfter(trip.end())) throw new AppException(
@@ -63,6 +57,7 @@ public class TripWeatherService {
             "MOCK_PROVIDER"
         );
         CurrentWeather current = null;
+
         if (date.equals(today)) {
             try {
                 current = weather.getCurrentWeather(location.latitude(), location.longitude());
@@ -71,12 +66,11 @@ public class TripWeatherService {
                     error.getErrorCode() != ErrorCode.WEATHER_UNAVAILABLE &&
                     error.getErrorCode() != ErrorCode.WEATHER_INVALID_RESPONSE
                 ) throw error;
-                log.warn(
-                    "Current weather unavailable; returning the successful hourly forecast ({})",
-                    error.getErrorCode()
-                );
+                log.warn("Current weather unavailable; returning the successful hourly forecast ({})",
+                    error.getErrorCode());
             }
         }
+
         return new TripWeather(date, today, through, now, location, forecast, current, null);
     }
 }

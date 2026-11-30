@@ -5,16 +5,8 @@ import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties("app.auth")
-public record AuthEmailProperties(
-    boolean emailEnabled,
-    String from,
-    URI verifyEmailUrl,
-    URI resetPasswordUrl,
-    Duration verificationTtl,
-    Duration resetTtl,
-    Duration resendCooldown,
-    boolean allowInsecureLinks
-) {
+public record AuthEmailProperties(boolean emailEnabled, String from, URI verifyEmailUrl, URI resetPasswordUrl,
+    Duration verificationTtl, Duration resetTtl, Duration resendCooldown, boolean allowInsecureLinks) {
     public AuthEmailProperties {
         checkDuration(verificationTtl);
         checkDuration(resetTtl);
@@ -27,8 +19,7 @@ public record AuthEmailProperties(
         }
 
         if (
-            emailEnabled &&
-            ((verifyEmailUrl.getHost() != null && verifyEmailUrl.getHost().endsWith(".invalid")) ||
+            emailEnabled && ((verifyEmailUrl.getHost() != null && verifyEmailUrl.getHost().endsWith(".invalid")) ||
                 (resetPasswordUrl.getHost() != null && resetPasswordUrl.getHost().endsWith(".invalid")))
         ) {
             throw new IllegalArgumentException("Configure real auth link destinations before enabling email");
@@ -43,12 +34,10 @@ public record AuthEmailProperties(
 
     public static void checkLink(URI url, boolean allowInsecure) {
         boolean https = url != null && "https".equals(url.getScheme()) && url.getHost() != null;
-        boolean dev =
-            url != null &&
-            allowInsecure &&
-            ((("http".equals(url.getScheme()) || "exp".equals(url.getScheme()) || "exps".equals(url.getScheme())) &&
-                url.getHost() != null) ||
-                "travelplannermobileui".equals(url.getScheme()));
+        boolean dev = url != null && allowInsecure &&
+        ((("http".equals(url.getScheme()) || "exp".equals(url.getScheme()) || "exps".equals(url.getScheme())) &&
+            url.getHost() != null) ||
+            "travelplannermobileui".equals(url.getScheme()));
 
         if ((!https && !dev) || url.getUserInfo() != null || url.getQuery() != null || url.getFragment() != null) {
             throw new IllegalArgumentException(

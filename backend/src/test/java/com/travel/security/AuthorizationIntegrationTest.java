@@ -37,7 +37,6 @@ import org.springframework.web.context.WebApplicationContext;
 @Import(TestcontainersConfiguration.class)
 @DirtiesContext(classMode = DirtiesContext.ClassMode.BEFORE_CLASS)
 class AuthorizationIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -74,13 +73,8 @@ class AuthorizationIntegrationTest {
 
     User account(Role role) {
         return users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("RBAC test")
-                .role(role)
-                .passwordHash("unused")
-                .emailVerifiedAt(Instant.now())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("RBAC test").role(role).passwordHash("unused")
+                .emailVerifiedAt(Instant.now()).build()
         );
     }
 
@@ -102,8 +96,7 @@ class AuthorizationIntegrationTest {
     )
     void guestTokenCannotEnterMemberApis(String path) throws Exception {
         mvc.perform(get(path)).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.code").value("AUTH_001"));
-        mvc.perform(get(path).header("Authorization", "Bearer " + guestToken))
-            .andExpect(status().isForbidden())
+        mvc.perform(get(path).header("Authorization", "Bearer " + guestToken)).andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("AUTH_002"));
     }
 
@@ -113,26 +106,18 @@ class AuthorizationIntegrationTest {
         mvc.perform(get("/api/v1/admin/overview").header("Authorization", "Bearer " + memberToken)).andExpect(
             status().isForbidden()
         );
-        mvc.perform(
-            get("/api/v1/admin/overview")
-                .param("days", "7")
-                .header("Authorization", "Bearer " + adminToken)
-        )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.days").value(7))
+        mvc.perform(get("/api/v1/admin/overview").param("days", "7").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.days").value(7))
             .andExpect(jsonPath("$.data.trend.length()").value(7));
         UUID province = province();
         UUID id = place(province, "INTERNAL", true, "EXISTENCE_ONLY");
         mvc.perform(get("/api/v1/admin/knowledge").header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.indexAvailable").value(false));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.indexAvailable").value(false));
         mvc.perform(get("/api/v1/admin/knowledge").header("Authorization", "Bearer " + guestToken)).andExpect(
             status().isForbidden()
         );
         mvc.perform(
-            get("/api/v1/admin/overview")
-                .param("days", "999")
-                .header("Authorization", "Bearer " + adminToken)
+            get("/api/v1/admin/overview").param("days", "999").header("Authorization", "Bearer " + adminToken)
         ).andExpect(status().isBadRequest());
     }
 
@@ -144,8 +129,7 @@ class AuthorizationIntegrationTest {
             status().isForbidden()
         );
         mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.content[0].passwordHash").doesNotExist());
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].passwordHash").doesNotExist());
         mvc.perform(get("/api/v1/unknown-future-endpoint").header("Authorization", "Bearer " + adminToken)).andExpect(
             status().isForbidden()
         );
@@ -158,8 +142,7 @@ class AuthorizationIntegrationTest {
             status().isForbidden()
         );
         mvc.perform(get("/api/v1/admin/ai/executions").header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("DISABLED"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("DISABLED"))
             .andExpect(jsonPath("$.data.data").doesNotExist());
     }
 
@@ -168,11 +151,10 @@ class AuthorizationIntegrationTest {
         mvc.perform(get("/api/v1/admin/session")).andExpect(status().isUnauthorized());
         for (String token : List.of(memberToken, guestToken))
             mvc.perform(get("/api/v1/admin/session").header("Authorization", "Bearer " + token)).andExpect(
-                status().isForbidden()
-            );
+            status().isForbidden()
+        );
         mvc.perform(get("/api/v1/admin/session").header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.id").value(admin.getId().toString()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(admin.getId().toString()))
             .andExpect(jsonPath("$.data.permissions", org.hamcrest.Matchers.hasItem("admin:users")))
             .andExpect(jsonPath("$.data.accessToken").doesNotExist())
             .andExpect(jsonPath("$.data.passwordHash").doesNotExist());
@@ -181,14 +163,11 @@ class AuthorizationIntegrationTest {
     @Test
     void publicReadsAndGuestSelfInspectionWorkButGuestCannotUpdateProfile() throws Exception {
         mvc.perform(get("/api/v1/destinations")).andExpect(status().isOk());
-        mvc.perform(get("/api/v1/health"))
-            .andExpect(status().isOk())
+        mvc.perform(get("/api/v1/health")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.database").doesNotExist());
         mvc.perform(get("/api/v1/users/me").header("Authorization", "Bearer " + guestToken)).andExpect(status().isOk());
         mvc.perform(
-            put("/api/v1/users/me")
-                .header("Authorization", "Bearer " + guestToken)
-                .contentType(MediaType.APPLICATION_JSON)
+            put("/api/v1/users/me").header("Authorization", "Bearer " + guestToken).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"fullName\":\"Changed\"}")
         ).andExpect(status().isForbidden());
     }
@@ -212,16 +191,12 @@ class AuthorizationIntegrationTest {
     @Test
     void adminCannotReadAnotherPersonsTripOrItinerary() throws Exception {
         UUID trip = UUID.randomUUID();
-        jdbc.update(
-            "INSERT INTO trips(id,user_id,name,destination,status) VALUES (?,?,?,'Da Nang','PLANNING')",
-            trip,
-            member.getId(),
-            "Private"
-        );
+        jdbc.update("INSERT INTO trips(id,user_id,name,destination,status) VALUES (?,?,?,'Da Nang','PLANNING')", trip,
+            member.getId(), "Private");
         for (String suffix : List.of("", "/itinerary", "/weather"))
             mvc.perform(
-                get("/api/v1/trips/" + trip + suffix).header("Authorization", "Bearer " + adminToken)
-            ).andExpect(status().isNotFound());
+            get("/api/v1/trips/" + trip + suffix).header("Authorization", "Bearer " + adminToken)
+        ).andExpect(status().isNotFound());
     }
 
     @Test
@@ -234,8 +209,7 @@ class AuthorizationIntegrationTest {
             status().isUnauthorized()
         );
         mvc.perform(
-            post("/api/v1/auth/refresh")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("refreshToken", auth.getRefreshToken())))
         ).andExpect(status().isForbidden());
         change(member, Role.USER, false, 1, adminToken).andExpect(status().isOk());
@@ -243,22 +217,13 @@ class AuthorizationIntegrationTest {
             status().isUnauthorized()
         );
         assertThat(
-            jdbc.queryForObject(
-                "SELECT count(*) FROM admin_account_events WHERE target_id=?",
-                Integer.class,
-                member.getId()
-            )
+            jdbc.queryForObject("SELECT count(*) FROM admin_account_events WHERE target_id=?", Integer.class, member.getId())
         ).isEqualTo(2);
         assertThat(
-            jdbc.queryForObject(
-                "SELECT count(*) FROM auth_refresh_tokens WHERE user_id=?",
-                Integer.class,
-                member.getId()
-            )
+            jdbc.queryForObject("SELECT count(*) FROM auth_refresh_tokens WHERE user_id=?", Integer.class, member.getId())
         ).isZero();
         mvc.perform(get("/api/v1/admin/users/events").header("Authorization", "Bearer " + adminToken))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.content[0].actorEmail").value(admin.getEmail()))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.content[0].actorEmail").value(admin.getEmail()))
             .andExpect(jsonPath("$.data.content[0].targetEmail").value(member.getEmail()));
     }
 
@@ -281,8 +246,7 @@ class AuthorizationIntegrationTest {
 
     @Test
     void selfLockAndSelfDemotionAreRejectedWithoutAuditOrVersionChange() throws Exception {
-        change(admin, Role.USER, false, 0, adminToken)
-            .andExpect(status().isConflict())
+        change(admin, Role.USER, false, 0, adminToken).andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("ADMIN_002"));
         change(admin, Role.ADMIN, true, 0, adminToken).andExpect(status().isConflict());
         assertThat(users.findById(admin.getId()).orElseThrow().getSessionVersion()).isZero();
@@ -293,6 +257,7 @@ class AuthorizationIntegrationTest {
         jdbc.update(
             "DELETE FROM role_permissions WHERE role='USER' AND permission_id=(SELECT id FROM permissions WHERE name='trip:read')"
         );
+
         try {
             mvc.perform(get("/api/v1/trips").header("Authorization", "Bearer " + memberToken)).andExpect(
                 status().isForbidden()
@@ -311,6 +276,7 @@ class AuthorizationIntegrationTest {
         String otherToken = token(other);
         var start = new CountDownLatch(1);
         var pool = Executors.newFixedThreadPool(2);
+
         try {
             var a = pool.submit(() -> {
                 start.await();
@@ -323,19 +289,10 @@ class AuthorizationIntegrationTest {
             start.countDown();
             var statuses = List.of(a.get(15, TimeUnit.SECONDS), b.get(15, TimeUnit.SECONDS));
             assertThat(statuses).contains(200);
+            assertThat(statuses.stream().filter(s -> s == 200).count()).isEqualTo(1);
             assertThat(
-                statuses
-                    .stream()
-                    .filter(s -> s == 200)
-                    .count()
-            ).isEqualTo(1);
-            assertThat(
-                jdbc.queryForObject(
-                    "SELECT count(*) FROM users WHERE id IN (?,?) AND role='ADMIN' AND locked_at IS NULL",
-                    Integer.class,
-                    admin.getId(),
-                    other.getId()
-                )
+                jdbc.queryForObject("SELECT count(*) FROM users WHERE id IN (?,?) AND role='ADMIN' AND locked_at IS NULL",
+                    Integer.class, admin.getId(), other.getId())
             ).isEqualTo(1);
         } finally {
             pool.shutdownNow();
@@ -344,8 +301,7 @@ class AuthorizationIntegrationTest {
 
     ResultActions change(User target, Role role, boolean locked, long version, String actorToken) throws Exception {
         return mvc.perform(
-            patch("/api/v1/admin/users/" + target.getId())
-                .header("Authorization", "Bearer " + actorToken)
+            patch("/api/v1/admin/users/" + target.getId()).header("Authorization", "Bearer " + actorToken)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("role", role, "locked", locked, "version", version)))
         );
@@ -364,10 +320,7 @@ class AuthorizationIntegrationTest {
             mvc.perform(get("/api/v1/public/places/" + id)).andExpect(status().isNotFound());
         var response = mvc
             .perform(get("/api/v1/public/places").param("provinceId", province.toString()).param("q", "RBAC catalog"))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString();
         assertThat(json.readTree(response).path("data").path("content")).hasSize(1);
     }
 
@@ -376,31 +329,23 @@ class AuthorizationIntegrationTest {
         UUID province = province();
         UUID id = place(province, "INTERNAL", false, "EXISTENCE_ONLY");
         mvc.perform(
-            patch("/api/v1/admin/catalog/" + id)
-                .header("Authorization", "Bearer " + memberToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"approved\":true,\"version\":1}")
+            patch("/api/v1/admin/catalog/" + id).header("Authorization", "Bearer " + memberToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true,\"version\":1}")
         ).andExpect(status().isForbidden());
         mvc.perform(
-            patch("/api/v1/admin/catalog/" + id)
-                .header("Authorization", "Bearer " + adminToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"approved\":true,\"version\":1}")
+            patch("/api/v1/admin/catalog/" + id).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true,\"version\":1}")
         ).andExpect(status().isOk());
         mvc.perform(get("/api/v1/public/places/" + id)).andExpect(status().isOk());
         mvc.perform(
-            patch("/api/v1/admin/catalog/" + id)
-                .header("Authorization", "Bearer " + adminToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"approved\":false,\"version\":1}")
+            patch("/api/v1/admin/catalog/" + id).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":false,\"version\":1}")
         ).andExpect(status().isConflict());
         UUID demo = place(province, "INTERNAL", false, "EXISTENCE_ONLY");
         jdbc.update("UPDATE place_retrieval_profiles SET archived_at=now() WHERE place_id=?", demo);
         mvc.perform(
-            patch("/api/v1/admin/catalog/" + demo)
-                .header("Authorization", "Bearer " + adminToken)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"approved\":true,\"version\":1}")
+            patch("/api/v1/admin/catalog/" + demo).header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"approved\":true,\"version\":1}")
         ).andExpect(status().isNotFound());
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM admin_catalog_events WHERE place_id=?", Integer.class, id)
@@ -409,12 +354,8 @@ class AuthorizationIntegrationTest {
 
     UUID province() {
         UUID id = UUID.randomUUID();
-        jdbc.update(
-            "INSERT INTO provinces(id,code,name) VALUES (?,?,?)",
-            id,
-            "R" + id.toString().substring(0, 8),
-            "RBAC fixture province"
-        );
+        jdbc.update("INSERT INTO provinces(id,code,name) VALUES (?,?,?)", id, "R" + id.toString().substring(0, 8),
+            "RBAC fixture province");
         return id;
     }
 

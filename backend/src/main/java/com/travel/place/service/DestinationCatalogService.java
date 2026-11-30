@@ -17,7 +17,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class DestinationCatalogService {
-
     private final DestinationCatalogRepository repository;
     private final Clock clock;
 
@@ -31,13 +30,8 @@ public class DestinationCatalogService {
         var search = repository.search(text);
         long total = repository.count(search);
         Instant now = clock.instant();
-        return new DestinationPage(
-            repository.page(search, size, (long) page * size),
-            page,
-            size,
-            total,
+        return new DestinationPage(repository.page(search, size, (long) page * size), page, size, total,
             (total + size - 1) / size,
-            new DestinationPage.Context(now, LocalDate.ofInstant(now, ZoneId.of("Asia/Ho_Chi_Minh")))
-        );
+            new DestinationPage.Context(now, LocalDate.ofInstant(now, ZoneId.of("Asia/Ho_Chi_Minh"))));
     }
 }

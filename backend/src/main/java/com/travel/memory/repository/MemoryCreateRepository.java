@@ -12,7 +12,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class MemoryCreateRepository {
-
     private final JdbcTemplate jdbc;
 
     public void insert(UUID id, UUID owner, CreateMemoryRequest request, String hash) {

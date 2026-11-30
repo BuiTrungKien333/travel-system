@@ -14,7 +14,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Request payload for updating user profile")
 public class UpdateProfileRequest {
-
     @NotBlank(message = "Full name is required")
     @Size(max = 100, message = "Full name must not exceed 100 characters")
     @Schema(description = "Full display name of the user", example = "Nguyen Van B")

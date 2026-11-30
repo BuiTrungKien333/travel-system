@@ -18,7 +18,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "TIMELINE_COLLISION_RULE")
 public class TimelineCollisionRuleChecker {
-
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm, dd/MM");
     private static final long MIN_RECOMMENDED_REST_HOURS = 6;
 
@@ -73,27 +72,19 @@ public class TimelineCollisionRuleChecker {
                             firstNextArrival.format(TIME_FORMAT),
                             overlapMinutes
                         ),
-                        String.format(
-                            "Lùi giờ xuất phát của ngày %s sang sau %s hoặc tinh giản bớt điểm tham quan ngày %s.",
-                            nextDay.dayDate(),
-                            lastCurrentDeparture.format(TIME_FORMAT),
-                            currentDay.dayDate()
-                        ),
-                        Map.of(
-                            "prevDayLastDeparture",
-                            lastCurrentDeparture.toString(),
-                            "nextDayFirstArrival",
-                            firstNextArrival.toString(),
-                            "overlapMinutes",
-                            overlapMinutes
-                        )
+                        String.format("Lùi giờ xuất phát của ngày %s sang sau %s hoặc tinh giản bớt điểm tham quan ngày %s.",
+                            nextDay.dayDate(), lastCurrentDeparture.format(TIME_FORMAT), currentDay.dayDate()),
+                        Map.of("prevDayLastDeparture", lastCurrentDeparture.toString(), "nextDayFirstArrival",
+                            firstNextArrival.toString(), "overlapMinutes", overlapMinutes)
                     )
                 );
             }
+
             // Ca 2: Khoảng cách nghỉ ngơi giữa 2 ngày quá ngắn (dưới 6 tiếng)
             else {
                 long restMinutes = Duration.between(lastCurrentDeparture, firstNextArrival).toMinutes();
                 long restHours = restMinutes / 60;
+
                 if (restHours < MIN_RECOMMENDED_REST_HOURS) {
                     issues.add(
                         new DetectedIssue(
@@ -112,29 +103,18 @@ public class TimelineCollisionRuleChecker {
                                 restMinutes % 60,
                                 MIN_RECOMMENDED_REST_HOURS
                             ),
-                            String.format(
-                                "Nên lùi giờ xuất phát ngày %s để du khách có đủ giấc ngủ và phục hồi năng lượng.",
-                                nextDay.dayDate()
-                            ),
-                            Map.of(
-                                "restHours",
-                                restHours,
-                                "restMinutes",
-                                restMinutes,
-                                "minRecommendedHours",
-                                MIN_RECOMMENDED_REST_HOURS
-                            )
+                            String.format("Nên lùi giờ xuất phát ngày %s để du khách có đủ giấc ngủ và phục hồi năng lượng.",
+                                nextDay.dayDate()),
+                            Map.of("restHours", restHours, "restMinutes", restMinutes, "minRecommendedHours",
+                                MIN_RECOMMENDED_REST_HOURS)
                         )
                     );
                 }
             }
         }
 
-        log.debug(
-            "[TIMELINE_COLLISION_RULE] Evaluated {} day transitions, found {} collision issues",
-            dailySchedules.size() - 1,
-            issues.size()
-        );
+        log.debug("[TIMELINE_COLLISION_RULE] Evaluated {} day transitions, found {} collision issues",
+            dailySchedules.size() - 1, issues.size());
         return issues;
     }
 }

@@ -20,9 +20,7 @@ public record DayPlanRequest(
 
     @Schema(description = "Giờ rời điểm xuất phát (mặc định 08:00)", example = "08:00:00") LocalTime startTime,
 
-    @Valid
-    @Schema(description = "Điểm neo xuất phát của ngày (Khách sạn hoặc vị trí hiện tại)")
-    TspLocationRequest originPlace,
+    @Valid @Schema(description = "Điểm neo xuất phát của ngày (Khách sạn hoặc vị trí hiện tại)") TspLocationRequest originPlace,
 
     @NotEmpty(message = "Danh sách địa điểm tham quan trong ngày không được để trống")
     @Valid
@@ -35,17 +33,13 @@ public record DayPlanRequest(
         if (startTime == null) {
             startTime = LocalTime.of(8, 0);
         }
+
         if (isRoundTrip == null) {
             isRoundTrip = Boolean.FALSE;
         }
     }
 
-    public DayPlanRequest(
-        LocalDate dayDate,
-        LocalTime startTime,
-        TspLocationRequest originPlace,
-        List<TspLocationRequest> locations
-    ) {
+    public DayPlanRequest(LocalDate dayDate, LocalTime startTime, TspLocationRequest originPlace, List<TspLocationRequest> locations) {
         this(dayDate, startTime, originPlace, locations, Boolean.FALSE);
     }
 

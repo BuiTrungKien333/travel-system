@@ -17,18 +17,10 @@ import org.springframework.web.multipart.MultipartFile;
  * Reads dimensions from the image header, without allocating a decompressed bitmap.
  */
 public final class ImageUploadPolicy {
-
     public static final long MAX_FILE_BYTES = 10 * 1024 * 1024;
     public static final int MAX_PIXELS = 25_000_000;
     public static final int MAX_DIMENSION = 12_000;
-    private static final Map<String, String> MIME = Map.of(
-        "JPEG",
-        "image/jpeg",
-        "PNG",
-        "image/png",
-        "GIF",
-        "image/gif"
-    );
+    private static final Map<String, String> MIME = Map.of("JPEG", "image/jpeg", "PNG", "image/png", "GIF", "image/gif");
 
     private ImageUploadPolicy() {}
 
@@ -44,14 +36,14 @@ public final class ImageUploadPolicy {
         if (file == null || file.isEmpty()) {
             throw new AppException(ErrorCode.UPLOAD_FILE_EMPTY);
         }
+
         if (file.getSize() > MAX_FILE_BYTES) {
             throw new AppException(ErrorCode.UPLOAD_FILE_TOO_LARGE);
         }
 
         String declared = file.getContentType();
         if (
-            declared == null ||
-            !java.util.Set.of("image/jpeg", "image/png", "image/gif", "image/webp").contains(
+            declared == null || !java.util.Set.of("image/jpeg", "image/png", "image/gif", "image/webp").contains(
                 declared.toLowerCase(Locale.ROOT)
             )
         ) {
@@ -67,14 +59,12 @@ public final class ImageUploadPolicy {
             if (bytes.length >= 30 && text(bytes, 0, 4).equals("RIFF") && text(bytes, 8, 4).equals("WEBP")) {
                 actual = "image/webp";
                 String chunk = text(bytes, 12, 4);
+
                 if (chunk.equals("VP8X")) {
                     width = 1 + little24(bytes, 24);
                     height = 1 + little24(bytes, 27);
                 } else if (
-                    chunk.equals("VP8 ") &&
-                    (bytes[23] & 255) == 0x9d &&
-                    (bytes[24] & 255) == 1 &&
-                    (bytes[25] & 255) == 0x2a
+                    chunk.equals("VP8 ") && (bytes[23] & 255) == 0x9d && (bytes[24] & 255) == 1 && (bytes[25] & 255) == 0x2a
                 ) {
                     width = ((bytes[26] & 255) | ((bytes[27] & 255) << 8)) & 0x3fff;
                     height = ((bytes[28] & 255) | ((bytes[29] & 255) << 8)) & 0x3fff;
@@ -92,6 +82,7 @@ public final class ImageUploadPolicy {
                     if (!readers.hasNext()) {
                         throw new AppException(ErrorCode.UPLOAD_INVALID_FILE_TYPE);
                     }
+
                     var reader = readers.next();
                     try {
                         reader.setInput(input, true, true);
@@ -107,6 +98,7 @@ public final class ImageUploadPolicy {
             if (!declared.equalsIgnoreCase(actual) || width <= 0 || height <= 0) {
                 throw new AppException(ErrorCode.UPLOAD_INVALID_FILE_TYPE);
             }
+
             if (width > MAX_DIMENSION || height > MAX_DIMENSION || (long) width * height > MAX_PIXELS) {
                 throw new AppException(ErrorCode.UPLOAD_IMAGE_TOO_LARGE);
             }

@@ -25,7 +25,6 @@ import org.springframework.web.util.UriComponentsBuilder;
  */
 @Service
 public class MapboxAddressService {
-
     private final boolean enabled;
     private final String token;
     private final RestClient client;
@@ -45,6 +44,7 @@ public class MapboxAddressService {
         if (enabled && (token == null || token.isBlank())) {
             throw new IllegalArgumentException("Configure MAPBOX_ACCESS_TOKEN before enabling geocoding");
         }
+
         this.enabled = enabled;
         this.token = token;
         this.client = client;
@@ -55,49 +55,36 @@ public class MapboxAddressService {
         if (timeout < 1 || timeout > 10) {
             throw new IllegalArgumentException("Mapbox timeout must be 1–10 seconds");
         }
+
         var factory = new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(Duration.ofSeconds(timeout));
         factory.setReadTimeout(Duration.ofSeconds(timeout));
         return RestClient.builder().requestFactory(factory).build();
     }
 
-    public record Address(
-        String providerPlaceId,
-        String name,
-        String formattedAddress,
-        Location location,
-        String featureType
-    ) {}
+    public record Address(String providerPlaceId, String name, String formattedAddress, Location location,
+        String featureType) {}
 
     public record Results(List<Address> items, String provider, String storage, String attribution) {}
 
     public Results search(String query, Double latitude, Double longitude, String locale) {
         String q = query == null ? "" : query.trim();
         if (
-            q.length() < 3 ||
-            q.length() > 200 ||
-            !Set.of("vi", "en").contains(locale) ||
-            (latitude == null) != (longitude == null) ||
-            (latitude != null &&
+            q.length() < 3 || q.length() > 200 || !Set.of("vi", "en").contains(locale) ||
+            (latitude == null) != (longitude == null) || (latitude != null &&
                 (!Double.isFinite(latitude) ||
-                    Math.abs(latitude) > 90 ||
-                    !Double.isFinite(longitude) ||
-                    Math.abs(longitude) > 180))
+                    Math.abs(latitude) > 90 || !Double.isFinite(longitude) || Math.abs(longitude) > 180))
         ) {
             throw new AppException(ErrorCode.VALIDATION_ERROR);
         }
+
         if (!enabled) {
             throw new AppException(ErrorCode.PLACE_PROVIDER_UNAVAILABLE);
         }
 
         var uri = UriComponentsBuilder.fromUriString("https://api.mapbox.com/search/geocode/v6/forward")
-            .queryParam("q", q)
-            .queryParam("country", "vn")
-            .queryParam("language", locale)
-            .queryParam("limit", 5)
-            .queryParam("autocomplete", true)
-            .queryParam("permanent", false)
-            .queryParam("access_token", token);
+            .queryParam("q", q).queryParam("country", "vn").queryParam("language", locale).queryParam("limit", 5)
+            .queryParam("autocomplete", true).queryParam("permanent", false).queryParam("access_token", token);
 
         if (latitude != null) {
             uri.queryParam("proximity", longitude + "," + latitude);
@@ -110,6 +97,7 @@ public class MapboxAddressService {
             if (payload == null || payload.length() > 131072) {
                 invalid();
             }
+
             result = json.readTree(payload);
         } catch (JsonProcessingException error) {
             throw new AppException(ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE);
@@ -117,8 +105,7 @@ public class MapboxAddressService {
             // Never propagate a URL (which contains the access token), provider body, or stacktrace.
             throw new AppException(
                 error instanceof ResourceAccessException || error instanceof RestClientResponseException
-                    ? ErrorCode.PLACE_PROVIDER_UNAVAILABLE
-                    : ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE
+                    ? ErrorCode.PLACE_PROVIDER_UNAVAILABLE : ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE
             );
         }
 
@@ -140,15 +127,9 @@ public class MapboxAddressService {
             }
 
             if (
-                id == null ||
-                name == null ||
-                name.length() > 255 ||
-                id.length() > 512 ||
-                (address != null && address.length() > 2000) ||
-                !"Point".equals(text(feature.path("geometry"), "type")) ||
-                !coordinates.isArray() ||
-                coordinates.size() != 2 ||
-                !coordinates.get(0).isNumber() ||
+                id == null || name == null || name.length() > 255 || id.length() > 512 ||
+                (address != null && address.length() > 2000) || !"Point".equals(text(feature.path("geometry"), "type")) ||
+                !coordinates.isArray() || coordinates.size() != 2 || !coordinates.get(0).isNumber() ||
                 !coordinates.get(1).isNumber()
             ) {
                 invalid();

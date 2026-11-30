@@ -20,7 +20,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class EmailActionService {
-
     private final UserRepository users;
     private final ActionTokenRepository tokens;
     private final RefreshTokenRepository refreshTokens;
@@ -44,9 +43,9 @@ public class EmailActionService {
     @Transactional
     public EmailRequestResponse request(String email, ActionPurpose purpose, String locale) {
         ensureConfigured(); // Same failure when email delivery is disabled, regardless of account existence.
+
         // User-row lock serializes requests, redemption, login and reset across all server instances.
-        users
-            .lockByEmail(email.trim().toLowerCase(Locale.ROOT))
+        users.lockByEmail(email.trim().toLowerCase(Locale.ROOT))
             .filter(user -> !user.isDeleted() && user.getLockedAt() == null)
             .filter(user -> purpose == ActionPurpose.PASSWORD_RESET || !user.isEmailVerified())
             .ifPresent(user -> issue(user, purpose, locale));
@@ -68,13 +67,8 @@ public class EmailActionService {
         );
         tokens.save(new ActionToken(user.getId(), purpose, ActionTokenCodec.hash(token), now, expiry));
         events.publishEvent(
-            new AuthEmail(
-                user.getEmail(),
-                token,
-                purpose,
-                locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en" : "vi",
-                expiry
-            )
+            new AuthEmail(user.getEmail(), token, purpose,
+                locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en" : "vi", expiry)
         );
     }
 
@@ -90,6 +84,7 @@ public class EmailActionService {
     public void resetPassword(String rawToken, String password) {
         User user = consume(rawToken, ActionPurpose.PASSWORD_RESET);
         user.setPasswordHash(passwords.encode(password));
+
         // Email ownership was proven by this token, including for an unfinished registration.
         if (!user.isEmailVerified()) user.setEmailVerifiedAt(clock.instant());
 

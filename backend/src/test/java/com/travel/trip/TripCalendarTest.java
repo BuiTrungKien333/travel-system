@@ -7,7 +7,6 @@ import java.time.*;
 import org.junit.jupiter.api.Test;
 
 class TripCalendarTest {
-
     @Test
     void vietnamMidnightAndInclusiveBoundaries() {
         Clock clock = Clock.fixed(Instant.parse("2026-11-01T17:00:00Z"), ZoneOffset.UTC);

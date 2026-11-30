@@ -13,10 +13,7 @@ public record AiRecommendationCard(
 
     @Schema(description = "Mức độ ưu tiên của thẻ (CRITICAL, IMPORTANT, INFO)") IssueSeverity priority,
 
-    @Schema(
-        description = "Tiêu đề ngắn gọn, trực diện của vấn đề",
-        example = "Bảo tàng Điêu khắc Chăm đóng cửa trước khi bạn đến"
-    )
+    @Schema(description = "Tiêu đề ngắn gọn, trực diện của vấn đề", example = "Bảo tàng Điêu khắc Chăm đóng cửa trước khi bạn đến")
     String title,
 
     @Schema(
@@ -29,21 +26,22 @@ public record AiRecommendationCard(
 
     @Schema(description = "Nhãn hiển thị trên nút hành động", example = "Đảo lên trước 16:00") String actionButtonText,
 
-    @Schema(
-        description = "Dữ liệu payload chi tiết để thực thi 1-click (ví dụ targetPlaceId, swapWithPlaceId, newTime)"
-    )
+    @Schema(description = "Dữ liệu payload chi tiết để thực thi 1-click (ví dụ targetPlaceId, swapWithPlaceId, newTime)")
     Map<String, Object> actionPayload
 ) {
     public AiRecommendationCard {
         if (cardId == null || cardId.isBlank()) {
             cardId = UUID.randomUUID().toString();
         }
+
         if (priority == null) {
             priority = IssueSeverity.INFO;
         }
+
         if (actionType == null) {
             actionType = CopilotActionType.DISMISS;
         }
+
         if (actionPayload == null) {
             actionPayload = Collections.emptyMap();
         } else {

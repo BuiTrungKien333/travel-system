@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Configuration;
 @Getter
 @Setter
 public class AiConfigProperties {
-
     /**
      * Provider AI được kích hoạt: "gemini", "mock", "openai"
      */
@@ -24,7 +23,6 @@ public class AiConfigProperties {
     @Getter
     @Setter
     public static class GeminiConfig {
-
         /**
          * Google Gemini API Key
          */

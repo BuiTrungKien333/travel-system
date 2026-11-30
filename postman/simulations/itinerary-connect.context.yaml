@@ -1,0 +1,24 @@
+purpose:
+  stands_in_for: Geoapify HTTP routing for itinerary connect integration checks.
+  unblocks: Real frontend-to-backend and backend-to-provider HTTP without vendor credentials or credits.
+assumptions:
+  - id: response-shape
+    status: supported
+    claim: The fixture supplies the fields consumed by the current GeoapifyNavigationClient parser.
+    source: backend/src/main/java/com/travel/maps/service/GeoapifyNavigationClient.java
+  - id: road-accuracy
+    status: unknown
+    claim: Synthetic straight segments and fixed metrics do not verify roads, restrictions or provider quality.
+    source: postman/mocks/itinerary-routing/default.js
+  - id: published-owner-mock
+    status: unknown
+    claim: The owning provider workspace was not queried; this local fixture is based on the checked-in parser and recorded navigation response.
+    source: backend/src/test/resources/navigation/geoapify-drive-hanoi.json
+verification:
+  date: '2026-11-30'
+  evidence:
+    - Real browser and backend HTTP verified automatic connections for two days and recalculation after adding a stop.
+    - Provider HTTP 503 returned a per-day error while the saved schedule survived; a real retry restored geometry.
+    - Browser drag-and-drop used optimize=false and preserved the saved manual order.
+  limits:
+    - No real Geoapify routing or billing was exercised by this simulation.

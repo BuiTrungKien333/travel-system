@@ -3,6 +3,8 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { randomUUID } = require("node:crypto");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const apiBaseUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:18081/api/v1";
 
 (async () => {
   const browser = await chromium.launch({ headless: true, channel: "msedge" });
@@ -26,7 +28,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       () => JSON.parse(localStorage.getItem("auth-storage")).state,
     );
     const headers = { Authorization: `Bearer ${auth.token}` };
-    const api = "http://localhost:8080/api/v1";
+    const api = apiBaseUrl;
     const destinations = (
       await (
         await page.request.get(api + "/destinations?size=100", { headers })
@@ -74,7 +76,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
         200,
       );
     }
-    // UI contract fixture; PostgreSQL + real Held-Karp/save/cache behavior is covered by backend integration tests.
+    // UI fixture only: this check does not verify that the backend exposes /itinerary/connect.
     await page.route(
       `**/api/v1/trips/${tripId}/itinerary/connect`,
       async (route) => {
@@ -259,7 +261,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
   } finally {
     if (auth && tripId) {
       const headers = { Authorization: `Bearer ${auth.token}` },
-        api = "http://localhost:8080/api/v1";
+        api = apiBaseUrl;
       const trip = (
         await (
           await page.request.get(api + `/trips/${tripId}`, { headers })
@@ -276,7 +278,7 @@ const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
       );
     }
     if (auth)
-      await page.request.post("http://localhost:8080/api/v1/auth/logout", {
+      await page.request.post(`${apiBaseUrl}/auth/logout`, {
         data: { refreshToken: auth.refreshToken },
       });
     await browser.close();

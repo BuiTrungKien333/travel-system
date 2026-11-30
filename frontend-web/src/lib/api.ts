@@ -2,7 +2,7 @@ import axios, { AxiosError, type InternalAxiosRequestConfig } from "axios";
 import { useAuthStore } from "@/features/auth/store/useAuthStore";
 import type { LoginResponse } from "@/features/auth/types";
 const baseURL =
-  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:8080/api/v1";
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:18081/api/v1";
 const apiClient = axios.create({ baseURL, timeout: 15_000 });
 const refreshClient = axios.create({ baseURL, timeout: 15_000 });
 let refreshPromise: Promise<LoginResponse> | null = null;

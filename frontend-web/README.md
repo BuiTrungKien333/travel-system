@@ -1,6 +1,6 @@
 # Frontend web
 
-Frontend gọi Spring Boot thật qua `NEXT_PUBLIC_API_BASE_URL` (mặc định `http://localhost:8080/api/v1`). Không tự chuyển sang dữ liệu mẫu khi backend lỗi.
+Frontend gọi Spring Boot thật qua `NEXT_PUBLIC_API_BASE_URL` (mặc định `http://localhost:18081/api/v1`, khớp profile backend `dev`). Không tự chuyển sang dữ liệu mẫu khi backend lỗi.
 
 ```powershell
 cd D:\WWW_JAVA\travel-system\frontend-web
@@ -9,7 +9,7 @@ npm install
 npm run dev
 ```
 
-Mở [http://localhost:3000](http://localhost:3000). Backend cần chạy tại port 8080 và cho phép CORS từ `http://localhost:3000`. Đăng ký cần xác minh email trước khi đăng nhập; tài khoản thử local được mô tả trong [DEMO_DATA.md](../docs/DEMO_DATA.md).
+Mở [http://localhost:3000](http://localhost:3000). Backend cần chạy tại port 18081 và cho phép CORS từ `http://localhost:3000`. Đăng ký cần xác minh email trước khi đăng nhập; tài khoản thử local được mô tả trong [DEMO_DATA.md](../docs/DEMO_DATA.md).
 
 Các phần đã kết nối:
 
@@ -37,10 +37,14 @@ Build dùng `.next-production`, dev dùng `.next-dev` để không ghi đè tài
 
 Kiểm tra HTTP thật với tài khoản thử: đặt `API_TEST_EMAIL`, `API_TEST_PASSWORD`, rồi chạy `node scripts/check-backend-contract.cjs --live`. Script tạo trip thử và dọn trong `finally`.
 
-Kiểm tra UI: khi có Playwright và Edge, cùng hai biến trên, chạy `node scripts/smoke-backend-ui.cjs`. Có thể đặt `PLAYWRIGHT_MODULE` đến module Playwright đã cài sẵn. Script chạy trên frontend port 3000, backend port 8080; tạo/xóa dữ liệu thử. Luồng này không upload ảnh lên Cloudinary hoặc gọi tối ưu AI thật.
+Kiểm tra UI: khi có Playwright và Edge, cùng hai biến trên, chạy `node scripts/smoke-backend-ui.cjs`. Có thể đặt `PLAYWRIGHT_MODULE` đến module Playwright đã cài sẵn. Script chạy trên frontend port 3000; API dùng `NEXT_PUBLIC_API_BASE_URL`, mặc định port 18081. Script tạo chuyến/kỷ niệm thử, upload hai ảnh fixture lên Cloudinary thật và dọn dữ liệu thử trong `finally`; cần backend đã cấu hình Cloudinary. Phần chỉ đường dùng phản hồi kiểm thử, không chứng minh Geoapify hoạt động thật; script không gọi tối ưu AI thật.
 
 Tab Chỉ đường dùng vị trí hiện tại, phương tiện và lịch đã lưu để gọi `/navigation/routes`; backend tính tuyến bằng Geoapify (`geoapify-routing`). Frontend vẽ tuyến và hiển thị chỉ dẫn do Geoapify cung cấp; không chuyển hướng sang Google Maps. Mapbox chỉ là lớp hiển thị bản đồ. Dịch vụ nội bộ cần được cấu hình/bật theo `backend/docs/NAVIGATION_API.md`; frontend hiển thị lỗi khi backend chưa sẵn sàng.
 
-Trạng thái trên nhánh `feature/web` ngày 25/11/2026: giao diện và lời gọi `/api/v1/navigation/routes` đã có, nhưng backend đi kèm hiện chỉ cung cấp API cũ `/api/v1/routes`. Cần tích hợp Navigation API đúng contract trước khi nghiệm thu chỉ đường xuyên suốt. Các tài liệu kiểm tra navigation cũ ghi nhận môi trường trước đó, không xác nhận backend hiện tại có endpoint này. Đặt `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` trong `.env.local` để hiển thị bản đồ.
+Backend hiện có `POST /api/v1/navigation/routes`; cấu hình Geoapify và giới hạn sử dụng vẫn cần được bật để gọi dịch vụ thật. Đặt `NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN` trong `.env.local` để hiển thị bản đồ.
+
+Luồng tự nối gọi `POST /api/v1/trips/{tripId}/itinerary/connect` khi một ngày có từ hai điểm dừng. Backend sắp xếp địa điểm theo từng ngày khi `optimize=true`, giữ điểm đã ghé và trả tuyến Geoapify hoặc mã lỗi riêng từng ngày. Khi kéo thả, `optimize=false` giữ thứ tự thủ công. Xem hợp đồng trong [ITINERARY_API.md](../docs/ITINERARY_API.md).
+
+Kiểm tra xuyên suốt bằng `node scripts/smoke-itinerary-connect-live.cjs` với `API_TEST_EMAIL`, `API_TEST_PASSWORD` và tùy chọn `NEXT_PUBLIC_API_BASE_URL`. Script gọi backend thật, tạo/dọn chuyến thử, kiểm tra tự nối hai ngày, thêm điểm và kéo thả; không tạo phản hồi giả cho `/connect`. Khi kiểm tra với Postman simulation `postman/simulations/itinerary-connect.sim.yaml`, đặt backend dùng URL Geoapify của simulation và `CONNECT_SIMULATION_URL=http://localhost:17004/geoapify` để thử lỗi HTTP 503 rồi phục hồi. Không đặt biến này cho Geoapify thật. `scripts/smoke-itinerary-connections.cjs` cũ vẫn là kiểm thử giao diện dùng fixture, không phải bằng chứng kết nối backend.
 
 Thẻ gợi ý hiển thị `photo` từ API; catalog hiện trả `photo: null`, nên địa điểm thiếu ảnh có khung “Chưa có ảnh”. Không gán ảnh địa điểm ngẫu nhiên.

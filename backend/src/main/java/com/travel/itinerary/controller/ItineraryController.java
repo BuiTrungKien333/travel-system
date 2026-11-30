@@ -2,12 +2,15 @@ package com.travel.itinerary.controller;
 
 import com.travel.common.response.ApiResponse;
 import com.travel.itinerary.dto.request.ApplyItineraryOptimizationRequest;
+import com.travel.itinerary.dto.request.ConnectItineraryRequest;
 import com.travel.itinerary.dto.request.SaveItineraryDayRequest;
 import com.travel.itinerary.dto.request.SaveItineraryRequest;
 import com.travel.itinerary.dto.request.UpdateDayScheduleRequest;
 import com.travel.itinerary.dto.response.ItineraryOptimizationResponse;
+import com.travel.itinerary.dto.response.ItineraryConnectionsResponse;
 import com.travel.itinerary.dto.response.ItineraryResponse;
 import com.travel.itinerary.service.DayScheduleService;
+import com.travel.itinerary.service.ItineraryConnectionService;
 import com.travel.itinerary.service.ItineraryService;
 import com.travel.security.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,6 +30,16 @@ public class ItineraryController {
 
     private final ItineraryService service;
     private final DayScheduleService daySchedules;
+    private final ItineraryConnectionService connections;
+
+    @PostMapping("/connect")
+    @Operation(summary = "Connect saved itinerary days and optionally optimize geographic stop order",
+        description = "Checks ownership and revisions, preserves visited stops, then requests Geoapify outside the save transaction. Provider errors are returned per day without discarding the saved itinerary.")
+    public ApiResponse<ItineraryConnectionsResponse> connect(
+        @PathVariable UUID tripId, @Valid @RequestBody ConnectItineraryRequest request
+    ) {
+        return ApiResponse.success(connections.connect(SecurityUtils.getCurrentUserId(), tripId, request));
+    }
 
     @PutMapping("/days/{date}/schedule")
     @Operation(

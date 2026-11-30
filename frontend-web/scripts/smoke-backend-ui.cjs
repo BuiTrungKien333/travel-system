@@ -2,6 +2,8 @@ const assert = require("node:assert/strict");
 const path = require("node:path");
 const fs = require("node:fs");
 const { chromium } = require(process.env.PLAYWRIGHT_MODULE || "playwright");
+const apiBaseUrl =
+  process.env.NEXT_PUBLIC_API_BASE_URL ?? "http://localhost:18081/api/v1";
 
 async function main() {
   assert.ok(
@@ -96,7 +98,7 @@ async function main() {
       () => JSON.parse(localStorage.getItem("auth-storage")).state,
     );
     const tripPlacesResponse = await page.request.get(
-      `http://localhost:8080/api/v1/trips/${tripId}/places`,
+      `${apiBaseUrl}/trips/${tripId}/places`,
       { headers: { Authorization: `Bearer ${navAuth.token}` } },
     );
     const place = (await tripPlacesResponse.json()).data[0].place;
@@ -272,30 +274,30 @@ async function main() {
       if (tripId && auth?.token) {
         const headers = { Authorization: `Bearer ${auth.token}` };
         const memories = await page.request.get(
-          `http://localhost:8080/api/v1/journal/memories?tripId=${tripId}`,
+          `${apiBaseUrl}/journal/memories?tripId=${tripId}`,
           { headers },
         );
         for (const memory of (await memories.json()).data.content) {
           const response = await page.request.delete(
-            `http://localhost:8080/api/v1/journal/memories?id=${memory.id}`,
+            `${apiBaseUrl}/journal/memories?id=${memory.id}`,
             { headers },
           );
           assert.equal(response.status(), 204);
         }
         const read = await page.request.get(
-          `http://localhost:8080/api/v1/trips/${tripId}`,
+          `${apiBaseUrl}/trips/${tripId}`,
           { headers },
         );
         const body = await read.json();
         const deleted = await page.request.delete(
-          `http://localhost:8080/api/v1/trips/${tripId}?version=${body.data.trip.version}`,
+          `${apiBaseUrl}/trips/${tripId}?version=${body.data.trip.version}`,
           { headers },
         );
         assert.equal(deleted.status(), 204);
         console.log("PASS UI: test data cleaned up");
       }
       if (auth?.refreshToken)
-        await page.request.post("http://localhost:8080/api/v1/auth/logout", {
+        await page.request.post(`${apiBaseUrl}/auth/logout`, {
           data: { refreshToken: auth.refreshToken },
         });
     } finally {

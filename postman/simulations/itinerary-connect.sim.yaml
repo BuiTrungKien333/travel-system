@@ -1,0 +1,6 @@
+simulation: itinerary-connect
+routing: path
+mocks:
+  - name: itinerary-routing
+    routeKey: geoapify
+    path: ../mocks/itinerary-routing/config.yaml

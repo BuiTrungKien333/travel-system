@@ -31,7 +31,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class UserControllerTest {
-
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -47,8 +46,7 @@ class UserControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(userController)
-            .setControllerAdvice(new GlobalExceptionHandler(translator))
-            .build();
+            .setControllerAdvice(new GlobalExceptionHandler(translator)).build();
     }
 
     // --- GET /api/v1/users/me tests ---
@@ -57,27 +55,18 @@ class UserControllerTest {
     @DisplayName("GET /api/v1/users/me should return 200 OK and UserProfileResponse")
     void getCurrentProfile_success_returns200Ok() throws Exception {
         UUID userId = UUID.randomUUID();
-        UserProfileResponse response = UserProfileResponse.builder()
-            .id(userId)
-            .email("user@travel.com")
-            .fullName("Nguyen Van A")
-            .role(Role.USER)
-            .avatarUrl("https://example.com/avatar.png")
-            .createdAt(Instant.now())
-            .updatedAt(Instant.now())
-            .build();
+        UserProfileResponse response = UserProfileResponse.builder().id(userId).email("user@travel.com")
+            .fullName("Nguyen Van A").role(Role.USER).avatarUrl("https://example.com/avatar.png").createdAt(Instant.now())
+            .updatedAt(Instant.now()).build();
 
         when(userService.getCurrentProfile()).thenReturn(response);
 
-        mockMvc
-            .perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isOk())
+        mockMvc.perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)).andExpect(status().isOk())
             .andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value("Profile retrieved successfully"))
             .andExpect(jsonPath("$.data.id").value(userId.toString()))
             .andExpect(jsonPath("$.data.email").value("user@travel.com"))
-            .andExpect(jsonPath("$.data.fullName").value("Nguyen Van A"))
-            .andExpect(jsonPath("$.data.role").value("USER"))
+            .andExpect(jsonPath("$.data.fullName").value("Nguyen Van A")).andExpect(jsonPath("$.data.role").value("USER"))
             .andExpect(jsonPath("$.data.avatarUrl").value("https://example.com/avatar.png"));
     }
 
@@ -86,10 +75,8 @@ class UserControllerTest {
     void getCurrentProfile_unauthenticated_returns401() throws Exception {
         when(userService.getCurrentProfile()).thenThrow(new AppException(ErrorCode.UNAUTHORIZED));
 
-        mockMvc
-            .perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_001"));
     }
 
@@ -98,10 +85,8 @@ class UserControllerTest {
     void getCurrentProfile_accountDeleted_returns403() throws Exception {
         when(userService.getCurrentProfile()).thenThrow(new AppException(ErrorCode.ACCOUNT_LOCKED_OR_DELETED));
 
-        mockMvc
-            .perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_007"));
     }
 
@@ -110,10 +95,8 @@ class UserControllerTest {
     void getCurrentProfile_userNotFound_returns404() throws Exception {
         when(userService.getCurrentProfile()).thenThrow(new AppException(ErrorCode.USER_NOT_FOUND));
 
-        mockMvc
-            .perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(get("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON))
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_006"));
     }
 
@@ -123,31 +106,20 @@ class UserControllerTest {
     @DisplayName("PUT /api/v1/users/me with valid body should return 200 OK and updated UserProfileResponse")
     void updateProfile_validRequest_returns200Ok() throws Exception {
         UUID userId = UUID.randomUUID();
-        UpdateProfileRequest request = UpdateProfileRequest.builder()
-            .fullName("Nguyen Van B")
-            .avatarUrl("https://example.com/new-avatar.jpg")
-            .build();
+        UpdateProfileRequest request = UpdateProfileRequest.builder().fullName("Nguyen Van B")
+            .avatarUrl("https://example.com/new-avatar.jpg").build();
 
-        UserProfileResponse response = UserProfileResponse.builder()
-            .id(userId)
-            .email("user@travel.com")
-            .fullName("Nguyen Van B")
-            .role(Role.USER)
-            .avatarUrl("https://example.com/new-avatar.jpg")
-            .createdAt(Instant.now())
-            .updatedAt(Instant.now())
-            .build();
+        UserProfileResponse response = UserProfileResponse.builder().id(userId).email("user@travel.com")
+            .fullName("Nguyen Van B").role(Role.USER).avatarUrl("https://example.com/new-avatar.jpg")
+            .createdAt(Instant.now()).updatedAt(Instant.now()).build();
 
         when(userService.updateProfile(any(UpdateProfileRequest.class))).thenReturn(response);
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.message").value("Profile updated successfully"))
             .andExpect(jsonPath("$.data.fullName").value("Nguyen Van B"))
             .andExpect(jsonPath("$.data.avatarUrl").value("https://example.com/new-avatar.jpg"));
@@ -156,21 +128,15 @@ class UserControllerTest {
     @Test
     @DisplayName("PUT /api/v1/users/me with blank fullName should return 400 Bad Request")
     void updateProfile_blankFullName_returns400BadRequest() throws Exception {
-        UpdateProfileRequest request = UpdateProfileRequest.builder()
-            .fullName("   ")
-            .avatarUrl("https://example.com/avatar.jpg")
-            .build();
+        UpdateProfileRequest request = UpdateProfileRequest.builder().fullName("   ")
+            .avatarUrl("https://example.com/avatar.jpg").build();
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.code").value("COMMON_003"))
-            .andExpect(jsonPath("$.errors.fullName").exists());
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.fullName").exists());
     }
 
     @Test
@@ -178,16 +144,12 @@ class UserControllerTest {
     void updateProfile_fullNameTooLong_returns400BadRequest() throws Exception {
         UpdateProfileRequest request = UpdateProfileRequest.builder().fullName("A".repeat(101)).build();
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.success").value(false))
-            .andExpect(jsonPath("$.code").value("COMMON_003"))
-            .andExpect(jsonPath("$.errors.fullName").exists());
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+            .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.fullName").exists());
     }
 
     @Test
@@ -199,14 +161,11 @@ class UserControllerTest {
             new AppException(ErrorCode.UNAUTHORIZED)
         );
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isUnauthorized())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isUnauthorized()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_001"));
     }
 
@@ -219,14 +178,11 @@ class UserControllerTest {
             new AppException(ErrorCode.ACCOUNT_LOCKED_OR_DELETED)
         );
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isForbidden())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_007"));
     }
 
@@ -239,14 +195,11 @@ class UserControllerTest {
             new AppException(ErrorCode.USER_NOT_FOUND)
         );
 
-        mockMvc
-            .perform(
-                put("/api/v1/users/me")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isNotFound())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(
+            put("/api/v1/users/me").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("AUTH_006"));
     }
 }

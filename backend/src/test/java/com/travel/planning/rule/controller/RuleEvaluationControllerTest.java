@@ -30,7 +30,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class RuleEvaluationControllerTest {
-
     private MockMvc mockMvc;
     private ObjectMapper objectMapper;
 
@@ -51,33 +50,19 @@ class RuleEvaluationControllerTest {
     @DisplayName("POST /api/v1/public/planning/rules/evaluate should return 200 and evaluation result")
     void evaluateItinerary_validRequest_returns200() throws Exception {
         LocalDate date = LocalDate.of(2026, 10, 1);
-        ScheduleItemContext item = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Bảo tàng Chăm",
-            16.05,
-            108.22,
-            PlaceType.INDOOR,
-            LocalTime.of(8, 0),
-            LocalTime.of(17, 0),
-            date.atTime(9, 0),
-            60,
-            0.0,
-            0
-        );
+        ScheduleItemContext item = new ScheduleItemContext(UUID.randomUUID(), "Bảo tàng Chăm", 16.05, 108.22,
+            PlaceType.INDOOR, LocalTime.of(8, 0), LocalTime.of(17, 0), date.atTime(9, 0), 60, 0.0, 0);
 
         EvaluateItineraryRequest request = new EvaluateItineraryRequest(List.of(item));
         ItineraryEvaluationResult mockResult = ItineraryEvaluationResult.of(List.of());
 
         when(ruleEvaluatorService.evaluateItinerary(anyList())).thenReturn(mockResult);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/rules/evaluate")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/rules/evaluate").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.hasIssues").value(false))
             .andExpect(jsonPath("$.data.shouldTriggerAi").value(false));
     }

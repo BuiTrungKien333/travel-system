@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class MediaResponse {
-
     private UUID id;
     private String url;
     private String mimeType;

@@ -17,7 +17,6 @@ import org.springframework.mock.web.MockHttpServletResponse;
 
 @ExtendWith(OutputCaptureExtension.class)
 class ConnectionCheckLogFilterTest {
-
     private final ConnectionCheckLogFilter filter = new ConnectionCheckLogFilter();
     private final Logger logger = (Logger) LoggerFactory.getLogger(ConnectionCheckLogFilter.class);
     private Level previousLevel;
@@ -42,19 +41,15 @@ class ConnectionCheckLogFilterTest {
         var response = new MockHttpServletResponse();
         filter.doFilter(request, response, (req, res) -> response.setStatus(503));
         assertThat(response.getStatus()).isEqualTo(503);
-        assertThat(output.getAll())
-            .contains("client=HTTP_CLIENT", "status=503", "completed=true")
+        assertThat(output.getAll()).contains("client=HTTP_CLIENT", "status=503", "completed=true")
             .doesNotContain("test-only-do-not-log", "Authorization", "token=");
     }
 
     @Test
     void doesNotLogOrBlockOtherEndpoints(CapturedOutput output) throws Exception {
         var called = new AtomicBoolean();
-        filter.doFilter(
-            new MockHttpServletRequest("POST", "/api/v1/auth/login"),
-            new MockHttpServletResponse(),
-            (req, res) -> called.set(true)
-        );
+        filter.doFilter(new MockHttpServletRequest("POST", "/api/v1/auth/login"), new MockHttpServletResponse(),
+            (req, res) -> called.set(true));
         assertThat(called).isTrue();
         assertThat(output.getAll()).doesNotContain("CONNECTION-CHECK");
     }

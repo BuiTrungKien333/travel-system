@@ -17,8 +17,7 @@ public record ApplyRecommendationRequest(
     @Schema(description = "Loại hành động được thực thi (SWAP_PLACES, CHANGE_TIME, REPLACE_PLACE, DISMISS)")
     CopilotActionType actionType,
 
-    @Schema(description = "Dữ liệu payload đi kèm hành động (targetPlaceId, swapWithPlaceId...)")
-    Map<String, Object> actionPayload,
+    @Schema(description = "Dữ liệu payload đi kèm hành động (targetPlaceId, swapWithPlaceId...)") Map<String, Object> actionPayload,
 
     @NotEmpty(message = "Danh sách lịch trình hiện tại không được để trống")
     @Schema(description = "Danh sách lịch trình hiện tại trước khi áp dụng")

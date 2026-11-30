@@ -19,15 +19,8 @@ public record TripDayRoute(Status status, Route route) {
 
     public record Response(Status status, Route route, List<UUID> placeIds, Leg startLeg, Leg returnLeg) {}
 
-    public record Proposal(
-        List<UUID> order,
-        List<UUID> originalOrder,
-        double distanceMeters,
-        double durationSeconds,
-        List<UUID> visitedOrder,
-        Double originalDistanceMeters,
-        Double originalDurationSeconds
-    ) {
+    public record Proposal(List<UUID> order, List<UUID> originalOrder, double distanceMeters, double durationSeconds,
+        List<UUID> visitedOrder, Double originalDistanceMeters, Double originalDurationSeconds) {
         public Proposal(List<UUID> order, List<UUID> originalOrder, double distanceMeters, double durationSeconds) {
             this(order, originalOrder, distanceMeters, durationSeconds, List.of(), null, null);
         }

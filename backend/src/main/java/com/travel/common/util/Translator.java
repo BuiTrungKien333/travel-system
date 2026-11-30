@@ -8,7 +8,6 @@ import org.springframework.stereotype.Component;
 @Component
 @RequiredArgsConstructor
 public class Translator {
-
     private final MessageSource messageSource;
 
     public String toLocale(String msgCode) {

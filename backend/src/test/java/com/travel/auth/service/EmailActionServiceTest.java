@@ -25,7 +25,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class EmailActionServiceTest {
-
     @Mock
     UserRepository users;
 
@@ -48,29 +47,15 @@ class EmailActionServiceTest {
     private User user;
 
     private AuthEmailProperties properties(boolean enabled) {
-        return new AuthEmailProperties(
-            enabled,
-            "no-reply@example.com",
-            URI.create("https://app.example.com/verify-email"),
-            URI.create("https://app.example.com/reset-password"),
-            Duration.ofHours(24),
-            Duration.ofMinutes(30),
-            Duration.ofSeconds(60),
-            false
-        );
+        return new AuthEmailProperties(enabled, "no-reply@example.com",
+            URI.create("https://app.example.com/verify-email"), URI.create("https://app.example.com/reset-password"),
+            Duration.ofHours(24), Duration.ofMinutes(30), Duration.ofSeconds(60), false);
     }
 
     @BeforeEach
     void setup() {
-        service = new EmailActionService(
-            users,
-            tokens,
-            refreshTokens,
-            passwords,
-            properties(true),
-            events,
-            Clock.fixed(now, ZoneOffset.UTC)
-        );
+        service = new EmailActionService(users, tokens, refreshTokens, passwords, properties(true), events,
+            Clock.fixed(now, ZoneOffset.UTC));
         user = User.builder().email("an@example.com").fullName("An").passwordHash("old.hash").build();
         ReflectionTestUtils.setField(user, "id", id);
     }
@@ -175,15 +160,8 @@ class EmailActionServiceTest {
 
     @Test
     void disabledMailServiceFailsBeforeLookingUpAnyAccount() {
-        service = new EmailActionService(
-            users,
-            tokens,
-            refreshTokens,
-            passwords,
-            properties(false),
-            events,
-            Clock.fixed(now, ZoneOffset.UTC)
-        );
+        service = new EmailActionService(users, tokens, refreshTokens, passwords, properties(false), events,
+            Clock.fixed(now, ZoneOffset.UTC));
         assertThatThrownBy(() ->
             service.request(user.getEmail(), ActionPurpose.PASSWORD_RESET, "vi")
         ).isInstanceOfSatisfying(AppException.class, error ->
@@ -247,16 +225,9 @@ class EmailActionServiceTest {
     @Test
     void insecureLinkConfigurationIsRejectedOutsideDev() {
         assertThatThrownBy(() ->
-            new AuthEmailProperties(
-                true,
-                "sender@example.com",
-                URI.create("http://app.example.com/verify-email"),
-                URI.create("https://app.example.com/reset-password"),
-                Duration.ofHours(24),
-                Duration.ofMinutes(30),
-                Duration.ofSeconds(60),
-                false
-            )
+            new AuthEmailProperties(true, "sender@example.com", URI.create("http://app.example.com/verify-email"),
+                URI.create("https://app.example.com/reset-password"), Duration.ofHours(24), Duration.ofMinutes(30),
+                Duration.ofSeconds(60), false)
         ).isInstanceOf(IllegalArgumentException.class);
     }
 }

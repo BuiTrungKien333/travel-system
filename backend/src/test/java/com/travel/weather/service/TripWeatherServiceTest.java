@@ -19,7 +19,6 @@ import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class TripWeatherServiceTest {
-
     @Mock
     TripWeatherRepository repository;
 
@@ -27,17 +26,14 @@ class TripWeatherServiceTest {
     WeatherService weather;
 
     final UUID owner = UUID.randomUUID(),
-        id = UUID.randomUUID();
+    id = UUID.randomUUID();
     final LocalDate today = LocalDate.of(2026, 11, 7);
     TripWeatherService service;
 
     @BeforeEach
     void setup() {
-        service = new TripWeatherService(
-            repository,
-            weather,
-            Clock.fixed(Instant.parse("2026-11-06T17:30:00Z"), ZoneOffset.UTC)
-        );
+        service = new TripWeatherService(repository, weather,
+            Clock.fixed(Instant.parse("2026-11-06T17:30:00Z"), ZoneOffset.UTC));
         var principal = mock(CustomUserDetails.class);
         when(principal.getId()).thenReturn(owner);
         SecurityContextHolder.getContext().setAuthentication(
@@ -61,30 +57,15 @@ class TripWeatherServiceTest {
     }
 
     WeatherForecastResult forecast(LocalDate date, String provider) {
-        var hour = new HourlyWeather(
-            date.atTime(12, 0),
-            23,
-            30,
-            0,
-            1,
-            WeatherCondition.PARTLY_CLOUDY,
-            WeatherRiskLevel.SAFE
-        );
+        var hour = new HourlyWeather(date.atTime(12, 0), 23, 30, 0, 1, WeatherCondition.PARTLY_CLOUDY,
+            WeatherRiskLevel.SAFE);
         return new WeatherForecastResult(
             16,
             108,
             "Asia/Ho_Chi_Minh",
             List.of(
-                new DailyWeatherSummary(
-                    date,
-                    20,
-                    26,
-                    30,
-                    0,
-                    WeatherCondition.PARTLY_CLOUDY,
-                    WeatherRiskLevel.SAFE,
-                    List.of(hour)
-                )
+                new DailyWeatherSummary(date, 20, 26, 30, 0, WeatherCondition.PARTLY_CLOUDY, WeatherRiskLevel.SAFE,
+                    List.of(hour))
             ),
             provider
         );

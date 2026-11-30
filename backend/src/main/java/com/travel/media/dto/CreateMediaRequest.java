@@ -14,7 +14,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateMediaRequest {
-
     @NotBlank(message = "Media url is required")
     @Size(max = 2048, message = "url must not exceed 2048 characters")
     private String url;

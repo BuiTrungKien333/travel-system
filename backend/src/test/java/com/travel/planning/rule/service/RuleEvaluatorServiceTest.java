@@ -23,7 +23,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class RuleEvaluatorServiceTest {
-
     @Mock
     private ScheduleRuleChecker checker1;
 
@@ -51,19 +50,8 @@ class RuleEvaluatorServiceTest {
     @Test
     @DisplayName("evaluateItinerary when all checkers return empty should return all clear (Silent by Default)")
     void evaluateItinerary_noIssuesFound_returnsAllClear() {
-        ScheduleItemContext mockItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm A",
-            16.0,
-            108.0,
-            null,
-            null,
-            null,
-            LocalDateTime.now(),
-            60,
-            0,
-            0
-        );
+        ScheduleItemContext mockItem = new ScheduleItemContext(UUID.randomUUID(), "Điểm A", 16.0, 108.0, null, null,
+            null, LocalDateTime.now(), 60, 0, 0);
         when(checker1.evaluate(anyList())).thenReturn(List.of());
         when(checker2.evaluate(anyList())).thenReturn(List.of());
 
@@ -77,40 +65,13 @@ class RuleEvaluatorServiceTest {
     @Test
     @DisplayName("evaluateItinerary when issues are found should aggregate and sort by severity (CRITICAL first)")
     void evaluateItinerary_issuesFound_aggregatesAndSorts() {
-        ScheduleItemContext mockItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm A",
-            16.0,
-            108.0,
-            null,
-            null,
-            null,
-            LocalDateTime.now(),
-            60,
-            0,
-            0
-        );
+        ScheduleItemContext mockItem = new ScheduleItemContext(UUID.randomUUID(), "Điểm A", 16.0, 108.0, null, null,
+            null, LocalDateTime.now(), 60, 0, 0);
 
-        DetectedIssue infoIssue = new DetectedIssue(
-            mockItem.placeId(),
-            "A",
-            mockItem.arrivalTime(),
-            IssueCategory.OVERLOADED_SCHEDULE,
-            IssueSeverity.INFO,
-            "Nhắc nhở nhẹ",
-            "Gợi ý",
-            Map.of()
-        );
-        DetectedIssue criticalIssue = new DetectedIssue(
-            mockItem.placeId(),
-            "A",
-            mockItem.arrivalTime(),
-            IssueCategory.CLOSING_TIME_CONFLICT,
-            IssueSeverity.CRITICAL,
-            "Đã đóng cửa",
-            "Gợi ý",
-            Map.of()
-        );
+        DetectedIssue infoIssue = new DetectedIssue(mockItem.placeId(), "A", mockItem.arrivalTime(),
+            IssueCategory.OVERLOADED_SCHEDULE, IssueSeverity.INFO, "Nhắc nhở nhẹ", "Gợi ý", Map.of());
+        DetectedIssue criticalIssue = new DetectedIssue(mockItem.placeId(), "A", mockItem.arrivalTime(),
+            IssueCategory.CLOSING_TIME_CONFLICT, IssueSeverity.CRITICAL, "Đã đóng cửa", "Gợi ý", Map.of());
 
         when(checker1.evaluate(anyList())).thenReturn(List.of(infoIssue));
         when(checker2.evaluate(anyList())).thenReturn(List.of(criticalIssue));
@@ -122,6 +83,7 @@ class RuleEvaluatorServiceTest {
         assertThat(result.criticalCount()).isEqualTo(1);
         assertThat(result.infoCount()).isEqualTo(1);
         assertThat(result.issues()).hasSize(2);
+
         // Kiểm tra CRITICAL được đưa lên đầu tiên
         assertThat(result.issues().getFirst().severity()).isEqualTo(IssueSeverity.CRITICAL);
     }

@@ -5,6 +5,8 @@ import com.travel.planning.retrieval.dto.response.PlaceSearchResponse;
 import com.travel.planning.retrieval.model.PlaceCandidate;
 import com.travel.planning.retrieval.service.PlaceRetrievalService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
@@ -14,8 +16,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile({ "dev", "rag-demo" })
 @RequestMapping("/api/v1/public/planning/retrieval")
+@Tag(name = "Planning - Retrieval & Intent")
+@SecurityRequirement(name = "bearerAuth")
 public class PlaceRetrievalController {
-
     private final PlaceRetrievalService service;
 
     public PlaceRetrievalController(PlaceRetrievalService service) {
@@ -23,14 +26,16 @@ public class PlaceRetrievalController {
     }
 
     @GetMapping("/catalog")
+    @Operation(summary = "List curated RAG place catalog",
+        description = "Available in dev/rag-demo profiles (requires planning:generate). Returns approved candidate places in the retrieval catalog.")
     public ApiResponse<List<PlaceCandidate>> catalog() {
         return ApiResponse.success(service.catalog());
     }
 
     @PostMapping("/search")
     @Operation(
-        summary = "Retrieve eligible place candidates for a province; not a complete itinerary or intent parser",
-        description = "positiveQuery contains positive interests. Supply exclusions separately as canonical tags and optionally filter to a province. Public in the dev and rag-demo profiles."
+        summary = "Retrieve eligible place candidates for a province",
+        description = "Available in dev/rag-demo profiles (requires planning:generate). Matches positiveQuery with optional excludedTags and provinceCode filter; does not build an itinerary."
     )
     public ApiResponse<PlaceSearchResponse> search(@Valid @RequestBody SearchRequest request) {
         return ApiResponse.success(

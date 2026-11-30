@@ -10,7 +10,6 @@ import org.junit.jupiter.api.Test;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class GeminiAiProviderContextTest {
-
     @Test
     @DisplayName(
         "Spring ApplicationContext should successfully instantiate GeminiAiProvider with @Autowired constructor"

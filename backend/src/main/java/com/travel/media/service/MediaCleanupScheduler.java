@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class MediaCleanupScheduler {
-
     private final MediaDeletionService deletion;
 
     @Scheduled(fixedDelay = 60000, initialDelay = 60000)

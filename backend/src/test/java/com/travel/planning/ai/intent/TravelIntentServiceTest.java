@@ -16,7 +16,6 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 class TravelIntentServiceTest {
-
     GeminiIntentClient client = mock(GeminiIntentClient.class);
     PlaceRetrievalService retrieval = mock(PlaceRetrievalService.class);
     TravelIntentService service = new TravelIntentService(client, retrieval, new RagProperties());
@@ -93,18 +92,7 @@ class TravelIntentServiceTest {
     @Test
     void invalidTimeWindowRequiresConfirmation() {
         when(client.extract("text")).thenReturn(
-            new TravelIntent(
-                "Đà Nẵng",
-                2,
-                List.of("ART"),
-                List.of(),
-                "18:00",
-                "08:00",
-                null,
-                List.of(),
-                List.of(),
-                Map.of()
-            )
+            new TravelIntent("Đà Nẵng", 2, List.of("ART"), List.of(), "18:00", "08:00", null, List.of(), List.of(), Map.of())
         );
         assertThat(service.search("text", 4).status()).isEqualTo("NEEDS_INPUT");
     }
@@ -119,9 +107,7 @@ class TravelIntentServiceTest {
         );
         var result = service.search("text", 1);
         assertThat(result.status()).isEqualTo("CANDIDATES_FOUND");
-        assertThat(result.candidates().matches())
-            .extracting(m -> m.place().placeId())
-            .containsExactly(beach.placeId());
+        assertThat(result.candidates().matches()).extracting(m -> m.place().placeId()).containsExactly(beach.placeId());
         assertThat(result.analysis().missingFields()).contains("numberOfDays");
     }
 
@@ -131,40 +117,19 @@ class TravelIntentServiceTest {
             IntentFixtures.intent("Đà Nẵng", List.of("SCENERY"), List.of(), List.of(), List.of("Mỹ Khê"))
         );
         when(retrieval.search(anyString(), anyList(), eq("48"), eq(4))).thenReturn(
-            new PlaceSearchResponse(
-                "fixture",
-                "fixture",
-                List.of(
-                    new PlaceSearchResponse.Match(beach, .03, true, true),
-                    new PlaceSearchResponse.Match(museum, .02, true, true)
-                )
+            new PlaceSearchResponse("fixture", "fixture",
+                List.of(new PlaceSearchResponse.Match(beach, .03, true, true), new PlaceSearchResponse.Match(museum, .02, true, true))
             )
         );
         var result = service.search("text", 4);
-        assertThat(result.candidates().matches())
-            .extracting(m -> m.place().placeId())
+        assertThat(result.candidates().matches()).extracting(m -> m.place().placeId())
             .containsExactly(museum.placeId());
         assertThat(result.analysis().intent().excludedTags()).isEmpty();
     }
 
     private PlaceCandidate place(String name, List<String> tags) {
-        return new PlaceCandidate(
-            UUID.randomUUID(),
-            name,
-            "description",
-            tags,
-            16,
-            108,
-            "UNSPECIFIED",
-            null,
-            null,
-            60,
-            "https://example.com/source",
-            LocalDate.of(2026, 10, 30),
-            "DESCRIPTION_ONLY",
-            "APPROXIMATE_DEMO",
-            "UNKNOWN",
-            1
-        );
+        return new PlaceCandidate(UUID.randomUUID(), name, "description", tags, 16, 108, "UNSPECIFIED", null, null, 60,
+            "https://example.com/source", LocalDate.of(2026, 10, 30), "DESCRIPTION_ONLY", "APPROXIMATE_DEMO", "UNKNOWN",
+            1);
     }
 }

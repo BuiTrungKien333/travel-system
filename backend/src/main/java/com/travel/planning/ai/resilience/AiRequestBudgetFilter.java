@@ -10,7 +10,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class AiRequestBudgetFilter extends OncePerRequestFilter {
-
     private final AiRequestContext context;
 
     public AiRequestBudgetFilter(AiRequestContext context) {

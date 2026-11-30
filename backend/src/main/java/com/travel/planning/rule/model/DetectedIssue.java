@@ -20,16 +20,12 @@ public record DetectedIssue(
 
     @Schema(description = "Mức độ nghiêm trọng (CRITICAL, IMPORTANT, INFO)") IssueSeverity severity,
 
-    @Schema(
-        description = "Lý do phát hiện theo quy tắc xác định",
-        example = "Bảo tàng đóng cửa lúc 17:00, nhưng thời gian đến dự kiến là 17:15"
-    )
+    @Schema(description = "Lý do phát hiện theo quy tắc xác định",
+        example = "Bảo tàng đóng cửa lúc 17:00, nhưng thời gian đến dự kiến là 17:15")
     String reason,
 
-    @Schema(
-        description = "Gợi ý khắc phục sơ bộ theo logic xác định",
-        example = "Đảo thứ tự tham quan lên trước 16:00 hoặc chuyển sang địa điểm mở cửa buổi tối"
-    )
+    @Schema(description = "Gợi ý khắc phục sơ bộ theo logic xác định",
+        example = "Đảo thứ tự tham quan lên trước 16:00 hoặc chuyển sang địa điểm mở cửa buổi tối")
     String suggestionHint,
 
     @Schema(description = "Dữ liệu ngữ cảnh đi kèm (nhiệt độ, lượng mưa, giờ đóng cửa...)") Map<String, Object> metadata

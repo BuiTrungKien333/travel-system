@@ -5,6 +5,8 @@ import com.travel.planning.retrieval.dto.response.PlaceIndexResponse;
 import com.travel.planning.retrieval.dto.response.PlaceSearchResponse;
 import com.travel.planning.retrieval.service.PlaceRetrievalService;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -18,8 +20,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile({ "dev", "rag-demo", "planning-ai" })
 @RequestMapping("/api/v1/admin/planning/retrieval")
+@Tag(name = "Planning - Retrieval & Intent")
+@SecurityRequirement(name = "bearerAuth")
 public class PlaceAdminIndexController {
-
     private final PlaceRetrievalService service;
 
     public PlaceAdminIndexController(PlaceRetrievalService service) {
@@ -36,10 +39,8 @@ public class PlaceAdminIndexController {
     }
 
     @PostMapping("/search")
-    @Operation(
-        summary = "Test hybrid RAG retrieval as an administrator",
-        description = "Runs lexical and semantic place retrieval and reports which source matched each candidate."
-    )
+    @Operation(summary = "Test hybrid RAG retrieval as an administrator",
+        description = "Runs lexical and semantic place retrieval and reports which source matched each candidate.")
     public ApiResponse<PlaceSearchResponse> search(@Valid @RequestBody SearchRequest request) {
         return ApiResponse.success(
             service.search(request.positiveQuery(), request.excludedTags(), request.provinceCode(), request.limit())

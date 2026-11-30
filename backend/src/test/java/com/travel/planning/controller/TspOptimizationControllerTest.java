@@ -31,7 +31,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class TspOptimizationControllerTest {
-
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -46,8 +45,7 @@ class TspOptimizationControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(
             new TspOptimizationController(new TspOptimizationService(heldKarpSolver))
         )
-            .setControllerAdvice(new GlobalExceptionHandler(translator))
-            .build();
+            .setControllerAdvice(new GlobalExceptionHandler(translator)).build();
     }
 
     @Test
@@ -58,49 +56,25 @@ class TspOptimizationControllerTest {
         Place p1 = Place.builder().id(id1).name("Place 1").latitude(16.0).longitude(108.0).build();
         Place p2 = Place.builder().id(id2).name("Place 2").latitude(16.1).longitude(108.1).build();
 
-        RouteLeg leg1 = RouteLeg.builder()
-            .fromPlace(p1)
-            .toPlace(p2)
-            .distanceMeters(1000.0)
-            .durationSeconds(120)
+        RouteLeg leg1 = RouteLeg.builder().fromPlace(p1).toPlace(p2).distanceMeters(1000.0).durationSeconds(120)
             .build();
-        RouteLeg leg2 = RouteLeg.builder()
-            .fromPlace(p2)
-            .toPlace(p1)
-            .distanceMeters(1000.0)
-            .durationSeconds(120)
+        RouteLeg leg2 = RouteLeg.builder().fromPlace(p2).toPlace(p1).distanceMeters(1000.0).durationSeconds(120)
             .build();
 
-        TspResult mockResult = TspResult.builder()
-            .orderedPlaces(List.of(p1, p2, p1))
-            .legs(List.of(leg1, leg2))
-            .totalDistanceMeters(2000.0)
-            .totalDurationSeconds(240)
-            .roundTrip(true)
-            .build();
+        TspResult mockResult = TspResult.builder().orderedPlaces(List.of(p1, p2, p1)).legs(List.of(leg1, leg2))
+            .totalDistanceMeters(2000.0).totalDurationSeconds(240).roundTrip(true).build();
 
         when(heldKarpSolver.solve(any(TspRequest.class))).thenReturn(mockResult);
 
         OptimizeRouteRequest request = new OptimizeRouteRequest(
-            List.of(
-                new TspLocationRequest(id1, "Place 1", 16.0, 108.0),
-                new TspLocationRequest(id2, "Place 2", 16.1, 108.1)
-            ),
-            true,
-            id1,
-            null,
-            null,
-            null
-        );
+            List.of(new TspLocationRequest(id1, "Place 1", 16.0, 108.0), new TspLocationRequest(id2, "Place 2", 16.1, 108.1)),
+            true, id1, null, null, null);
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/tsp/optimize")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(objectMapper.writeValueAsString(request))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.success").value(true))
+        mockMvc.perform(
+            post("/api/v1/public/planning/tsp/optimize").contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(request))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
             .andExpect(jsonPath("$.data.orderedPlaces").isArray())
             .andExpect(jsonPath("$.data.orderedPlaces.length()").value(3))
             .andExpect(jsonPath("$.data.legs.length()").value(2))
@@ -120,14 +94,10 @@ class TspOptimizationControllerTest {
         }
         """;
 
-        mockMvc
-            .perform(
-                post("/api/v1/public/planning/tsp/optimize")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(invalidJson)
-            )
-            .andExpect(status().isBadRequest())
-            .andExpect(jsonPath("$.success").value(false))
+        mockMvc.perform(
+            post("/api/v1/public/planning/tsp/optimize").contentType(MediaType.APPLICATION_JSON).content(invalidJson)
+        )
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
             .andExpect(jsonPath("$.code").value("COMMON_003"));
     }
 }

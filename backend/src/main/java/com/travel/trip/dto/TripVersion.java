@@ -4,7 +4,6 @@ import java.math.BigInteger;
 
 /** Validate raw JSON before either Jackson generation can coerce a string/fraction into a lock counter. */
 final class TripVersion {
-
     private TripVersion() {}
 
     static long parse(Object value) {

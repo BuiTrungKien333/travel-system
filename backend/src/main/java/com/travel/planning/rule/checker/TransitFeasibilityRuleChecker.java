@@ -15,7 +15,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "TRANSIT_FEASIBILITY_RULE")
 public class TransitFeasibilityRuleChecker implements ScheduleRuleChecker {
-
     private static final int MAX_RECOMMENDED_PLACES_PER_DAY = 6;
 
     @Override
@@ -57,27 +56,14 @@ public class TransitFeasibilityRuleChecker implements ScheduleRuleChecker {
                             Math.max(0, availableMinutes),
                             deficit
                         ),
-                        String.format(
-                            "Tăng khoảng đệm di chuyển lên ít nhất %d phút hoặc dời giờ đến '%s' sang %s.",
-                            requiredMinutes,
-                            curr.placeName(),
-                            prev.departureTime().plusMinutes(requiredMinutes).toLocalTime()
-                        ),
-                        Map.of(
-                            "fromPlace",
-                            prev.placeName(),
-                            "toPlace",
-                            curr.placeName(),
-                            "requiredMinutes",
-                            requiredMinutes,
-                            "availableMinutes",
-                            availableMinutes,
-                            "distanceKm",
-                            curr.transitDistanceKmFromPrev()
-                        )
+                        String.format("Tăng khoảng đệm di chuyển lên ít nhất %d phút hoặc dời giờ đến '%s' sang %s.",
+                            requiredMinutes, curr.placeName(), prev.departureTime().plusMinutes(requiredMinutes).toLocalTime()),
+                        Map.of("fromPlace", prev.placeName(), "toPlace", curr.placeName(), "requiredMinutes", requiredMinutes,
+                            "availableMinutes", availableMinutes, "distanceKm", curr.transitDistanceKmFromPrev())
                     )
                 );
             }
+
             // Ca 2: Khoảng đệm quá sát (dư dưới 5 phút cho chặng di chuyển dài trên 20 phút)
             else if (requiredMinutes >= 20 && availableMinutes - requiredMinutes < 5) {
                 issues.add(
@@ -94,14 +80,8 @@ public class TransitFeasibilityRuleChecker implements ScheduleRuleChecker {
                             availableMinutes - requiredMinutes
                         ),
                         "Nên cộng thêm 10-15 phút dự phòng di chuyển để lịch trình không bị gấp gáp.",
-                        Map.of(
-                            "fromPlace",
-                            prev.placeName(),
-                            "toPlace",
-                            curr.placeName(),
-                            "bufferMinutes",
-                            availableMinutes - requiredMinutes
-                        )
+                        Map.of("fromPlace", prev.placeName(), "toPlace", curr.placeName(), "bufferMinutes",
+                            availableMinutes - requiredMinutes)
                     )
                 );
             }
@@ -117,21 +97,15 @@ public class TransitFeasibilityRuleChecker implements ScheduleRuleChecker {
                     lastItem.arrivalTime(),
                     IssueCategory.OVERLOADED_SCHEDULE,
                     IssueSeverity.INFO,
-                    String.format(
-                        "Lịch trình có %d địa điểm trong 1 ngày, mật độ di chuyển dày đặc có thể gây mệt mỏi.",
-                        items.size()
-                    ),
+                    String.format("Lịch trình có %d địa điểm trong 1 ngày, mật độ di chuyển dày đặc có thể gây mệt mỏi.",
+                        items.size()),
                     "Cân nhắc tinh giản bớt 1-2 điểm tham quan phụ để chuyến đi thong thả và thoải mái hơn.",
                     Map.of("totalPlaces", items.size(), "maxRecommended", MAX_RECOMMENDED_PLACES_PER_DAY)
                 )
             );
         }
 
-        log.debug(
-            "[TRANSIT_FEASIBILITY_RULE] Evaluated {} items, found {} transit issues",
-            items.size(),
-            issues.size()
-        );
+        log.debug("[TRANSIT_FEASIBILITY_RULE] Evaluated {} items, found {} transit issues", items.size(), issues.size());
         return issues;
     }
 

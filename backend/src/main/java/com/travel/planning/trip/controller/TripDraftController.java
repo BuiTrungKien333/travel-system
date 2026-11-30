@@ -6,6 +6,8 @@ import com.travel.planning.trip.dto.*;
 import com.travel.planning.trip.service.TripDraftService;
 import com.travel.security.util.SecurityUtils;
 import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.security.SecurityRequirement;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
@@ -14,8 +16,9 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @Profile({ "dev", "rag-demo", "planning-ai" })
 @RequestMapping("/api/v1/trips/{tripId}/planning/drafts")
+@Tag(name = "Planning - Drafts")
+@SecurityRequirement(name = "bearerAuth")
 public class TripDraftController {
-
     private final TripDraftService service;
 
     public TripDraftController(TripDraftService service) {
@@ -27,10 +30,7 @@ public class TripDraftController {
         summary = "Generate and retain an AI/fallback proposal for a planning trip",
         description = "Owner only; requires a supported province and 1–3 days. No itinerary changes. Reuse clientRequestId for retries."
     )
-    public ApiResponse<TripDraftResponse> create(
-        @PathVariable UUID tripId,
-        @Valid @RequestBody CreateTripDraftRequest request
-    ) {
+    public ApiResponse<TripDraftResponse> create(@PathVariable UUID tripId, @Valid @RequestBody CreateTripDraftRequest request) {
         return ApiResponse.success(service.create(SecurityUtils.getCurrentUserId(), tripId, request));
     }
 

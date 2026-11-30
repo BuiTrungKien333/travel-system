@@ -20,13 +20,11 @@ import org.springframework.test.context.ActiveProfiles;
 @Import(TestcontainersConfiguration.class)
 @ActiveProfiles("test")
 class TravelBackendApplicationTests {
-
     private static final int LATEST_SCHEMA_VERSION = 26;
+
     // Recorded from the released V11 dev database, not calculated from today's files.
-    private static final Map<String, Integer> RELEASED = Map.ofEntries(
-        Map.entry("V1__init_schema.sql", 2030714601),
-        Map.entry("V2__create_permissions.sql", -245121979),
-        Map.entry("V3__seed_initial_users.sql", 1767179567),
+    private static final Map<String, Integer> RELEASED = Map.ofEntries(Map.entry("V1__init_schema.sql", 2030714601),
+        Map.entry("V2__create_permissions.sql", -245121979), Map.entry("V3__seed_initial_users.sql", 1767179567),
         Map.entry("V4__add_place_context_fields.sql", 21336257),
         Map.entry("V5__add_weekly_opening_hours_to_places.sql", -269474230),
         Map.entry("V6__auth_refresh_tokens.sql", 630945778),
@@ -34,8 +32,7 @@ class TravelBackendApplicationTests {
         Map.entry("V8__google_authentication.sql", 1028264627),
         Map.entry("V9__place_retrieval_profiles.sql", -275121748),
         Map.entry("V10__trip_metadata_and_days.sql", 606970459),
-        Map.entry("V11__retain_removed_trip_schedule.sql", 1649251421)
-    );
+        Map.entry("V11__retain_removed_trip_schedule.sql", 1649251421));
 
     @Autowired
     DataSource dataSource;
@@ -47,6 +44,7 @@ class TravelBackendApplicationTests {
     void approvedLegacyCatalogRemainsPublicWithoutPublishingNewPrivateLocations() throws Exception {
         String schema = isolatedSchema();
         Flyway legacy = migration(schema, MigrationVersion.fromVersion("14"));
+
         try {
             legacy.migrate();
             try (var connection = dataSource.getConnection()) {
@@ -68,6 +66,7 @@ class TravelBackendApplicationTests {
                     );
                 }
             }
+
             migration(schema, MigrationVersion.fromVersion("15")).migrate();
             try (var connection = dataSource.getConnection()) {
                 connection.setSchema(schema);
@@ -84,9 +83,11 @@ class TravelBackendApplicationTests {
                     );
                 }
             }
+
             Flyway latest = migration(schema, MigrationVersion.LATEST);
             assertThat(latest.migrate().migrationsExecuted).isEqualTo(LATEST_SCHEMA_VERSION - 15);
             latest.validate();
+
             try (var connection = dataSource.getConnection()) {
                 connection.setSchema(schema);
                 try (
@@ -100,13 +101,16 @@ class TravelBackendApplicationTests {
                     assertThat(rows.next()).isTrue();
                     assertThat(rows.getString("source")).isEqualTo("INTERNAL");
                     assertThat(rows.getString("owner_id")).isNull();
+
                     for (int i = 0; i < 2; i++) {
                         assertThat(rows.next()).isTrue();
                         assertThat(rows.getString("source")).isEqualTo("USER");
                         assertThat(rows.getString("owner_id")).isEqualTo("b0000000-0000-0000-0000-000000000002");
                     }
+
                     assertThat(rows.next()).isFalse();
                 }
+
                 try (
                     var statement = connection.createStatement();
                     var rows = statement.executeQuery(
@@ -126,12 +130,14 @@ class TravelBackendApplicationTests {
     void freshDatabaseHasLatestSchemaWithoutAutomaticallyCreatingDemoTrips() throws Exception {
         String schema = isolatedSchema();
         Flyway flyway = migration(schema, MigrationVersion.LATEST);
+
         try {
             flyway.migrate();
             flyway.validate();
             assertThat(flyway.info().current().getVersion().toString()).isEqualTo(
                 String.valueOf(LATEST_SCHEMA_VERSION)
             );
+
             try (var connection = dataSource.getConnection()) {
                 connection.setSchema(schema);
                 try (
@@ -166,15 +172,15 @@ class TravelBackendApplicationTests {
     void upgradesReleasedV11WithoutChangingHistoryOrLosingAnOvernightVisit() throws Exception {
         String schema = isolatedSchema();
         Flyway legacy = migration(schema, MigrationVersion.fromVersion("11"));
+
         try {
             legacy.migrate();
-            var applied = Arrays.stream(legacy.info().applied())
-                .filter(info -> info.getVersion() != null)
+            var applied = Arrays.stream(legacy.info().applied()).filter(info -> info.getVersion() != null)
                 .toArray(MigrationInfo[]::new);
-            assertThat(applied)
-                .hasSize(RELEASED.size())
+            assertThat(applied).hasSize(RELEASED.size())
                 .allSatisfy(info -> assertThat(info.getChecksum()).isEqualTo(RELEASED.get(info.getScript())));
             var before = Arrays.stream(applied).map(this::fingerprint).toList();
+
             try (var connection = dataSource.getConnection()) {
                 connection.setSchema(schema);
                 try (var statement = connection.createStatement()) {
@@ -193,16 +199,15 @@ class TravelBackendApplicationTests {
                     );
                 }
             }
+
             Flyway latest = migration(schema, MigrationVersion.LATEST);
             assertThat(latest.migrate().migrationsExecuted).isEqualTo(LATEST_SCHEMA_VERSION - 11);
             latest.validate();
             assertThat(
-                Arrays.stream(latest.info().applied())
-                    .filter(info -> info.getVersion() != null)
-                    .limit(before.size())
-                    .map(this::fingerprint)
-                    .toList()
+                Arrays.stream(latest.info().applied()).filter(info -> info.getVersion() != null).limit(before.size())
+                    .map(this::fingerprint).toList()
             ).isEqualTo(before);
+
             try (var connection = dataSource.getConnection()) {
                 connection.setSchema(schema);
                 try (
@@ -222,6 +227,7 @@ class TravelBackendApplicationTests {
                     assertThat(rows.getString("end_time")).isEqualTo("00:30:00");
                     assertThat(rows.next()).isFalse();
                 }
+
                 try (
                     var statement = connection.createStatement();
                     var rows = statement.executeQuery(
@@ -249,13 +255,9 @@ class TravelBackendApplicationTests {
         } else {
             config.dataSource(dataSource);
         }
-        return config
-            .schemas(schema)
-            .defaultSchema(schema)
-            .locations("classpath:db/migration")
-            .target(target)
-            .cleanDisabled(false)
-            .load();
+
+        return config.schemas(schema).defaultSchema(schema).locations("classpath:db/migration").target(target)
+            .cleanDisabled(false).load();
     }
 
     private AutoCloseable resetSchema(java.sql.Connection connection) throws java.sql.SQLException {

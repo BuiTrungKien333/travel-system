@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class CloudinaryImageDeletion {
-
     private final ObjectProvider<Cloudinary> provider;
 
     public void destroy(String publicId) {
@@ -21,10 +20,11 @@ public class CloudinaryImageDeletion {
         if (publicId.isBlank()) throw new AppException(ErrorCode.MEDIA_DELETE_IDENTITY_MISSING);
         var cloudinary = provider.getIfAvailable();
         if (cloudinary == null) throw new AppException(ErrorCode.MEDIA_STORAGE_UNAVAILABLE);
+
         try {
             var result = cloudinary.uploader().destroy(publicId, Map.of("resource_type", "image", "invalidate", true));
             if (
-                result == null || !("ok".equals(result.get("result")) || "not found".equals(result.get("result")))
+                result == null || ! ("ok".equals(result.get("result")) || "not found".equals(result.get("result")))
             ) throw new AppException(ErrorCode.MEDIA_DELETE_FAILED);
         } catch (AppException error) {
             throw error;

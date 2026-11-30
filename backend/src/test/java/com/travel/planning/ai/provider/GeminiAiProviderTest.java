@@ -26,16 +26,9 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class GeminiAiProviderTest {
-
     private final ObjectMapper json = new ObjectMapper();
-    private final AiCopilotPromptContext context = new AiCopilotPromptContext(
-        "Đà Nẵng",
-        LocalDate.of(2026, 10, 1),
-        List.of(),
-        List.of(),
-        null,
-        null
-    );
+    private final AiCopilotPromptContext context = new AiCopilotPromptContext("Đà Nẵng", LocalDate.of(2026, 10, 1),
+        List.of(), List.of(), null, null);
     private AiConfigProperties properties;
     private MockRestServiceServer server;
     private GeminiAiProvider provider;
@@ -46,13 +39,8 @@ class GeminiAiProviderTest {
         properties.getGemini().setApiKey("test-gemini-key");
         RestClient.Builder builder = RestClient.builder();
         server = MockRestServiceServer.bindTo(builder).build();
-        provider = new GeminiAiProvider(
-            properties,
-            json,
-            new AiCopilotContextBuilder(),
-            new FallbackAiCopilotGenerator(),
-            builder.build()
-        );
+        provider = new GeminiAiProvider(properties, json, new AiCopilotContextBuilder(),
+            new FallbackAiCopilotGenerator(), builder.build());
     }
 
     @Test
@@ -73,10 +61,8 @@ class GeminiAiProviderTest {
     @ValueSource(ints = { 401, 403 })
     void analyzeAndRecommend_rejectedKey_preservesDomainError(int status) {
         server.expect(requestTo(containsString("generateContent"))).andRespond(withStatus(HttpStatus.valueOf(status)));
-        assertThatThrownBy(() -> provider.analyzeAndRecommend(context))
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
-            .isEqualTo(ErrorCode.AI_API_KEY_INVALID);
+        assertThatThrownBy(() -> provider.analyzeAndRecommend(context)).isInstanceOf(AppException.class)
+            .extracting("errorCode").isEqualTo(ErrorCode.AI_API_KEY_INVALID);
         server.verify();
     }
 
@@ -91,8 +77,7 @@ class GeminiAiProviderTest {
     @ParameterizedTest
     @ValueSource(strings = { "{}", "{\"candidates\":[]}", "not JSON" })
     void analyzeAndRecommend_unusableResponse_usesFallback(String body) {
-        server
-            .expect(requestTo(containsString("generateContent")))
+        server.expect(requestTo(containsString("generateContent")))
             .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
         assertThat(provider.analyzeAndRecommend(context).aiProvider()).isEqualTo("rule-based-fallback");
         server.verify();
@@ -100,20 +85,15 @@ class GeminiAiProviderTest {
 
     @Test
     void analyzeAndRecommend_validFencedJson_returnsCopilot() throws Exception {
-        String answer =
-            "```json\n" +
-            json.writeValueAsString(
-                Map.of("greetingAndCaringReminder", "Chúc bạn có chuyến đi tốt đẹp", "recommendationCards", List.of())
-            ) +
-            "\n```";
+        String answer = "```json\n" + json.writeValueAsString(
+            Map.of("greetingAndCaringReminder", "Chúc bạn có chuyến đi tốt đẹp", "recommendationCards", List.of())
+        ) +
+        "\n```";
         String body = json.writeValueAsString(
-            Map.of(
-                "candidates",
-                List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", answer)), "role", "model")))
-            )
+            Map.of("candidates",
+                List.of(Map.of("content", Map.of("parts", List.of(Map.of("text", answer)), "role", "model"))))
         );
-        server
-            .expect(requestTo(containsString("generateContent")))
+        server.expect(requestTo(containsString("generateContent")))
             .andRespond(withSuccess(body, MediaType.APPLICATION_JSON));
         var response = provider.analyzeAndRecommend(context);
         assertThat(response.greetingAndCaringReminder()).isEqualTo("Chúc bạn có chuyến đi tốt đẹp");

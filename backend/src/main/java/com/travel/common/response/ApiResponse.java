@@ -12,7 +12,6 @@ import lombok.*;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Standard API response wrapper for successful requests")
 public class ApiResponse<T> {
-
     @Schema(description = "Indicates whether the request was successful", example = "true")
     private boolean success;
 

@@ -10,7 +10,6 @@ import org.springframework.http.client.SimpleClientHttpRequestFactory;
  * Bounds connect/read phases to the remaining AI request budget.
  */
 public class AiDeadlineRequestFactory extends SimpleClientHttpRequestFactory {
-
     private final AiRequestContext context;
     private final RagProperties properties;
 

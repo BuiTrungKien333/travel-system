@@ -9,45 +9,19 @@ import java.time.*;
 import java.util.*;
 
 final class DraftFixtures {
-
     static final LocalDate DATE = LocalDate.of(2026, 11, 2);
-    static final GenerateDraftRequest.Origin ORIGIN = new GenerateDraftRequest.Origin(
-        "Điểm xuất phát demo",
-        16.065,
-        108.223
-    );
+    static final GenerateDraftRequest.Origin ORIGIN = new GenerateDraftRequest.Origin("Điểm xuất phát demo", 16.065,
+        108.223);
 
     static PlaceCandidate candidate(int n) {
-        return new PlaceCandidate(
-            new UUID(0, n),
-            "Bảo tàng " + n,
-            "Di sản văn hóa",
-            List.of("MUSEUM", "CULTURE"),
-            16.06 + n * .002,
-            108.22 + n * .002,
-            "INDOOR",
-            null,
-            null,
-            60,
-            "https://example.com/curated",
-            DATE,
-            "DESCRIPTION_ONLY",
-            "APPROXIMATE_DEMO",
-            "UNKNOWN",
-            1
-        );
+        return new PlaceCandidate(new UUID(0, n), "Bảo tàng " + n, "Di sản văn hóa", List.of("MUSEUM", "CULTURE"),
+            16.06 + n * .002, 108.22 + n * .002, "INDOOR", null, null, 60, "https://example.com/curated", DATE,
+            "DESCRIPTION_ONLY", "APPROXIMATE_DEMO", "UNKNOWN", 1);
     }
 
     static Place entity(PlaceCandidate p) {
-        return Place.builder()
-            .id(p.placeId())
-            .name(p.name())
-            .latitude(p.latitude())
-            .longitude(p.longitude())
-            .placeType(PlaceType.INDOOR)
-            .openingTime(p.openingTime())
-            .closingTime(p.closingTime())
-            .build();
+        return Place.builder().id(p.placeId()).name(p.name()).latitude(p.latitude()).longitude(p.longitude())
+            .placeType(PlaceType.INDOOR).openingTime(p.openingTime()).closingTime(p.closingTime()).build();
     }
 
     static Map<UUID, Place> entities(List<PlaceCandidate> candidates) {

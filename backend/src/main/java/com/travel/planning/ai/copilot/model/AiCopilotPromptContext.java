@@ -8,21 +8,17 @@ import java.util.Collections;
 import java.util.List;
 
 @Schema(description = "Ngữ cảnh đầy đủ của lịch trình và các xung đột gửi sang AI Copilot")
-public record AiCopilotPromptContext(
-    String destination,
-    LocalDate tripDate,
-    List<ScheduleItemContext> scheduledItems,
-    List<DetectedIssue> detectedIssues,
-    String weatherOverview,
-    String userNotes
-) {
+public record AiCopilotPromptContext(String destination, LocalDate tripDate, List<ScheduleItemContext> scheduledItems,
+    List<DetectedIssue> detectedIssues, String weatherOverview, String userNotes) {
     public AiCopilotPromptContext {
         if (scheduledItems == null) {
             scheduledItems = Collections.emptyList();
         }
+
         if (detectedIssues == null) {
             detectedIssues = Collections.emptyList();
         }
+
         if (weatherOverview == null) {
             weatherOverview = "Không có thông tin thời tiết đặc biệt.";
         }

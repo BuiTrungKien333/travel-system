@@ -11,7 +11,6 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
 
 class TravelIntentValidatorTest {
-
     private final TravelIntentValidator validator = new TravelIntentValidator(new ObjectMapper());
 
     @Test
@@ -37,6 +36,7 @@ class TravelIntentValidatorTest {
             root.putNull(key);
             ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("evidence")).putNull(key);
         }
+
         var result = validator.validate(root.toString(), IntentFixtures.TEXT);
         assertThat(result.destination()).isNull();
         assertThat(result.numberOfDays()).isNull();

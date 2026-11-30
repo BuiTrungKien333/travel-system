@@ -15,7 +15,6 @@ import org.mockito.Mockito;
 import org.springframework.context.annotation.AnnotationConfigApplicationContext;
 
 class TripOptimizationServiceContextTest {
-
     @Test
     @DisplayName("Spring ApplicationContext instantiates TripOptimizationServiceImpl through constructor injection")
     void springContext_instantiatesTripOptimizationServiceImplSuccessfully() {

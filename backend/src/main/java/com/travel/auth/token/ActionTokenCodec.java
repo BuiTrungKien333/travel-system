@@ -6,7 +6,6 @@ import java.util.Base64;
 import java.util.HexFormat;
 
 public final class ActionTokenCodec {
-
     private static final SecureRandom RANDOM = new SecureRandom();
 
     private ActionTokenCodec() {}

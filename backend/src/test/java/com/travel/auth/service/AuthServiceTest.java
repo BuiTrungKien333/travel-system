@@ -7,7 +7,6 @@ import static org.mockito.Mockito.*;
 import com.travel.auth.config.AuthEmailProperties;
 import com.travel.auth.dto.request.*;
 import com.travel.auth.dto.response.RegistrationResponse;
-import com.travel.auth.entity.RefreshToken;
 import com.travel.auth.repository.RefreshTokenRepository;
 import com.travel.auth.service.impl.AuthServiceImpl;
 import com.travel.common.exception.AppException;
@@ -36,7 +35,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class AuthServiceTest {
-
     @Mock
     UserRepository users;
 
@@ -64,32 +62,17 @@ class AuthServiceTest {
 
     @BeforeEach
     void setup() {
-        service = new AuthServiceImpl(
-            users,
-            encoder,
-            jwt,
-            tokens,
-            emailActions,
-            emailProperties,
-            new AuthTokenIssuer(permissions, jwt, tokens)
-        );
+        service = new AuthServiceImpl(users, encoder, jwt, tokens, emailActions, emailProperties,
+            new AuthTokenIssuer(permissions, jwt, tokens));
         userId = UUID.randomUUID();
-        user = User.builder()
-            .email("user@travel.com")
-            .fullName("Nguyen Van Test")
-            .passwordHash("hashed")
-            .role(Role.USER)
-            .emailVerifiedAt(Instant.now())
-            .build();
+        user = User.builder().email("user@travel.com").fullName("Nguyen Van Test").passwordHash("hashed")
+            .role(Role.USER).emailVerifiedAt(Instant.now()).build();
         ReflectionTestUtils.setField(user, "id", userId);
     }
 
     private RegisterRequest registration() {
-        return RegisterRequest.builder()
-            .fullName("  Nguyen Van Test  ")
-            .email("  USER@Travel.COM  ")
-            .password("Password123@")
-            .build();
+        return RegisterRequest.builder().fullName("  Nguyen Van Test  ").email("  USER@Travel.COM  ")
+            .password("Password123@").build();
     }
 
     private LoginRequest login() {
@@ -151,10 +134,8 @@ class AuthServiceTest {
     @Test
     void concurrentDuplicateEmailMapsDatabaseConstraintToConflict() {
         when(users.saveAndFlush(any())).thenThrow(
-            new DataIntegrityViolationException(
-                "duplicate",
-                new ConstraintViolationException("duplicate", new SQLException(), "uk_users_email")
-            )
+            new DataIntegrityViolationException("duplicate",
+                new ConstraintViolationException("duplicate", new SQLException(), "uk_users_email"))
         );
         expectCode(() -> service.register(registration(), "vi"), ErrorCode.USER_ALREADY_EXISTS);
         verifyNoInteractions(jwt, tokens);
@@ -163,10 +144,8 @@ class AuthServiceTest {
     @Test
     void unrelatedDatabaseConstraintIsNotMisreportedAsDuplicateEmail() {
         when(users.saveAndFlush(any())).thenThrow(
-            new DataIntegrityViolationException(
-                "other",
-                new ConstraintViolationException("other", new SQLException(), "other_constraint")
-            )
+            new DataIntegrityViolationException("other",
+                new ConstraintViolationException("other", new SQLException(), "other_constraint"))
         );
         assertThatThrownBy(() -> service.register(registration(), "vi")).isInstanceOf(
             DataIntegrityViolationException.class
@@ -189,8 +168,7 @@ class AuthServiceTest {
             Locale.setDefault(Locale.forLanguageTag("tr-TR"));
             expectCode(
                 () -> service.login(LoginRequest.builder().email("INFO@TRAVEL.COM").password("Password123@").build()),
-                ErrorCode.INVALID_CREDENTIALS
-            );
+                ErrorCode.INVALID_CREDENTIALS);
             verify(users).lockByEmail("info@travel.com");
         } finally {
             Locale.setDefault(previous);

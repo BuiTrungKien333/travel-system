@@ -33,7 +33,6 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Slf4j(topic = "MEMORY_SERVICE")
 public class MemoryServiceImpl implements MemoryService {
-
     private final MemoryRepository memoryRepository;
     private final MemoryMapper memoryMapper;
     private final TripRepository tripRepository;
@@ -48,13 +47,14 @@ public class MemoryServiceImpl implements MemoryService {
             ErrorCode.VALIDATION_ERROR
         );
         String hash = request.getClientRequestId() == null ? null : createHash(request);
+
         if (request.getClientRequestId() != null) {
             var existing = memoryRepository.findByUserIdAndClientRequestId(currentUserId, request.getClientRequestId());
             if (existing.isPresent()) return replay(existing.get(), hash);
         }
+
         if (request.getTripId() != null) {
-            tripRepository
-                .lockOwnedTrip(request.getTripId(), currentUserId)
+            tripRepository.lockOwnedTrip(request.getTripId(), currentUserId)
                 .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
             if (
                 request.getPlaceId() != null &&
@@ -65,21 +65,18 @@ public class MemoryServiceImpl implements MemoryService {
         } else if (request.getPlaceId() != null) {
             throw new AppException(ErrorCode.TRIP_NOT_FOUND);
         }
+
         if (request.getClientRequestId() != null) {
             createRepository.insert(UUID.randomUUID(), currentUserId, request, hash);
-            Memory result = memoryRepository
-                .findByUserIdAndClientRequestId(currentUserId, request.getClientRequestId())
+            Memory result = memoryRepository.findByUserIdAndClientRequestId(currentUserId, request.getClientRequestId())
                 .orElseThrow(() -> new IllegalStateException("Memory create result missing"));
             return replay(result, hash);
         }
+
         Memory memory = memoryMapper.toEntity(currentUserId, request);
         Memory saved = memoryRepository.save(memory);
-        log.info(
-            "Memory created: id={}, userId={}, mediaCount={}",
-            saved.getId(),
-            saved.getUserId(),
-            saved.getMedia().size()
-        );
+        log.info("Memory created: id={}, userId={}, mediaCount={}", saved.getId(), saved.getUserId(),
+            saved.getMedia().size());
         return memoryMapper.toResponse(saved);
     }
 
@@ -136,8 +133,7 @@ public class MemoryServiceImpl implements MemoryService {
     @Transactional(readOnly = true)
     public Page<MemoryResponse> getMemoriesByTrip(UUID tripId, UUID requestUserId, Pageable pageable) {
         Pageable safePageable = sanitizePageable(pageable);
-        tripRepository
-            .findByIdAndUserIdAndDeletedAtIsNull(tripId, requestUserId)
+        tripRepository.findByIdAndUserIdAndDeletedAtIsNull(tripId, requestUserId)
             .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
         return ownerPage(requestUserId, tripId, safePageable);
     }
@@ -145,54 +141,27 @@ public class MemoryServiceImpl implements MemoryService {
     private Page<MemoryResponse> ownerPage(UUID owner, UUID trip, Pageable pageable) {
         var ids = memoryRepository.ownerIds(owner, trip, pageable);
         if (ids.isEmpty()) return new PageImpl<>(java.util.List.of(), pageable, ids.getTotalElements());
-        var records = memoryRepository
-            .findByIdInAndUserIdAndDeletedAtIsNull(ids.getContent(), owner)
-            .stream()
+        var records = memoryRepository.findByIdInAndUserIdAndDeletedAtIsNull(ids.getContent(), owner).stream()
             .collect(Collectors.toMap(Memory::getId, Function.identity()));
-        var content = ids
-            .getContent()
-            .stream()
-            .map(records::get)
-            .filter(Objects::nonNull)
-            .map(memoryMapper::toResponse)
+        var content = ids.getContent().stream().map(records::get).filter(Objects::nonNull).map(memoryMapper::toResponse)
             .toList();
         return new PageImpl<>(content, pageable, ids.getTotalElements());
     }
 
     @Override
     @Transactional(readOnly = true)
-    public Page<MemoryResponse> getMemoriesByTripDay(
-        UUID tripId,
-        UUID requestUserId,
-        LocalDate date,
-        Pageable pageable
-    ) {
-        tripRepository
-            .findByIdAndUserIdAndDeletedAtIsNull(tripId, requestUserId)
+    public Page<MemoryResponse> getMemoriesByTripDay(UUID tripId, UUID requestUserId, LocalDate date, Pageable pageable) {
+        tripRepository.findByIdAndUserIdAndDeletedAtIsNull(tripId, requestUserId)
             .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
-        Pageable page = PageRequest.of(
-            pageable.getPageNumber(),
-            Math.min(pageable.getPageSize(), 50),
-            Sort.by(Sort.Order.desc("experiencedAt"), Sort.Order.desc("id"))
-        );
-        var ids = memoryRepository.dayIds(
-            tripId,
-            requestUserId,
-            date.atStartOfDay(TripCalendar.ZONE).toInstant(),
-            date.plusDays(1).atStartOfDay(TripCalendar.ZONE).toInstant(),
-            page
-        );
+        Pageable page = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 50),
+            Sort.by(Sort.Order.desc("experiencedAt"), Sort.Order.desc("id")));
+        var ids = memoryRepository.dayIds(tripId, requestUserId, date.atStartOfDay(TripCalendar.ZONE).toInstant(),
+            date.plusDays(1).atStartOfDay(TripCalendar.ZONE).toInstant(), page);
         if (ids.isEmpty()) return new PageImpl<>(java.util.List.of(), page, ids.getTotalElements());
         var records = memoryRepository
-            .findByIdInAndTripIdAndUserIdAndDeletedAtIsNull(ids.getContent(), tripId, requestUserId)
-            .stream()
+            .findByIdInAndTripIdAndUserIdAndDeletedAtIsNull(ids.getContent(), tripId, requestUserId).stream()
             .collect(Collectors.toMap(Memory::getId, Function.identity()));
-        var content = ids
-            .getContent()
-            .stream()
-            .map(records::get)
-            .filter(Objects::nonNull)
-            .map(memoryMapper::toResponse)
+        var content = ids.getContent().stream().map(records::get).filter(Objects::nonNull).map(memoryMapper::toResponse)
             .toList();
         return new PageImpl<>(content, page, ids.getTotalElements());
     }
@@ -201,24 +170,17 @@ public class MemoryServiceImpl implements MemoryService {
         if (pageable == null) {
             return PageRequest.of(0, 20, Sort.by(Sort.Direction.DESC, "experiencedAt"));
         }
+
         pageable = PageRequest.of(pageable.getPageNumber(), Math.min(pageable.getPageSize(), 50), pageable.getSort());
 
-        java.util.Map<String, String> propertyAliasMap = java.util.Map.ofEntries(
-            java.util.Map.entry("id", "id"),
-            java.util.Map.entry("userid", "userId"),
-            java.util.Map.entry("user_id", "userId"),
-            java.util.Map.entry("tripid", "tripId"),
-            java.util.Map.entry("trip_id", "tripId"),
-            java.util.Map.entry("placeid", "placeId"),
-            java.util.Map.entry("place_id", "placeId"),
-            java.util.Map.entry("note", "note"),
-            java.util.Map.entry("experiencedat", "experiencedAt"),
-            java.util.Map.entry("experienced_at", "experiencedAt"),
-            java.util.Map.entry("createdat", "createdAt"),
-            java.util.Map.entry("created_at", "createdAt"),
-            java.util.Map.entry("updatedat", "updatedAt"),
-            java.util.Map.entry("updated_at", "updatedAt")
-        );
+        java.util.Map<String, String> propertyAliasMap = java.util.Map.ofEntries(java.util.Map.entry("id", "id"),
+            java.util.Map.entry("userid", "userId"), java.util.Map.entry("user_id", "userId"),
+            java.util.Map.entry("tripid", "tripId"), java.util.Map.entry("trip_id", "tripId"),
+            java.util.Map.entry("placeid", "placeId"), java.util.Map.entry("place_id", "placeId"),
+            java.util.Map.entry("note", "note"), java.util.Map.entry("experiencedat", "experiencedAt"),
+            java.util.Map.entry("experienced_at", "experiencedAt"), java.util.Map.entry("createdat", "createdAt"),
+            java.util.Map.entry("created_at", "createdAt"), java.util.Map.entry("updatedat", "updatedAt"),
+            java.util.Map.entry("updated_at", "updatedAt"));
 
         java.util.List<Sort.Order> validOrders = new java.util.ArrayList<>();
         for (Sort.Order order : pageable.getSort()) {
@@ -235,6 +197,7 @@ public class MemoryServiceImpl implements MemoryService {
         if (validOrders.isEmpty()) {
             validOrders.add(Sort.Order.desc("experiencedAt"));
         }
+
         if (validOrders.stream().noneMatch(order -> order.getProperty().equals("id"))) validOrders.add(
             Sort.Order.desc("id")
         );
@@ -253,8 +216,7 @@ public class MemoryServiceImpl implements MemoryService {
     }
 
     private Memory findActiveMemoryById(UUID id) {
-        return memoryRepository
-            .findByIdAndDeletedAtIsNull(id)
+        return memoryRepository.findByIdAndDeletedAtIsNull(id)
             .orElseThrow(() -> new AppException(ErrorCode.MEMORY_NOT_FOUND));
     }
 

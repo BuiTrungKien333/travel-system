@@ -22,7 +22,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class User extends BaseEntity {
-
     @Column(name = "full_name", nullable = false, length = 100)
     private String fullName;
 

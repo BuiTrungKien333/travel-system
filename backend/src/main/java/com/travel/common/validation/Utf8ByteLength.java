@@ -13,7 +13,7 @@ public @interface Utf8ByteLength {
 
     int max() default 72;
 
-    Class<?>[] groups() default {};
+    Class<?> [] groups() default {};
 
-    Class<? extends Payload>[] payload() default {};
+    Class<? extends Payload> [] payload() default {};
 }

@@ -31,7 +31,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class EmailAuthIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -61,8 +60,7 @@ class EmailAuthIntegrationTest {
             queue(message.recipient()).add(message);
             return null;
         })
-            .when(sender)
-            .send(any());
+            .when(sender).send(any());
     }
 
     private BlockingQueue<AuthEmail> queue(String email) {
@@ -82,26 +80,21 @@ class EmailAuthIntegrationTest {
     private ResultActions post(String path, Map<String, ?> body) throws Exception {
         return mvc.perform(
             org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post("/api/v1/auth/" + path)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(body))
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(body))
         );
     }
 
     private AuthEmail register(String email) throws Exception {
         post("register", Map.of("email", email, "password", PASSWORD, "fullName", "Nguyễn Văn An"))
-            .andExpect(status().isAccepted())
-            .andExpect(jsonPath("$.data.verificationRequired").value(true))
+            .andExpect(status().isAccepted()).andExpect(jsonPath("$.data.verificationRequired").value(true))
             .andExpect(jsonPath("$.data.accessToken").doesNotExist())
             .andExpect(jsonPath("$.data.refreshToken").doesNotExist());
         return awaitEmail(email);
     }
 
     private JsonNode login(String email, String password) throws Exception {
-        String body = post("login", Map.of("email", email, "password", password))
-            .andExpect(status().isOk())
-            .andReturn()
-            .getResponse()
-            .getContentAsString();
+        String body = post("login", Map.of("email", email, "password", password)).andExpect(status().isOk()).andReturn()
+            .getResponse().getContentAsString();
         return json.readTree(body).path("data");
     }
 
@@ -126,7 +119,8 @@ class EmailAuthIntegrationTest {
 
     private List<Integer> race(Callable<Integer> first, Callable<Integer> second) throws Exception {
         CountDownLatch ready = new CountDownLatch(2),
-            start = new CountDownLatch(1);
+        start = new CountDownLatch(1);
+
         try (ExecutorService executor = Executors.newFixedThreadPool(2)) {
             Callable<Integer> runFirst = () -> {
                 ready.countDown();
@@ -139,7 +133,7 @@ class EmailAuthIntegrationTest {
                 return second.call();
             };
             Future<Integer> a = executor.submit(runFirst),
-                b = executor.submit(runSecond);
+            b = executor.submit(runSecond);
             assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
             start.countDown();
             return List.of(a.get(30, TimeUnit.SECONDS), b.get(30, TimeUnit.SECONDS));
@@ -153,29 +147,19 @@ class EmailAuthIntegrationTest {
         var user = users.findByEmail(email).orElseThrow();
         assertThat(user.isEmailVerified()).isFalse();
         assertThat(
-            jdbc.queryForObject(
-                "SELECT COUNT(*) FROM auth_refresh_tokens WHERE user_id = ?",
-                Integer.class,
-                user.getId()
-            )
+            jdbc.queryForObject("SELECT COUNT(*) FROM auth_refresh_tokens WHERE user_id = ?", Integer.class, user.getId())
         ).isZero();
         assertThat(
-            jdbc.queryForObject(
-                "SELECT token_hash FROM auth_action_tokens WHERE user_id = ?",
-                String.class,
-                user.getId()
-            )
+            jdbc.queryForObject("SELECT token_hash FROM auth_action_tokens WHERE user_id = ?", String.class, user.getId())
         ).isEqualTo(ActionTokenCodec.hash(message.token()));
-        post("login", Map.of("email", email, "password", PASSWORD))
-            .andExpect(status().isForbidden())
+        post("login", Map.of("email", email, "password", PASSWORD)).andExpect(status().isForbidden())
             .andExpect(jsonPath("$.code").value("AUTH_008"));
         mvc.perform(get("/api/v1/auth/verify-email").param("token", message.token())).andExpect(
             status().isMethodNotAllowed()
         );
         assertThat(users.findByEmail(email).orElseThrow().isEmailVerified()).isFalse();
         post("verify-email", Map.of("token", message.token())).andExpect(status().isNoContent());
-        post("verify-email", Map.of("token", message.token()))
-            .andExpect(status().isBadRequest())
+        post("verify-email", Map.of("token", message.token())).andExpect(status().isBadRequest())
             .andExpect(jsonPath("$.code").value("AUTH_009"));
         login(email, PASSWORD);
     }
@@ -186,8 +170,7 @@ class EmailAuthIntegrationTest {
         AuthEmail message = register(email);
         jdbc.update(
             "UPDATE auth_action_tokens SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE token_hash = ?",
-            ActionTokenCodec.hash(message.token())
-        );
+            ActionTokenCodec.hash(message.token()));
         post("verify-email", Map.of("token", message.token())).andExpect(status().isBadRequest());
         assertThat(users.findByEmail(email).orElseThrow().isEmailVerified()).isFalse();
     }
@@ -200,10 +183,9 @@ class EmailAuthIntegrationTest {
         assertThat(queue(email).poll(100, TimeUnit.MILLISECONDS)).isNull();
         jdbc.update(
             "UPDATE auth_action_tokens SET created_at = CURRENT_TIMESTAMP - INTERVAL '61 seconds' WHERE token_hash = ?",
-            ActionTokenCodec.hash(original.token())
-        );
+            ActionTokenCodec.hash(original.token()));
         Callable<Integer> resend = () ->
-            post("resend-verification", Map.of("email", email)).andReturn().getResponse().getStatus();
+        post("resend-verification", Map.of("email", email)).andReturn().getResponse().getStatus();
         assertThat(race(resend, resend)).containsExactly(202, 202);
         AuthEmail replacement = awaitEmail(email);
         assertThat(queue(email).poll(100, TimeUnit.MILLISECONDS)).isNull();
@@ -215,31 +197,29 @@ class EmailAuthIntegrationTest {
     void concurrentVerificationHasOneWinner() throws Exception {
         AuthEmail message = register(email());
         Callable<Integer> verify = () ->
-            post("verify-email", Map.of("token", message.token())).andReturn().getResponse().getStatus();
+        post("verify-email", Map.of("token", message.token())).andReturn().getResponse().getStatus();
         assertThat(race(verify, verify)).containsExactlyInAnyOrder(204, 400);
     }
 
     @Test
     void forgotResponsesDoNotRevealMissingOrDisabledAccounts() throws Exception {
         String active = email(),
-            missing = email(),
-            disabled = email();
+        missing = email(),
+        disabled = email();
         verified(active);
         verified(disabled);
         jdbc.update("UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE email = ?", disabled);
         JsonNode reference = null;
+
         for (String candidate : List.of(active, missing, disabled)) {
-            String response = post("forgot-password", Map.of("email", candidate))
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.data.token").doesNotExist())
-                .andReturn()
-                .getResponse()
-                .getContentAsString();
+            String response = post("forgot-password", Map.of("email", candidate)).andExpect(status().isAccepted())
+                .andExpect(jsonPath("$.data.token").doesNotExist()).andReturn().getResponse().getContentAsString();
             JsonNode value = json.readTree(response);
             if (reference == null) reference = value;
             assertThat(value.path("data")).isEqualTo(reference.path("data"));
             assertThat(value.path("message")).isEqualTo(reference.path("message"));
         }
+
         awaitEmail(active);
         assertThat(queue(missing)).isEmpty();
         assertThat(queue(disabled)).isEmpty();
@@ -249,7 +229,7 @@ class EmailAuthIntegrationTest {
     void resetRevokesAccessAndRefreshForEveryDeviceAndRejectsOldPasswordAndTokenReuse() throws Exception {
         String email = email();
         JsonNode deviceA = verified(email),
-            deviceB = login(email, PASSWORD);
+        deviceB = login(email, PASSWORD);
         AuthEmail message = forgot(email);
         post("reset-password", Map.of("token", message.token(), "password", NEW_PASSWORD)).andExpect(
             status().isNoContent()
@@ -274,11 +254,12 @@ class EmailAuthIntegrationTest {
         post("verify-email", Map.of("token", verification.token())).andExpect(status().isNoContent());
         AuthEmail reset = forgot(email);
         post("verify-email", Map.of("token", reset.token())).andExpect(status().isBadRequest());
+
         for (String password : new String[] { "1234567", "ệ".repeat(25), "a".repeat(51) }) {
             post("reset-password", Map.of("token", reset.token(), "password", password))
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.errors.password").exists());
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.errors.password").exists());
         }
+
         post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD)).andExpect(
             status().isNoContent()
         );
@@ -291,16 +272,14 @@ class EmailAuthIntegrationTest {
         AuthEmail reset = forgot(email);
         jdbc.update(
             "UPDATE auth_action_tokens SET expires_at = CURRENT_TIMESTAMP - INTERVAL '1 second' WHERE token_hash = ?",
-            ActionTokenCodec.hash(reset.token())
-        );
+            ActionTokenCodec.hash(reset.token()));
         post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD)).andExpect(
             status().isBadRequest()
         );
         login(email, PASSWORD);
         jdbc.update(
             "UPDATE auth_action_tokens SET created_at = CURRENT_TIMESTAMP - INTERVAL '61 seconds' WHERE token_hash = ?",
-            ActionTokenCodec.hash(reset.token())
-        );
+            ActionTokenCodec.hash(reset.token()));
         AuthEmail next = forgot(email);
         jdbc.update("UPDATE users SET deleted_at = CURRENT_TIMESTAMP WHERE email = ?", email);
         post("reset-password", Map.of("token", next.token(), "password", NEW_PASSWORD)).andExpect(
@@ -328,10 +307,8 @@ class EmailAuthIntegrationTest {
         verified(email);
         AuthEmail reset = forgot(email);
         Callable<Integer> apply = () ->
-            post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD))
-                .andReturn()
-                .getResponse()
-                .getStatus();
+        post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD)).andReturn().getResponse()
+            .getStatus();
         assertThat(race(apply, apply)).containsExactlyInAnyOrder(204, 400);
         assertThat(users.findByEmail(email).orElseThrow().getSessionVersion()).isEqualTo(1);
         login(email, NEW_PASSWORD);
@@ -345,16 +322,13 @@ class EmailAuthIntegrationTest {
         java.util.concurrent.atomic.AtomicReference<JsonNode> refreshed =
             new java.util.concurrent.atomic.AtomicReference<>();
         Callable<Integer> rotate = () -> {
-            var response = post("refresh", Map.of("refreshToken", original.path("refreshToken").asText()))
-                .andReturn()
+            var response = post("refresh", Map.of("refreshToken", original.path("refreshToken").asText())).andReturn()
                 .getResponse();
             if (response.getStatus() == 200) refreshed.set(json.readTree(response.getContentAsString()).path("data"));
             return response.getStatus();
         };
         var results = race(rotate, () ->
-            post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD))
-                .andReturn()
-                .getResponse()
+            post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD)).andReturn().getResponse()
                 .getStatus()
         );
         assertThat(results.get(0)).isIn(200, 401);
@@ -371,16 +345,12 @@ class EmailAuthIntegrationTest {
         java.util.concurrent.atomic.AtomicReference<JsonNode> issued =
             new java.util.concurrent.atomic.AtomicReference<>();
         Callable<Integer> signIn = () -> {
-            var response = post("login", Map.of("email", email, "password", PASSWORD))
-                .andReturn()
-                .getResponse();
+            var response = post("login", Map.of("email", email, "password", PASSWORD)).andReturn().getResponse();
             if (response.getStatus() == 200) issued.set(json.readTree(response.getContentAsString()).path("data"));
             return response.getStatus();
         };
         var results = race(signIn, () ->
-            post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD))
-                .andReturn()
-                .getResponse()
+            post("reset-password", Map.of("token", reset.token(), "password", NEW_PASSWORD)).andReturn().getResponse()
                 .getStatus()
         );
         assertThat(results.get(0)).isIn(200, 401);
@@ -395,6 +365,7 @@ class EmailAuthIntegrationTest {
             post(path, Map.of("email", "not-an-email")).andExpect(status().isBadRequest());
             post(path, Map.of("email", "a".repeat(250) + "@example.com")).andExpect(status().isBadRequest());
         }
+
         post("verify-email", Map.of("token", "")).andExpect(status().isBadRequest());
         post("verify-email", Map.of("token", "a".repeat(4096))).andExpect(status().isBadRequest());
         post("reset-password", Map.of("token", "a".repeat(43), "password", NEW_PASSWORD)).andExpect(
@@ -414,6 +385,7 @@ class EmailAuthIntegrationTest {
                 } catch (Exception exception) {
                     throw new IllegalStateException(exception);
                 }
+
                 throw new IllegalStateException("rollback fixture");
             })
         ).isInstanceOf(IllegalStateException.class);

@@ -12,7 +12,6 @@ import lombok.Getter;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Standard system error response payload")
 public class ErrorResponse {
-
     @Schema(description = "Indicates request failure (always false on error)", example = "false")
     private final boolean success;
 

@@ -12,14 +12,11 @@ import org.springframework.mock.web.*;
 import org.springframework.web.servlet.HandlerExceptionResolver;
 
 class ApiUsageLimitFilterTest {
-
     @Test
     void publicBudgetIsBoundedAndCannotBeBypassedBySpoofingForwardedHeaders() throws Exception {
         var resolver = mock(HandlerExceptionResolver.class);
-        var filter = new ApiUsageLimitFilter(
-            Clock.fixed(Instant.parse("2026-11-17T00:00:10Z"), ZoneOffset.UTC),
-            resolver
-        );
+        var filter = new ApiUsageLimitFilter(Clock.fixed(Instant.parse("2026-11-17T00:00:10Z"), ZoneOffset.UTC),
+            resolver);
         var chain = mock(FilterChain.class);
         for (int i = 0; i < 120; i++) filter.doFilter(
             new MockHttpServletRequest("GET", "/api/v1/public/weather/current"),

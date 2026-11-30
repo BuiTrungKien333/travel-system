@@ -10,11 +10,9 @@ import java.util.List;
 public record ItineraryEvaluationResult(
     @Schema(description = "Có phát hiện vấn đề nào không", example = "true") boolean hasIssues,
 
-    @Schema(description = "Có cần kích hoạt AI phản biện không (chỉ bật khi có xung đột)", example = "true")
-    boolean shouldTriggerAi,
+    @Schema(description = "Có cần kích hoạt AI phản biện không (chỉ bật khi có xung đột)", example = "true") boolean shouldTriggerAi,
 
-    @Schema(description = "Danh sách các vấn đề phát hiện (đã sắp xếp theo mức độ nghiêm trọng)")
-    List<DetectedIssue> issues,
+    @Schema(description = "Danh sách các vấn đề phát hiện (đã sắp xếp theo mức độ nghiêm trọng)") List<DetectedIssue> issues,
 
     @Schema(description = "Số lượng vấn đề nghiêm trọng (CRITICAL)", example = "1") int criticalCount,
 
@@ -22,34 +20,23 @@ public record ItineraryEvaluationResult(
 
     @Schema(description = "Số lượng nhắc nhở (INFO)", example = "0") int infoCount,
 
-    @Schema(
-        description = "Tóm tắt kết quả thẩm định",
-        example = "Phát hiện 2 vấn đề trong lịch trình (1 Nghiêm trọng, 1 Quan trọng)"
-    )
+    @Schema(description = "Tóm tắt kết quả thẩm định", example = "Phát hiện 2 vấn đề trong lịch trình (1 Nghiêm trọng, 1 Quan trọng)")
     String summary
 ) {
     public static ItineraryEvaluationResult of(List<DetectedIssue> rawIssues) {
         if (rawIssues == null || rawIssues.isEmpty()) {
-            return new ItineraryEvaluationResult(
-                false,
-                false,
-                Collections.emptyList(),
-                0,
-                0,
-                0,
-                "Lộ trình hoàn hảo! Không phát hiện xung đột về thời gian, thời tiết hay giờ mở cửa."
-            );
+            return new ItineraryEvaluationResult(false, false, Collections.emptyList(), 0, 0, 0,
+                "Lộ trình hoàn hảo! Không phát hiện xung đột về thời gian, thời tiết hay giờ mở cửa.");
         }
 
         // Sắp xếp theo thứ tự ưu tiên: CRITICAL (0) -> IMPORTANT (1) -> INFO (2)
-        List<DetectedIssue> sortedIssues = rawIssues
-            .stream()
-            .sorted(Comparator.comparing(issue -> issue.severity().ordinal()))
-            .toList();
+        List<DetectedIssue> sortedIssues = rawIssues.stream()
+            .sorted(Comparator.comparing(issue -> issue.severity().ordinal())).toList();
 
         int critical = 0;
         int important = 0;
         int info = 0;
+
         for (DetectedIssue detectedIssue : sortedIssues) {
             if (detectedIssue.severity() == IssueSeverity.CRITICAL) {
                 critical++;
@@ -61,12 +48,8 @@ public record ItineraryEvaluationResult(
         }
 
         String summary = String.format(
-            "Phát hiện %d vấn đề trong lịch trình (%d Nghiêm trọng, %d Quan trọng, %d Nhắc nhở)",
-            sortedIssues.size(),
-            critical,
-            important,
-            info
-        );
+            "Phát hiện %d vấn đề trong lịch trình (%d Nghiêm trọng, %d Quan trọng, %d Nhắc nhở)", sortedIssues.size(),
+            critical, important, info);
 
         return new ItineraryEvaluationResult(
             true,

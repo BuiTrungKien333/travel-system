@@ -11,7 +11,6 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class UploadResponse {
-
     private UUID mediaId;
     private String url;
     private String publicId;

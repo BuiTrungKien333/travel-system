@@ -10,11 +10,8 @@ import java.time.LocalTime;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record DaySchedule(
     @Schema(description = "Thứ trong tuần (MONDAY đến SUNDAY)") DayOfWeek dayOfWeek,
-
     @Schema(description = "Trạng thái hoạt động (OPEN, CLOSED, UNVERIFIED)") PlaceOpeningStatus status,
-
     @Schema(description = "Giờ mở cửa", example = "08:00:00") LocalTime openTime,
-
     @Schema(description = "Giờ đóng cửa", example = "17:00:00") LocalTime closeTime
 ) {
     public DaySchedule {

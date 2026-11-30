@@ -29,10 +29,9 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequestMapping("/api/v1/auth")
 @RequiredArgsConstructor
-@Tag(name = "Authentication", description = "Endpoints for user authentication and authorization")
+@Tag(name = "Authentication")
 @Slf4j(topic = "AUTH_CONTROLLER")
 public class AuthController {
-
     private final AuthService authService;
 
     // TODO: Nên thêm rate limit cho login/register/refresh trước khi public để hạn chế brute force và spam.
@@ -44,10 +43,8 @@ public class AuthController {
         description = "Create an unverified USER account and request a single-use email verification link; no credentials are issued"
     )
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "202",
-            description = "Registration accepted; email verification required"
-        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "202",
+            description = "Registration accepted; email verification required"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
             description = "Validation failure on input fields",
@@ -85,15 +82,11 @@ public class AuthController {
     }
 
     // Login
-    @Operation(
-        summary = "User login",
-        description = "Authenticate user with email and password to receive JWT access and refresh tokens"
-    )
+    @Operation(summary = "User login",
+        description = "Authenticate user with email and password to receive JWT access and refresh tokens")
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "200",
-            description = "Login successful, tokens generated"
-        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "Login successful, tokens generated"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
             description = "Validation failure on input fields",
@@ -138,15 +131,11 @@ public class AuthController {
     }
 
     // Refresh Token
-    @Operation(
-        summary = "Refresh access token",
-        description = "Provide a valid refresh token to obtain a new pair of access and refresh tokens"
-    )
+    @Operation(summary = "Refresh access token",
+        description = "Provide a valid refresh token to obtain a new pair of access and refresh tokens")
     @ApiResponses({
-        @io.swagger.v3.oas.annotations.responses.ApiResponse(
-            responseCode = "200",
-            description = "Token refreshed successfully, new tokens generated"
-        ),
+        @io.swagger.v3.oas.annotations.responses.ApiResponse(responseCode = "200",
+            description = "Token refreshed successfully, new tokens generated"),
         @io.swagger.v3.oas.annotations.responses.ApiResponse(
             responseCode = "400",
             description = "Validation failure on input fields",

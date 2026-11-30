@@ -29,7 +29,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class PlaceDiscoveryIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -64,12 +63,8 @@ class PlaceDiscoveryIntegrationTest {
         User stranger = account();
         other = login(stranger);
         province = UUID.randomUUID();
-        jdbc.update(
-            "INSERT INTO provinces(id,code,name) VALUES (?,?,?)",
-            province,
-            UUID.randomUUID().toString().substring(0, 8),
-            "Place QA"
-        );
+        jdbc.update("INSERT INTO provinces(id,code,name) VALUES (?,?,?)", province,
+            UUID.randomUUID().toString().substring(0, 8), "Place QA");
         place = insert("Hồ Xuân Hương", "Đường Trần Quốc Toản", "INTERNAL", null);
         second = insert("Quảng trường Lâm Viên", "Trần Quốc Toản, Đà Lạt", "INTERNAL", null);
         privatePlace = insert("Nhà riêng", "100/25 Quang Trung", "USER", owner);
@@ -80,42 +75,27 @@ class PlaceDiscoveryIntegrationTest {
 
     User account() {
         return users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("QA Places")
-                .passwordHash(passwords.encode("fixture-password"))
-                .emailVerifiedAt(clock.instant())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("QA Places")
+                .passwordHash(passwords.encode("fixture-password")).emailVerifiedAt(clock.instant()).build()
         );
     }
 
     String login(User user) throws Exception {
         return data(
-            mvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password"))
-                        )
-                )
+            mvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password")))
+            )
                 .andExpect(status().isOk())
         )
-            .path("accessToken")
-            .asText();
+            .path("accessToken").asText();
     }
 
     UUID insert(String name, String address, String source, UUID user) {
         UUID id = UUID.randomUUID();
         jdbc.update(
             "INSERT INTO places(id,name,address,latitude,longitude,province_id,source,owner_id) VALUES (?,?,?,11.94,108.44,?,?,?)",
-            id,
-            name,
-            address,
-            province,
-            source,
-            user
-        );
+            id, name, address, province, source, user);
         return id;
     }
 
@@ -137,36 +117,19 @@ class PlaceDiscoveryIntegrationTest {
     String createBody(List<UUID> places) throws Exception {
         LocalDate start = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).plusDays(3);
         return json.writeValueAsString(
-            Map.of(
-                "clientRequestId",
-                UUID.randomUUID(),
-                "title",
-                "QA Places",
-                "destination",
-                Map.of("name", "Đà Lạt", "provinceId", province),
-                "startDate",
-                start.toString(),
-                "endDate",
-                start.plusDays(2).toString(),
-                "timeZone",
-                "Asia/Ho_Chi_Minh",
-                "preferences",
-                List.of(),
-                "initialPlaceIds",
-                places
-            )
+            Map.of("clientRequestId", UUID.randomUUID(), "title", "QA Places", "destination",
+                Map.of("name", "Đà Lạt", "provinceId", province), "startDate", start.toString(), "endDate",
+                start.plusDays(2).toString(), "timeZone", "Asia/Ho_Chi_Minh", "preferences", List.of(), "initialPlaceIds",
+                places)
         );
     }
 
     JsonNode create(String auth, List<UUID> places) throws Exception {
         var result = data(
-            mvc
-                .perform(
-                    post("/api/v1/trips")
-                        .header("Authorization", "Bearer " + auth)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(createBody(places))
-                )
+            mvc.perform(
+                post("/api/v1/trips").header("Authorization", "Bearer " + auth).contentType(MediaType.APPLICATION_JSON)
+                    .content(createBody(places))
+            )
                 .andExpect(status().isCreated())
         );
         return result;
@@ -174,18 +137,14 @@ class PlaceDiscoveryIntegrationTest {
 
     ResultActions suggestions(String auth) throws Exception {
         return mvc.perform(
-            get("/api/v1/places/suggestions")
-                .header("Authorization", "Bearer " + auth)
-                .param("tripId", trip.toString())
+            get("/api/v1/places/suggestions").header("Authorization", "Bearer " + auth).param("tripId", trip.toString())
         );
     }
 
     ResultActions batch(String auth, List<UUID> ids) throws Exception {
         return mvc.perform(
-            post("/api/v1/trips/{id}/places/batch", trip)
-                .header("Authorization", "Bearer " + auth)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("placeIds", ids)))
+            post("/api/v1/trips/{id}/places/batch", trip).header("Authorization", "Bearer " + auth)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("placeIds", ids)))
         );
     }
 
@@ -200,12 +159,9 @@ class PlaceDiscoveryIntegrationTest {
     void unconfiguredMapboxReturnsActionableFailureWithoutCachingOrWrites() throws Exception {
         long before = jdbc.queryForObject("SELECT count(*) FROM places", Long.class);
         mvc.perform(
-            get("/api/v1/places/addresses")
-                .header("Authorization", "Bearer " + token)
-                .param("q", "100/25 Quang Trung")
+            get("/api/v1/places/addresses").header("Authorization", "Bearer " + token).param("q", "100/25 Quang Trung")
         )
-            .andExpect(status().isServiceUnavailable())
-            .andExpect(jsonPath("$.code").value("PLACE_004"))
+            .andExpect(status().isServiceUnavailable()).andExpect(jsonPath("$.code").value("PLACE_004"))
             .andExpect(header().string("Cache-Control", "private, no-store"));
         assertThat(jdbc.queryForObject("SELECT count(*) FROM places", Long.class)).isEqualTo(before);
     }
@@ -213,13 +169,10 @@ class PlaceDiscoveryIntegrationTest {
     @Test
     void provinceSuggestionsAreBoundedAndDoNotExposePrivatePlaces() throws Exception {
         var page = data(
-            mvc
-                .perform(
-                    get("/api/v1/places/suggestions")
-                        .header("Authorization", "Bearer " + token)
-                        .param("provinceId", province.toString())
-                        .param("size", "1")
-                )
+            mvc.perform(
+                get("/api/v1/places/suggestions").header("Authorization", "Bearer " + token)
+                    .param("provinceId", province.toString()).param("size", "1")
+            )
                 .andExpect(status().isOk())
         );
         assertThat(page.path("content").size()).isEqualTo(1);
@@ -236,41 +189,30 @@ class PlaceDiscoveryIntegrationTest {
         review(privatePlace, true); // A profile must not override a newly entered private place's visibility.
         suggestions(token).andExpect(jsonPath("$.data.totalElements").value(2));
         jdbc.update("UPDATE place_retrieval_profiles SET approved=false WHERE place_id=?", place);
-        suggestions(token)
-            .andExpect(jsonPath("$.data.totalElements").value(1))
+        suggestions(token).andExpect(jsonPath("$.data.totalElements").value(1))
             .andExpect(jsonPath("$.data.content[0].id").value(second.toString()));
         jdbc.update("DELETE FROM place_retrieval_profiles WHERE place_id=?", second);
-        suggestions(token)
-            .andExpect(jsonPath("$.data.totalElements").value(0))
+        suggestions(token).andExpect(jsonPath("$.data.totalElements").value(0))
             .andExpect(jsonPath("$.data.reason").value("EMPTY_CATALOG"));
     }
 
     @Test
     void accentInsensitiveLiteralSearchAndPagingValidation() throws Exception {
         mvc.perform(
-            get("/api/v1/places/suggestions")
-                .header("Authorization", "Bearer " + token)
-                .param("provinceId", province.toString())
-                .param("q", "  HO XUAN HUONG  ")
+            get("/api/v1/places/suggestions").header("Authorization", "Bearer " + token)
+                .param("provinceId", province.toString()).param("q", "  HO XUAN HUONG  ")
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.totalElements").value(1));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.totalElements").value(1));
         for (String text : List.of("%", "_", "\\"))
             mvc.perform(
-                get("/api/v1/places/suggestions")
-                    .header("Authorization", "Bearer " + token)
-                    .param("provinceId", province.toString())
-                    .param("q", text)
-            ).andExpect(jsonPath("$.data.totalElements").value(0));
+            get("/api/v1/places/suggestions").header("Authorization", "Bearer " + token)
+                .param("provinceId", province.toString()).param("q", text)
+        ).andExpect(jsonPath("$.data.totalElements").value(0));
         mvc.perform(
-            get("/api/v1/places/suggestions")
-                .header("Authorization", "Bearer " + token)
-                .param("size", "101")
+            get("/api/v1/places/suggestions").header("Authorization", "Bearer " + token).param("size", "101")
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            get("/api/v1/places/suggestions")
-                .header("Authorization", "Bearer " + token)
-                .param("locale", "fr")
+            get("/api/v1/places/suggestions").header("Authorization", "Bearer " + token).param("locale", "fr")
         ).andExpect(status().isBadRequest());
     }
 
@@ -284,18 +226,15 @@ class PlaceDiscoveryIntegrationTest {
     @Test
     void unlinkedDestinationIsAnExplicitEmptyResult() throws Exception {
         jdbc.update("UPDATE trips SET destination_province_id=null WHERE id=?", trip);
-        suggestions(token)
-            .andExpect(status().isOk())
+        suggestions(token).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.reason").value("DESTINATION_NOT_LINKED"));
     }
 
     @Test
     void unknownDetailStaysUnknownAndPrivateDetailDoesNotLeak() throws Exception {
         mvc.perform(get("/api/v1/places/{id}", place).header("Authorization", "Bearer " + token))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.openingStatus").value("UNKNOWN"))
-            .andExpect(jsonPath("$.data.admission").isEmpty())
-            .andExpect(jsonPath("$.data.photos.length()").value(0));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.openingStatus").value("UNKNOWN"))
+            .andExpect(jsonPath("$.data.admission").isEmpty()).andExpect(jsonPath("$.data.photos.length()").value(0));
         mvc.perform(get("/api/v1/places/{id}", privatePlace).header("Authorization", "Bearer " + token)).andExpect(
             status().isOk()
         );
@@ -312,9 +251,7 @@ class PlaceDiscoveryIntegrationTest {
         var created = create(token, List.of(place, privatePlace));
         assertThat(created.path("trip").path("readiness").path("unscheduledCount").asInt()).isEqualTo(2);
         mvc.perform(
-            post("/api/v1/trips")
-                .header("Authorization", "Bearer " + other)
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/trips").header("Authorization", "Bearer " + other).contentType(MediaType.APPLICATION_JSON)
                 .content(createBody(List.of(privatePlace)))
         ).andExpect(status().isBadRequest());
     }
@@ -327,10 +264,12 @@ class PlaceDiscoveryIntegrationTest {
         ).isZero();
         var first = data(batch(token, List.of(place, second)).andExpect(status().isOk()));
         var replay = data(batch(token, List.of(place, second)).andExpect(status().isOk()));
+
         for (int i = 0; i < 2; i++) {
             assertThat(replay.get(i).path("id")).isEqualTo(first.get(i).path("id"));
             assertThat(replay.get(i).path("plannedOrder")).isEqualTo(first.get(i).path("plannedOrder"));
         }
+
         assertThat(
             jdbc.queryForObject("SELECT count(*) FROM trip_places WHERE trip_id=?", Integer.class, trip)
         ).isEqualTo(2);
@@ -338,8 +277,7 @@ class PlaceDiscoveryIntegrationTest {
         batch(other, List.of(place)).andExpect(status().isNotFound());
         batch(token, List.of(place, place)).andExpect(status().isBadRequest());
         mvc.perform(
-            post("/api/v1/trips/{id}/places/batch", trip)
-                .header("Authorization", "Bearer " + token)
+            post("/api/v1/trips/{id}/places/batch", trip).header("Authorization", "Bearer " + token)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json.writeValueAsString(Map.of("placeIds", List.of(place), "ownerId", UUID.randomUUID())))
         ).andExpect(status().isBadRequest());
@@ -351,16 +289,12 @@ class PlaceDiscoveryIntegrationTest {
         jdbc.update("UPDATE trips SET status='CANCELLED' WHERE id=?", trip);
         batch(token, List.of(second)).andExpect(status().isConflict());
         mvc.perform(
-            post("/api/v1/trips/{id}/places", trip)
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("placeId", second)))
+            post("/api/v1/trips/{id}/places", trip).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("placeId", second)))
         ).andExpect(status().isConflict());
         mvc.perform(
-            put("/api/v1/trips/{trip}/places/{place}", trip, place)
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"notes\":\"No edit\"}")
+            put("/api/v1/trips/{trip}/places/{place}", trip, place).header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"notes\":\"No edit\"}")
         ).andExpect(status().isConflict());
         mvc.perform(
             delete("/api/v1/trips/{trip}/places/{place}", trip, place).header("Authorization", "Bearer " + token)
@@ -370,23 +304,18 @@ class PlaceDiscoveryIntegrationTest {
     @Test
     void legacyManualWritesArePrivateAndCannotBeAddedByAnotherOwner() throws Exception {
         var created = data(
-            mvc
-                .perform(
-                    post("/api/v1/trips/{id}/places", trip)
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"name\":\"My home\",\"latitude\":10.8,\"longitude\":106.6}")
-                )
+            mvc.perform(
+                post("/api/v1/trips/{id}/places", trip).header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"My home\",\"latitude\":10.8,\"longitude\":106.6}")
+            )
                 .andExpect(status().isCreated())
         );
         UUID id = UUID.fromString(created.path("placeId").asText());
         assertThat(jdbc.queryForObject("SELECT source FROM places WHERE id=?", String.class, id)).isEqualTo("USER");
         UUID theirs = UUID.fromString(create(other, List.of()).path("trip").path("id").asText());
         mvc.perform(
-            post("/api/v1/trips/{id}/places", theirs)
-                .header("Authorization", "Bearer " + other)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(json.writeValueAsString(Map.of("placeId", id)))
+            post("/api/v1/trips/{id}/places", theirs).header("Authorization", "Bearer " + other)
+                .contentType(MediaType.APPLICATION_JSON).content(json.writeValueAsString(Map.of("placeId", id)))
         ).andExpect(status().isNotFound());
     }
 }

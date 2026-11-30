@@ -24,7 +24,6 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 
 @ExtendWith(MockitoExtension.class)
 class CustomUserDetailsServiceTest {
-
     @Mock
     private UserRepository userRepository;
 
@@ -38,11 +37,7 @@ class CustomUserDetailsServiceTest {
     @DisplayName("loadUserByUsername should return CustomUserDetails with combined role and permissions")
     void loadUserByUsername_success() {
         String email = "test@gmail.com";
-        User mockUser = User.builder()
-            .fullName("Test User")
-            .email(email)
-            .passwordHash("hashed_secret")
-            .role(Role.USER)
+        User mockUser = User.builder().fullName("Test User").email(email).passwordHash("hashed_secret").role(Role.USER)
             .build();
 
         Set<String> mockPermissions = Set.of("place:read", "trip:read");
@@ -56,10 +51,7 @@ class CustomUserDetailsServiceTest {
         assertThat(userDetails.getUsername()).isEqualTo(email);
         assertThat(userDetails.getPassword()).isEqualTo("hashed_secret");
 
-        Set<String> authorityNames = userDetails
-            .getAuthorities()
-            .stream()
-            .map(GrantedAuthority::getAuthority)
+        Set<String> authorityNames = userDetails.getAuthorities().stream().map(GrantedAuthority::getAuthority)
             .collect(java.util.stream.Collectors.toSet());
 
         assertThat(authorityNames).containsExactlyInAnyOrder("ROLE_USER", "place:read", "trip:read");
@@ -75,7 +67,6 @@ class CustomUserDetailsServiceTest {
         when(userRepository.findByEmail(email)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> customUserDetailsService.loadUserByUsername(email))
-            .isInstanceOf(UsernameNotFoundException.class)
-            .hasMessageContaining("User not found with email: " + email);
+            .isInstanceOf(UsernameNotFoundException.class).hasMessageContaining("User not found with email: " + email);
     }
 }

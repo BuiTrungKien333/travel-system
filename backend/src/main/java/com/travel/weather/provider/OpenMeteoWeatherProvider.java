@@ -31,7 +31,6 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Component("openMeteoWeatherProvider")
 @Slf4j
 public class OpenMeteoWeatherProvider implements WeatherProvider {
-
     private final WeatherConfigProperties weatherConfig;
     private final ObjectMapper json;
     private final RestClient restClient;
@@ -57,12 +56,7 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
     }
 
     @Override
-    public WeatherForecastResult fetchForecast(
-        double latitude,
-        double longitude,
-        LocalDate startDate,
-        LocalDate endDate
-    ) {
+    public WeatherForecastResult fetchForecast(double latitude, double longitude, LocalDate startDate, LocalDate endDate) {
         LocalDate start = startDate != null ? startDate : LocalDate.now(com.travel.trip.service.TripCalendar.ZONE);
         LocalDate end = endDate != null ? endDate : start;
         if (end.isBefore(start) || java.time.temporal.ChronoUnit.DAYS.between(start, end) > 15) throw new AppException(
@@ -72,15 +66,11 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         String baseUrl = weatherConfig.getOpenMeteo().getBaseUrl();
         String timezone = weatherConfig.getOpenMeteo().getDefaultTimezone();
 
-        String uri = UriComponentsBuilder.fromUriString(baseUrl + "/forecast")
-            .queryParam("latitude", latitude)
+        String uri = UriComponentsBuilder.fromUriString(baseUrl + "/forecast").queryParam("latitude", latitude)
             .queryParam("longitude", longitude)
             .queryParam("hourly", "temperature_2m,precipitation_probability,rain,weather_code")
-            .queryParam("start_date", start.toString())
-            .queryParam("end_date", end.toString())
-            .queryParam("timezone", timezone)
-            .build()
-            .toUriString();
+            .queryParam("start_date", start.toString()).queryParam("end_date", end.toString())
+            .queryParam("timezone", timezone).build().toUriString();
 
         log.debug("Requesting Open-Meteo forecast from {} to {}", start, end);
 
@@ -98,16 +88,11 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         String baseUrl = weatherConfig.getOpenMeteo().getBaseUrl();
         String timezone = weatherConfig.getOpenMeteo().getDefaultTimezone();
 
-        String uri = UriComponentsBuilder.fromUriString(baseUrl + "/forecast")
-            .queryParam("latitude", latitude)
-            .queryParam("longitude", longitude)
-            .queryParam(
-                "current",
-                "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m"
-            )
-            .queryParam("timezone", timezone)
-            .build()
-            .toUriString();
+        String uri = UriComponentsBuilder.fromUriString(baseUrl + "/forecast").queryParam("latitude", latitude)
+            .queryParam("longitude", longitude).queryParam("current",
+            "temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,rain,weather_code,wind_speed_10m"
+        )
+            .queryParam("timezone", timezone).build().toUriString();
 
         log.debug("Requesting current Open-Meteo weather");
 
@@ -158,13 +143,8 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         return "open-meteo";
     }
 
-    private WeatherForecastResult mapToForecastResult(
-        double latitude,
-        double longitude,
-        OpenMeteoApiResponse response,
-        LocalDate startDate,
-        LocalDate endDate
-    ) {
+    private WeatherForecastResult mapToForecastResult(double latitude, double longitude, OpenMeteoApiResponse response,
+        LocalDate startDate, LocalDate endDate) {
         OpenMeteoHourlyDto hourlyDto = response.hourly();
         List<String> times = hourlyDto.time();
         List<Double> temps = hourlyDto.temperature2m();
@@ -199,9 +179,9 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         }
 
         require(!allHourly.isEmpty());
+
         // Nhóm các giờ theo từng ngày (LocalDate)
-        Map<LocalDate, List<HourlyWeather>> groupedByDate = allHourly
-            .stream()
+        Map<LocalDate, List<HourlyWeather>> groupedByDate = allHourly.stream()
             .collect(Collectors.groupingBy(h -> h.time().toLocalDate(), LinkedHashMap::new, Collectors.toList()));
 
         List<DailyWeatherSummary> dailySummaries = new ArrayList<>();
@@ -215,55 +195,29 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
             double totalRain = hours.stream().mapToDouble(HourlyWeather::rainMm).sum();
 
             // Tìm điều kiện thời tiết chủ đạo (xuất hiện nhiều nhất)
-            WeatherCondition dominant = hours
-                .stream()
-                .collect(Collectors.groupingBy(HourlyWeather::condition, Collectors.counting()))
-                .entrySet()
-                .stream()
-                .max(Map.Entry.comparingByValue())
-                .map(Map.Entry::getKey)
-                .orElse(WeatherCondition.CLEAR_SKY);
+            WeatherCondition dominant = hours.stream()
+                .collect(Collectors.groupingBy(HourlyWeather::condition, Collectors.counting())).entrySet().stream()
+                .max(Map.Entry.comparingByValue()).map(Map.Entry::getKey).orElse(WeatherCondition.CLEAR_SKY);
 
             // Tìm mức độ rủi ro cao nhất trong ngày
-            WeatherRiskLevel highestRisk = hours
-                .stream()
-                .map(HourlyWeather::riskLevel)
-                .max(Comparator.comparingInt(Enum::ordinal))
-                .orElse(WeatherRiskLevel.SAFE);
+            WeatherRiskLevel highestRisk = hours.stream().map(HourlyWeather::riskLevel)
+                .max(Comparator.comparingInt(Enum::ordinal)).orElse(WeatherRiskLevel.SAFE);
 
             dailySummaries.add(
-                new DailyWeatherSummary(
-                    date,
-                    roundOneDecimal(minTemp),
-                    roundOneDecimal(maxTemp),
-                    maxRainProb,
-                    roundOneDecimal(totalRain),
-                    dominant,
-                    highestRisk,
-                    hours
-                )
+                new DailyWeatherSummary(date, roundOneDecimal(minTemp), roundOneDecimal(maxTemp), maxRainProb,
+                    roundOneDecimal(totalRain), dominant, highestRisk, hours)
             );
         }
 
-        return new WeatherForecastResult(
-            latitude,
-            longitude,
-            response.timezone() != null ? response.timezone() : "Asia/Ho_Chi_Minh",
-            dailySummaries,
-            "open-meteo"
-        );
+        return new WeatherForecastResult(latitude, longitude,
+            response.timezone() != null ? response.timezone() : "Asia/Ho_Chi_Minh", dailySummaries, "open-meteo");
     }
 
     private CurrentWeather mapToCurrentWeather(double latitude, double longitude, OpenMeteoCurrentDto dto) {
         require(
-            dto.time() != null &&
-                dto.temperature2m() != null &&
-                dto.apparentTemperature() != null &&
-                dto.relativeHumidity2m() != null &&
-                (dto.rain() != null || dto.precipitation() != null) &&
-                dto.windSpeed10m() != null &&
-                dto.isDay() != null &&
-                dto.weatherCode() != null
+            dto.time() != null && dto.temperature2m() != null && dto.apparentTemperature() != null &&
+            dto.relativeHumidity2m() != null && (dto.rain() != null || dto.precipitation() != null) &&
+            dto.windSpeed10m() != null && dto.isDay() != null && dto.weatherCode() != null
         );
         LocalDateTime time = LocalDateTime.parse(dto.time(), DateTimeFormatter.ISO_LOCAL_DATE_TIME);
         double temp = dto.temperature2m();
@@ -272,36 +226,16 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
         double rain = dto.rain() != null ? dto.rain() : dto.precipitation();
         double wind = dto.windSpeed10m();
         require(
-            temperature(temp) &&
-                temperature(apparentTemp) &&
-                humidity >= 0 &&
-                humidity <= 100 &&
-                Double.isFinite(rain) &&
-                rain >= 0 &&
-                Double.isFinite(wind) &&
-                wind >= 0 &&
-                (dto.isDay() == 0 || dto.isDay() == 1)
+            temperature(temp) && temperature(apparentTemp) && humidity >= 0 && humidity <= 100 && Double.isFinite(rain) &&
+            rain >= 0 && Double.isFinite(wind) && wind >= 0 && (dto.isDay() == 0 || dto.isDay() == 1)
         );
         boolean isDay = dto.isDay() == 1;
         int code = dto.weatherCode();
         WeatherCondition condition = WeatherCondition.fromWmoCode(code);
         WeatherRiskLevel risk = WeatherRiskLevel.evaluate(condition, temp, rain > 0 ? 80 : 10);
 
-        return new CurrentWeather(
-            latitude,
-            longitude,
-            time,
-            temp,
-            apparentTemp,
-            humidity,
-            rain,
-            wind,
-            isDay,
-            code,
-            condition,
-            risk,
-            null
-        );
+        return new CurrentWeather(latitude, longitude, time, temp, apparentTemp, humidity, rain, wind, isDay, code,
+            condition, risk, null);
     }
 
     private double roundOneDecimal(double val) {
@@ -309,13 +243,8 @@ public class OpenMeteoWeatherProvider implements WeatherProvider {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
-    public record OpenMeteoApiResponse(
-        Double latitude,
-        Double longitude,
-        String timezone,
-        OpenMeteoHourlyDto hourly,
-        OpenMeteoCurrentDto current
-    ) {}
+    public record OpenMeteoApiResponse(Double latitude, Double longitude, String timezone, OpenMeteoHourlyDto hourly,
+        OpenMeteoCurrentDto current) {}
 
     @JsonIgnoreProperties(ignoreUnknown = true)
     public record OpenMeteoHourlyDto(

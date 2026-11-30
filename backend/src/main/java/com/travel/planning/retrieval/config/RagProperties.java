@@ -12,7 +12,6 @@ import org.springframework.context.annotation.Profile;
 @Getter
 @Setter
 public class RagProperties {
-
     private String apiKey = "";
     private String embeddingModel = "gemini-embedding-001";
     private String intentModel = "gemini-3.5-flash";

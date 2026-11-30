@@ -17,7 +17,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor
 public class ItineraryDaySettings {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
@@ -66,12 +65,7 @@ public class ItineraryDaySettings {
 
     public DaySettings snapshot() {
         return new DaySettings(
-            originName == null
-                ? null
-                : new DaySettings.Origin(originName, originAddress, originLatitude, originLongitude),
-            departureTime,
-            returnToStart,
-            travelMode
-        );
+            originName == null ? null : new DaySettings.Origin(originName, originAddress, originLatitude, originLongitude),
+            departureTime, returnToStart, travelMode);
     }
 }

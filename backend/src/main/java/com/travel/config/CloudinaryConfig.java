@@ -13,7 +13,6 @@ import org.springframework.util.StringUtils;
 
 @Configuration
 public class CloudinaryConfig {
-
     @Value("${app.cloudinary.cloud-name:}")
     private String cloudName;
 
@@ -32,7 +31,6 @@ public class CloudinaryConfig {
     }
 
     static class Configured implements Condition {
-
         @Override
         public boolean matches(ConditionContext context, AnnotatedTypeMetadata metadata) {
             var environment = context.getEnvironment();

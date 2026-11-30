@@ -11,7 +11,6 @@ import org.springframework.security.core.userdetails.UserDetails;
 
 @Getter
 public class CustomUserDetails implements UserDetails {
-
     private final UUID id;
     private final String email;
     private final String password;
@@ -40,6 +39,7 @@ public class CustomUserDetails implements UserDetails {
         if (user.getRole() != null) {
             authList.add(new SimpleGrantedAuthority(user.getRole().getAuthority()));
         }
+
         if (permissions != null) {
             for (String perm : permissions) {
                 if (perm != null && !perm.isBlank()) {
@@ -47,6 +47,7 @@ public class CustomUserDetails implements UserDetails {
                 }
             }
         }
+
         this.authorities = List.copyOf(authList);
     }
 
@@ -57,14 +58,8 @@ public class CustomUserDetails implements UserDetails {
         this.fullName = null;
         this.role = role;
         this.authorities = authorities != null ? List.copyOf(authorities) : List.of();
-        this.permissions =
-            authorities != null
-                ? authorities
-                      .stream()
-                      .map(GrantedAuthority::getAuthority)
-                      .filter(auth -> !auth.startsWith("ROLE_"))
-                      .collect(Collectors.toUnmodifiableSet())
-                : Set.of();
+        this.permissions = authorities != null ? authorities.stream().map(GrantedAuthority::getAuthority)
+            .filter(auth -> !auth.startsWith("ROLE_")).collect(Collectors.toUnmodifiableSet()) : Set.of();
         this.isDeleted = false;
         this.sessionVersion = 0;
     }

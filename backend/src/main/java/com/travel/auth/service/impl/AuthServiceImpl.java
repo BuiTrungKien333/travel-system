@@ -32,7 +32,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @RequiredArgsConstructor
 public class AuthServiceImpl implements AuthService {
-
     // BCrypt vẫn chạy khi email không tồn tại để hạn chế phân biệt tài khoản qua thời gian phản hồi.
     private static final String DUMMY_PASSWORD_HASH = "$2a$10$71iAveyKYFu0t2qhxc91UuFh1HfNYqzmzAwyfWDtxN3Pv1ZuDv7Tm";
     private final UserRepository userRepository;
@@ -52,12 +51,8 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
         }
 
-        User user = User.builder()
-            .fullName(request.getFullName().trim())
-            .email(email)
-            .passwordHash(passwordEncoder.encode(request.getPassword()))
-            .role(Role.USER)
-            .build();
+        User user = User.builder().fullName(request.getFullName().trim()).email(email)
+            .passwordHash(passwordEncoder.encode(request.getPassword())).role(Role.USER).build();
 
         try {
             user = userRepository.saveAndFlush(user);
@@ -71,8 +66,10 @@ public class AuthServiceImpl implements AuthService {
                     throw new AppException(ErrorCode.USER_ALREADY_EXISTS);
                 }
             }
+
             throw exception;
         }
+
         emailActions.sendInitialVerification(user, locale);
         return new RegistrationResponse(true, emailProperties.resendCooldown().toSeconds());
     }
@@ -81,14 +78,13 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         User user = userRepository.lockByEmail(normalizeEmail(request.getEmail())).orElse(null);
-        boolean passwordMatches = passwordEncoder.matches(
-            request.getPassword(),
-            user != null && user.getPasswordHash() != null ? user.getPasswordHash() : DUMMY_PASSWORD_HASH
-        );
+        boolean passwordMatches = passwordEncoder.matches(request.getPassword(),
+            user != null && user.getPasswordHash() != null ? user.getPasswordHash() : DUMMY_PASSWORD_HASH);
 
         if (user == null || user.getPasswordHash() == null || !passwordMatches) {
             throw new AppException(ErrorCode.INVALID_CREDENTIALS);
         }
+
         requireActiveUser(user);
         return tokenIssuer.issue(user);
     }
@@ -98,6 +94,7 @@ public class AuthServiceImpl implements AuthService {
     public AuthResponse refreshToken(RefreshTokenRequest request) {
         final Claims claims;
         final UUID userId;
+
         try {
             claims = jwtUtils.extractAllClaims(request.getRefreshToken(), TokenType.REFRESH_TOKEN);
             String claimedUserId = claims.get("userId", String.class);
@@ -110,8 +107,7 @@ public class AuthServiceImpl implements AuthService {
             throw new AppException(ErrorCode.INVALID_REFRESH_TOKEN);
         }
 
-        User user = userRepository
-            .lockById(userId)
+        User user = userRepository.lockById(userId)
             .orElseThrow(() -> new AppException(ErrorCode.INVALID_REFRESH_TOKEN));
 
         requireActiveUser(user);
@@ -133,6 +129,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public void logout(RefreshTokenRequest request) {
         refreshTokenRepository.revoke(hashToken(request.getRefreshToken()));
+
         // TODO: Nên thêm thu hồi access token theo phiên nếu cần đăng xuất có hiệu lực ngay trên server;
         // hiện token còn hiệu lực đến khi hết hạn. Có thể dùng session version hoặc Redis khi chạy nhiều instance.
     }

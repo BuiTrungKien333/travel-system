@@ -41,7 +41,6 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Trips", description = "Private trips and their place lists")
 @SecurityRequirement(name = "bearerAuth")
 public class TripController {
-
     private final TripCrudService tripCrudService;
     private final TripService tripPlacesService;
 
@@ -50,10 +49,12 @@ public class TripController {
     public ResponseEntity<ApiResponse<TripResponses.Read>> create(@Valid @RequestBody CreateTripRequest request) {
         var result = tripCrudService.create(request);
         var response = ApiResponse.success(result.result());
+
         if (result.created()) {
             URI location = URI.create("/api/v1/trips/" + result.result().trip().id());
             return ResponseEntity.created(location).body(response);
         }
+
         return ResponseEntity.ok(response);
     }
 
@@ -138,10 +139,8 @@ public class TripController {
     }
 
     @PutMapping("/{tripId}/places/{placeId}")
-    @Operation(
-        summary = "Update trip-specific place metadata",
-        description = "Does not modify the shared Place. Omitted/null fields are preserved"
-    )
+    @Operation(summary = "Update trip-specific place metadata",
+        description = "Does not modify the shared Place. Omitted/null fields are preserved")
     public ApiResponse<TripPlaceResponse> updatePlace(
         @PathVariable UUID tripId,
         @PathVariable UUID placeId,
@@ -154,10 +153,8 @@ public class TripController {
 
     @DeleteMapping("/{tripId}/places/{placeId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    @Operation(
-        summary = "Remove a place from a trip",
-        description = "Deletes only the link; preserves the shared Place and all memories"
-    )
+    @Operation(summary = "Remove a place from a trip",
+        description = "Deletes only the link; preserves the shared Place and all memories")
     public void removePlace(@PathVariable UUID tripId, @PathVariable UUID placeId) {
         tripPlacesService.removePlace(SecurityUtils.getCurrentUserId(), tripId, placeId);
     }

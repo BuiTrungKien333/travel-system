@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class WeatherConditionTest {
-
     @Test
     @DisplayName("fromWmoCode should correctly map standard WMO codes")
     void fromWmoCode_mapsCorrectly() {

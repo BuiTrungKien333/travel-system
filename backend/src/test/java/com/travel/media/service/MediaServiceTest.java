@@ -27,7 +27,6 @@ import org.springframework.web.multipart.MultipartFile;
 
 @ExtendWith(MockitoExtension.class)
 class MediaServiceTest {
-
     @Mock
     private Cloudinary cloudinary;
 
@@ -56,11 +55,8 @@ class MediaServiceTest {
     @DisplayName("Upload single image succeeds")
     void uploadImage_Success() throws IOException {
         var bytes = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(
-            new java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_RGB),
-            "jpeg",
-            bytes
-        );
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_RGB),
+            "jpeg", bytes);
         MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", bytes.toByteArray());
 
         Map<String, Object> cloudinaryResult = new HashMap<>();
@@ -87,11 +83,8 @@ class MediaServiceTest {
     @Test
     void uploadWithoutStorageConfigurationReturnsUnavailableWithoutCallingProvider() throws IOException {
         var bytes = new java.io.ByteArrayOutputStream();
-        javax.imageio.ImageIO.write(
-            new java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_RGB),
-            "jpeg",
-            bytes
-        );
+        javax.imageio.ImageIO.write(new java.awt.image.BufferedImage(8, 6, java.awt.image.BufferedImage.TYPE_INT_RGB),
+            "jpeg", bytes);
         MockMultipartFile file = new MockMultipartFile("file", "test.jpg", "image/jpeg", bytes.toByteArray());
         assertThatThrownBy(() -> mediaService.uploadImage(file, userId)).isInstanceOfSatisfying(
             AppException.class,
@@ -108,26 +101,18 @@ class MediaServiceTest {
     void uploadImage_EmptyFile_ThrowsException() {
         MockMultipartFile file = new MockMultipartFile("file", "empty.jpg", "image/jpeg", new byte[0]);
 
-        assertThatThrownBy(() -> mediaService.uploadImage(file, userId))
-            .isInstanceOf(AppException.class)
+        assertThatThrownBy(() -> mediaService.uploadImage(file, userId)).isInstanceOf(AppException.class)
             .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.UPLOAD_FILE_EMPTY));
     }
 
     @Test
     @DisplayName("Upload image throws exception when file type is invalid")
     void uploadImage_InvalidType_ThrowsException() {
-        MockMultipartFile file = new MockMultipartFile(
-            "file",
-            "document.pdf",
-            "application/pdf",
-            "dummy pdf content".getBytes()
-        );
+        MockMultipartFile file = new MockMultipartFile("file", "document.pdf", "application/pdf",
+            "dummy pdf content".getBytes());
 
-        assertThatThrownBy(() -> mediaService.uploadImage(file, userId))
-            .isInstanceOf(AppException.class)
-            .satisfies(ex ->
-                assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.UPLOAD_INVALID_FILE_TYPE)
-            );
+        assertThatThrownBy(() -> mediaService.uploadImage(file, userId)).isInstanceOf(AppException.class)
+            .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.UPLOAD_INVALID_FILE_TYPE));
     }
 
     @Test

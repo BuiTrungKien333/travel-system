@@ -19,7 +19,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "OPENING_HOURS_RULE")
 public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
-
     private static final DateTimeFormatter TIME_FORMAT = DateTimeFormatter.ofPattern("HH:mm");
 
     @Override
@@ -44,11 +43,8 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                         item.arrivalTime(),
                         IssueCategory.UNVERIFIED_HOURS,
                         IssueSeverity.INFO,
-                        String.format(
-                            "Địa điểm '%s' chưa có số liệu xác minh giờ hoạt động vào ngày %s.",
-                            item.placeName(),
-                            item.displayDate()
-                        ),
+                        String.format("Địa điểm '%s' chưa có số liệu xác minh giờ hoạt động vào ngày %s.", item.placeName(),
+                            item.displayDate()),
                         "Chưa xác minh được giờ hoạt động. Du khách nên kiểm tra lại thông tin trên trang chính thức hoặc liên hệ trước khi đến.",
                         Map.of("status", PlaceOpeningStatus.UNVERIFIED.name())
                     )
@@ -65,12 +61,8 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                         item.arrivalTime(),
                         IssueCategory.CLOSING_TIME_CONFLICT,
                         IssueSeverity.CRITICAL,
-                        String.format(
-                            "Địa điểm '%s' đóng cửa cả ngày vào %s (%s).",
-                            item.placeName(),
-                            item.displayDate().getDayOfWeek(),
-                            item.displayDate()
-                        ),
+                        String.format("Địa điểm '%s' đóng cửa cả ngày vào %s (%s).", item.placeName(),
+                            item.displayDate().getDayOfWeek(), item.displayDate()),
                         "Thay thế bằng địa điểm khác hoặc dời lịch tham quan sang ngày có mở cửa.",
                         Map.of("status", PlaceOpeningStatus.CLOSED.name(), "date", item.displayDate().toString())
                     )
@@ -88,20 +80,10 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                 DaySchedule effectiveSchedule = item.weeklyOpeningHours().findEffectiveSchedule(item.arrivalTime());
                 if (effectiveSchedule.status() == PlaceOpeningStatus.CLOSED) {
                     issues.add(
-                        new DetectedIssue(
-                            item.placeId(),
-                            item.placeName(),
-                            item.arrivalTime(),
-                            IssueCategory.CLOSING_TIME_CONFLICT,
-                            IssueSeverity.CRITICAL,
-                            String.format(
-                                "Địa điểm '%s' đóng cửa vào %s.",
-                                item.placeName(),
-                                item.arrivalTime().getDayOfWeek()
-                            ),
-                            "Thay đổi thứ tự hoặc dời sang ngày khác.",
-                            Map.of("status", PlaceOpeningStatus.CLOSED.name())
-                        )
+                        new DetectedIssue(item.placeId(), item.placeName(), item.arrivalTime(),
+                            IssueCategory.CLOSING_TIME_CONFLICT, IssueSeverity.CRITICAL,
+                            String.format("Địa điểm '%s' đóng cửa vào %s.", item.placeName(), item.arrivalTime().getDayOfWeek()),
+                            "Thay đổi thứ tự hoặc dời sang ngày khác.", Map.of("status", PlaceOpeningStatus.CLOSED.name()))
                     );
                     continue;
                 } else if (effectiveSchedule.status() == PlaceOpeningStatus.UNVERIFIED) {
@@ -112,17 +94,15 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             item.arrivalTime(),
                             IssueCategory.UNVERIFIED_HOURS,
                             IssueSeverity.INFO,
-                            String.format(
-                                "Địa điểm '%s' chưa xác minh được giờ hoạt động cho %s.",
-                                item.placeName(),
-                                item.arrivalTime().getDayOfWeek()
-                            ),
+                            String.format("Địa điểm '%s' chưa xác minh được giờ hoạt động cho %s.", item.placeName(),
+                                item.arrivalTime().getDayOfWeek()),
                             "Nên kiểm tra lại trước khi đến.",
                             Map.of("status", PlaceOpeningStatus.UNVERIFIED.name())
                         )
                     );
                     continue;
                 }
+
                 open = effectiveSchedule.openTime();
                 close = effectiveSchedule.closeTime();
                 isOvernight = effectiveSchedule.isOvernight();
@@ -151,23 +131,13 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             IssueSeverity.CRITICAL,
                             String.format(
                                 "Địa điểm '%s' đóng cửa lúc %s, nhưng thời gian đến dự kiến là %s (đến muộn %d phút).",
-                                item.placeName(),
-                                close.format(TIME_FORMAT),
-                                arrival.format(TIME_FORMAT),
-                                minutesLate
-                            ),
+                                item.placeName(), close.format(TIME_FORMAT), arrival.format(TIME_FORMAT), minutesLate),
                             "Đảo thứ tự tham quan lên sớm hơn trước giờ đóng cửa hoặc thay thế bằng địa điểm mở cửa buổi tối.",
-                            Map.of(
-                                "openingTime",
-                                open.toString(),
-                                "closingTime",
-                                close.toString(),
-                                "arrivalTime",
-                                arrival.toString()
-                            )
+                            Map.of("openingTime", open.toString(), "closingTime", close.toString(), "arrivalTime", arrival.toString())
                         )
                     );
                 }
+
                 // Ca 2: Đến trước giờ mở cửa
                 else if (arrival.isBefore(open)) {
                     long waitMinutes = Duration.between(arrival, open).toMinutes();
@@ -181,23 +151,13 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             severity,
                             String.format(
                                 "Thời gian đến dự kiến (%s) trước giờ mở cửa của '%s' (%s). Du khách sẽ phải chờ %d phút.",
-                                arrival.format(TIME_FORMAT),
-                                item.placeName(),
-                                open.format(TIME_FORMAT),
-                                waitMinutes
-                            ),
+                                arrival.format(TIME_FORMAT), item.placeName(), open.format(TIME_FORMAT), waitMinutes),
                             "Lùi giờ xuất phát hoặc thêm thời gian nghỉ ngơi trước khi đến.",
-                            Map.of(
-                                "openingTime",
-                                open.toString(),
-                                "closingTime",
-                                close.toString(),
-                                "waitMinutes",
-                                waitMinutes
-                            )
+                            Map.of("openingTime", open.toString(), "closingTime", close.toString(), "waitMinutes", waitMinutes)
                         )
                     );
                 }
+
                 // Ca 3: Đến khi mở cửa nhưng thời gian tham quan vượt quá giờ đóng cửa (bị cắt ngắn)
                 else if (departure.isAfter(close)) {
                     long truncatedMinutes = Duration.between(close, departure).toMinutes();
@@ -217,25 +177,19 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             ),
                             String.format(
                                 "Rút ngắn thời lượng tham quan hoặc đến sớm hơn trước %s để có trọn vẹn %d phút trải nghiệm.",
-                                close.minusMinutes(item.durationMinutes()).format(TIME_FORMAT),
-                                item.durationMinutes()
-                            ),
-                            Map.of(
-                                "openingTime",
-                                open.toString(),
-                                "closingTime",
-                                close.toString(),
-                                "departureTime",
-                                departure.toString()
-                            )
+                                close.minusMinutes(item.durationMinutes()).format(TIME_FORMAT), item.durationMinutes()),
+                            Map.of("openingTime", open.toString(), "closingTime", close.toString(), "departureTime",
+                                departure.toString())
                         )
                     );
                 }
             }
+
             // Xử lý ca qua đêm (ví dụ: Thứ Bảy 18:00 - Chủ Nhật 02:00)
             else {
                 // Đang ngoài giờ mở cửa nếu rơi vào ban ngày giữa [close, open) (ví dụ 02:00 -> 18:00)
                 boolean isOpen = arrival.isAfter(open) || arrival.isBefore(close);
+
                 if (!isOpen) {
                     issues.add(
                         new DetectedIssue(
@@ -246,20 +200,10 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             IssueSeverity.CRITICAL,
                             String.format(
                                 "Địa điểm '%s' chỉ mở từ %s đến %s hôm sau, thời điểm đến lúc %s đang ngoài giờ hoạt động.",
-                                item.placeName(),
-                                open.format(TIME_FORMAT),
-                                close.format(TIME_FORMAT),
-                                arrival.format(TIME_FORMAT)
-                            ),
+                                item.placeName(), open.format(TIME_FORMAT), close.format(TIME_FORMAT),
+                                arrival.format(TIME_FORMAT)),
                             "Sắp xếp ghé thăm địa điểm này vào khung giờ mở cửa buổi tối.",
-                            Map.of(
-                                "openingTime",
-                                open.toString(),
-                                "closingTime",
-                                close.toString(),
-                                "arrivalTime",
-                                arrival.toString()
-                            )
+                            Map.of("openingTime", open.toString(), "closingTime", close.toString(), "arrivalTime", arrival.toString())
                         )
                     );
                 } else if (arrival.isBefore(close) && departure.isAfter(close)) {
@@ -274,20 +218,10 @@ public class OpeningHoursRuleChecker implements ScheduleRuleChecker {
                             IssueSeverity.IMPORTANT,
                             String.format(
                                 "Thời gian tham quan tại '%s' kéo dài đến %s, nhưng ca qua đêm kết thúc lúc %s (bị cắt ngắn %d phút).",
-                                item.placeName(),
-                                departure.format(TIME_FORMAT),
-                                close.format(TIME_FORMAT),
-                                truncatedMinutes
-                            ),
+                                item.placeName(), departure.format(TIME_FORMAT), close.format(TIME_FORMAT), truncatedMinutes),
                             "Đến sớm hơn trong ca qua đêm để trọn vẹn trải nghiệm.",
-                            Map.of(
-                                "openingTime",
-                                open.toString(),
-                                "closingTime",
-                                close.toString(),
-                                "departureTime",
-                                departure.toString()
-                            )
+                            Map.of("openingTime", open.toString(), "closingTime", close.toString(), "departureTime",
+                                departure.toString())
                         )
                     );
                 }

@@ -16,21 +16,13 @@ import org.springframework.stereotype.Service;
 @Service
 @RequiredArgsConstructor
 public class WeatherServiceImpl implements WeatherService {
-
     private final WeatherProviderFactory providerFactory;
 
     @Override
-    public WeatherForecastResult getForecast(
-        double latitude,
-        double longitude,
-        LocalDate startDate,
-        LocalDate endDate
-    ) {
+    public WeatherForecastResult getForecast(double latitude, double longitude, LocalDate startDate, LocalDate endDate) {
         validateCoordinates(latitude, longitude);
         if (
-            startDate == null ||
-            endDate == null ||
-            endDate.isBefore(startDate) ||
+            startDate == null || endDate == null || endDate.isBefore(startDate) ||
             java.time.temporal.ChronoUnit.DAYS.between(startDate, endDate) > 15
         ) throw new AppException(ErrorCode.VALIDATION_ERROR);
         WeatherProvider provider = providerFactory.getProvider();
@@ -42,6 +34,7 @@ public class WeatherServiceImpl implements WeatherService {
         if (dateTime == null) {
             return Optional.empty();
         }
+
         LocalDate date = dateTime.toLocalDate();
         WeatherForecastResult result = getForecast(latitude, longitude, date, date);
         return result.getForecastAt(dateTime);
@@ -56,9 +49,7 @@ public class WeatherServiceImpl implements WeatherService {
 
     private void validateCoordinates(double latitude, double longitude) {
         if (
-            !Double.isFinite(latitude) ||
-            !Double.isFinite(longitude) ||
-            Math.abs(latitude) > 90 ||
+            !Double.isFinite(latitude) || !Double.isFinite(longitude) || Math.abs(latitude) > 90 ||
             Math.abs(longitude) > 180
         ) throw new AppException(ErrorCode.VALIDATION_ERROR);
     }

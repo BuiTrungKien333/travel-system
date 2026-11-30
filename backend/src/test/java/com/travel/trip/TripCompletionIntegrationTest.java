@@ -34,7 +34,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import({ TestcontainersConfiguration.class, TripCrudIntegrationTest.FixedTime.class })
 class TripCompletionIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -65,24 +64,17 @@ class TripCompletionIntegrationTest {
     String loginNewUser() throws Exception {
         String password = UUID.randomUUID() + ".Ab1";
         var user = users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("Trip tester")
-                .passwordHash(encoder.encode(password))
-                .emailVerifiedAt(Instant.now())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("Trip tester")
+                .passwordHash(encoder.encode(password)).emailVerifiedAt(Instant.now()).build()
         );
         return data(
-            mvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", password)))
-                )
+            mvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", password)))
+            )
                 .andExpect(status().isOk())
         )
-            .path("accessToken")
-            .asText();
+            .path("accessToken").asText();
     }
 
     JsonNode data(ResultActions action) throws Exception {
@@ -91,36 +83,23 @@ class TripCompletionIntegrationTest {
 
     JsonNode trip(String start) throws Exception {
         return data(
-            mvc
-                .perform(
-                    post("/api/v1/trips")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(
-                                Map.of(
-                                    "clientRequestId",
-                                    UUID.randomUUID(),
-                                    "destination",
-                                    Map.of("name", "Đà Lạt"),
-                                    "startDate",
-                                    start,
-                                    "endDate",
-                                    "2026-11-24"
-                                )
-                            )
-                        )
+            mvc.perform(
+                post("/api/v1/trips").header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                    json.writeValueAsString(
+                        Map.of("clientRequestId", UUID.randomUUID(), "destination", Map.of("name", "Đà Lạt"), "startDate", start,
+                            "endDate", "2026-11-24")
+                    )
                 )
+            )
                 .andExpect(status().isCreated())
         ).path("trip");
     }
 
     ResultActions complete(String id, String body) throws Exception {
         return mvc.perform(
-            post("/api/v1/trips/" + id + "/complete")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(body)
+            post("/api/v1/trips/" + id + "/complete").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body)
         );
     }
 
@@ -132,9 +111,7 @@ class TripCompletionIntegrationTest {
         jdbc.update("INSERT INTO places(id,name,latitude,longitude) VALUES (?,'Stop',11.94,108.44)", place);
         jdbc.update(
             "INSERT INTO trip_places(trip_id,place_id,visited,estimated_duration,notes) VALUES (?,?,false,60,'Keep this')",
-            id,
-            place
-        );
+            id, place);
 
         var result = data(complete(id.toString(), "{\"version\":0}").andExpect(status().isOk())).path("trip");
         assertThat(result.path("status").asText()).isEqualTo("COMPLETED");
@@ -144,34 +121,21 @@ class TripCompletionIntegrationTest {
         assertThat(result.path("endDate")).isEqualTo(before.path("endDate"));
         assertThat(result.path("days")).isEqualTo(before.path("days"));
         assertThat(
-            jdbc.queryForObject(
-                "SELECT visited FROM trip_places WHERE trip_id=? AND place_id=?",
-                Boolean.class,
-                id,
-                place
-            )
+            jdbc.queryForObject("SELECT visited FROM trip_places WHERE trip_id=? AND place_id=?", Boolean.class, id, place)
         ).isFalse();
         assertThat(
             jdbc.queryForObject("SELECT notes FROM trip_places WHERE trip_id=? AND place_id=?", String.class, id, place)
         ).isEqualTo("Keep this");
-        mvc.perform(get("/api/v1/home/dashboard").header("Authorization", "Bearer " + token))
-            .andExpect(status().isOk())
+        mvc.perform(get("/api/v1/home/dashboard").header("Authorization", "Bearer " + token)).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.state").value("RETURNING"));
         var page = data(
-            mvc
-                .perform(
-                    get("/api/v1/trips")
-                        .param("mode", "RECAP")
-                        .header("Authorization", "Bearer " + token)
-                )
+            mvc.perform(get("/api/v1/trips").param("mode", "RECAP").header("Authorization", "Bearer " + token))
                 .andExpect(status().isOk())
         );
         assertThat(page.path("content").get(0).path("id").asText()).isEqualTo(id.toString());
         mvc.perform(
-            put("/api/v1/trips/" + id + "/itinerary/days/2026-11-02")
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"expectedTripVersion\":1,\"stops\":[]}")
+            put("/api/v1/trips/" + id + "/itinerary/days/2026-11-02").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content("{\"expectedTripVersion\":1,\"stops\":[]}")
         ).andExpect(status().isConflict());
     }
 
@@ -187,13 +151,10 @@ class TripCompletionIntegrationTest {
     void staleVersionDoesNotComplete() throws Exception {
         String id = trip("2026-11-02").path("id").asText();
         mvc.perform(
-            patch("/api/v1/trips/" + id)
-                .header("Authorization", "Bearer " + token)
-                .contentType(MediaType.APPLICATION_JSON)
+            patch("/api/v1/trips/" + id).header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
                 .content("{\"version\":0,\"title\":\"Updated\"}")
         ).andExpect(status().isOk());
-        complete(id, "{\"version\":0}")
-            .andExpect(status().isConflict())
+        complete(id, "{\"version\":0}").andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("TRIP_002"));
         assertThat(
             jdbc.queryForObject("SELECT status FROM trips WHERE id=?", String.class, UUID.fromString(id))
@@ -203,15 +164,12 @@ class TripCompletionIntegrationTest {
     @Test
     void plannedCancelledAndExpiredTripsCannotBeCompletedEarly() throws Exception {
         String id = trip("2026-11-20").path("id").asText();
-        complete(id, "{\"version\":0}")
-            .andExpect(status().isConflict())
+        complete(id, "{\"version\":0}").andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("TRIP_006"));
         jdbc.update("UPDATE trips SET status='CANCELLED' WHERE id=?", UUID.fromString(id));
         complete(id, "{\"version\":0}").andExpect(status().isConflict());
-        jdbc.update(
-            "UPDATE trips SET status='PLANNING',start_date='2026-10-30',end_date='2026-11-01' WHERE id=?",
-            UUID.fromString(id)
-        );
+        jdbc.update("UPDATE trips SET status='PLANNING',start_date='2026-10-30',end_date='2026-11-01' WHERE id=?",
+            UUID.fromString(id));
         complete(id, "{\"version\":0}").andExpect(status().isConflict());
     }
 
@@ -223,9 +181,7 @@ class TripCompletionIntegrationTest {
         complete(id, "{\"version\":0}").andExpect(status().isNotFound());
         token = original;
         mvc.perform(
-            delete("/api/v1/trips/" + id)
-                .param("version", "0")
-                .header("Authorization", "Bearer " + token)
+            delete("/api/v1/trips/" + id).param("version", "0").header("Authorization", "Bearer " + token)
         ).andExpect(status().isNoContent());
         complete(id, "{\"version\":0}").andExpect(status().isNotFound());
     }
@@ -234,9 +190,7 @@ class TripCompletionIntegrationTest {
     void requestRequiresAuthenticationAndStrictNonnegativeIntegerVersion() throws Exception {
         String id = trip("2026-11-02").path("id").asText();
         mvc.perform(
-            post("/api/v1/trips/" + id + "/complete")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"version\":0}")
+            post("/api/v1/trips/" + id + "/complete").contentType(MediaType.APPLICATION_JSON).content("{\"version\":0}")
         ).andExpect(status().isUnauthorized());
         for (String body : List.of(
             "{}",
@@ -256,8 +210,7 @@ class TripCompletionIntegrationTest {
         UUID place = UUID.randomUUID();
         jdbc.update("INSERT INTO places(id,name,latitude,longitude) VALUES (?,'Stop',11.94,108.44)", place);
         jdbc.update("INSERT INTO trip_places(trip_id,place_id,visited) VALUES (?,?,true)", UUID.fromString(id), place);
-        mvc.perform(get("/api/v1/trips/" + id).header("Authorization", "Bearer " + token))
-            .andExpect(status().isOk())
+        mvc.perform(get("/api/v1/trips/" + id).header("Authorization", "Bearer " + token)).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.trip.mode").value("LIVE"));
     }
 }

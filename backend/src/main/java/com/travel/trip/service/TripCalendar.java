@@ -9,7 +9,6 @@ import java.time.temporal.ChronoUnit;
  * Pure calendar logic; tests pass a fixed Clock, never the fixture date.
  */
 public final class TripCalendar {
-
     public static final ZoneId ZONE = ZoneId.of("Asia/Ho_Chi_Minh");
 
     private TripCalendar() {}
@@ -22,6 +21,7 @@ public final class TripCalendar {
         if (start == null || end == null || end.isBefore(start)) {
             return 0;
         }
+
         long count = ChronoUnit.DAYS.between(start, end) + 1;
         return count > 365 ? 0 : Math.toIntExact(count);
     }
@@ -30,12 +30,15 @@ public final class TripCalendar {
         if ("CANCELLED".equals(status)) {
             return "CANCELLED";
         }
+
         if ("COMPLETED".equals(status)) {
             return "RECAP";
         }
+
         if (days(start, end) == 0 || today.isBefore(start)) {
             return "PLANNING";
         }
+
         return today.isAfter(end) ? "RECAP" : "LIVE";
     }
 }

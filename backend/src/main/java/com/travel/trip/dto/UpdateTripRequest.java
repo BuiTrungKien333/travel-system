@@ -17,14 +17,9 @@ import java.util.Set;
 /**
  * Presence is separate from value: omitted fields stay unchanged; explicit null clears nullable metadata.
  */
-@JsonAutoDetect(
-    fieldVisibility = JsonAutoDetect.Visibility.NONE,
-    getterVisibility = JsonAutoDetect.Visibility.NONE,
-    isGetterVisibility = JsonAutoDetect.Visibility.NONE,
-    setterVisibility = JsonAutoDetect.Visibility.PUBLIC_ONLY
-)
+@JsonAutoDetect(fieldVisibility = JsonAutoDetect.Visibility.NONE, getterVisibility = JsonAutoDetect.Visibility.NONE,
+    isGetterVisibility = JsonAutoDetect.Visibility.NONE, setterVisibility = JsonAutoDetect.Visibility.PUBLIC_ONLY)
 public final class UpdateTripRequest {
-
     @NotNull
     @Min(0)
     private Long version;
@@ -63,6 +58,7 @@ public final class UpdateTripRequest {
         if (value.isBlank()) {
             throw new IllegalArgumentException("Title must not be blank");
         }
+
         title = value.trim();
         fields.add("title");
     }

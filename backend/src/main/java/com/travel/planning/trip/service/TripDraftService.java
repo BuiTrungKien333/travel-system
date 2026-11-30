@@ -31,7 +31,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 @Service
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class TripDraftService {
-
     private final TripRepository trips;
     private final TripPlaceRepository links;
     private final ItineraryRepository itineraries;
@@ -44,19 +43,10 @@ public class TripDraftService {
     private final Clock clock;
     private final TransactionTemplate tx;
 
-    public TripDraftService(
-        TripRepository trips,
-        TripPlaceRepository links,
-        ItineraryRepository itineraries,
-        PlaceRepository places,
-        ItineraryService itineraryService,
-        DraftService generator,
-        PlaceRetrievalService retrieval,
-        TripDraftRepository drafts,
-        ObjectMapper mapper,
-        Clock clock,
-        PlatformTransactionManager manager
-    ) {
+    public TripDraftService(TripRepository trips, TripPlaceRepository links, ItineraryRepository itineraries,
+        PlaceRepository places, ItineraryService itineraryService, DraftService generator,
+        PlaceRetrievalService retrieval, TripDraftRepository drafts, ObjectMapper mapper, Clock clock,
+        PlatformTransactionManager manager) {
         this.trips = trips;
         this.links = links;
         this.itineraries = itineraries;
@@ -78,31 +68,21 @@ public class TripDraftService {
                 drafts.lockOwner(owner); // Serializes the per-owner generation budget across trips/instances.
                 var trip = owned(owner, tripId);
                 var previous = drafts.find(tripId, owner, request.clientRequestId(), true);
+
                 if (previous.isPresent()) {
-                    if (!previous.get().requestJson().equals(json)) throw new AppException(
-                        ErrorCode.TRIP_REQUEST_CONFLICT
-                    );
+                    if (!previous.get().requestJson().equals(json)) throw new AppException(ErrorCode.TRIP_REQUEST_CONFLICT);
                     return previous.get();
                 }
+
                 eligible(trip);
-                if (trip.getVersion() != request.expectedTripVersion()) throw new AppException(
-                    ErrorCode.ITINERARY_CHANGED
-                );
+                if (trip.getVersion() != request.expectedTripVersion()) throw new AppException(ErrorCode.ITINERARY_CHANGED);
                 validateInput(trip, request.input());
                 if (drafts.recentRequests(owner, clock.instant().minusSeconds(60)) >= 3) throw new AppException(
                     ErrorCode.AI_RATE_LIMIT_EXCEEDED
                 );
                 UUID id = UUID.randomUUID();
-                drafts.insert(
-                    id,
-                    tripId,
-                    owner,
-                    request.clientRequestId(),
-                    json,
-                    trip.getVersion(),
-                    drafts.revision(tripId),
-                    clock.instant()
-                );
+                drafts.insert(id, tripId, owner, request.clientRequestId(), json, trip.getVersion(),
+                    drafts.revision(tripId), clock.instant());
                 created[0] = true;
                 return drafts.find(tripId, owner, id, false).orElseThrow();
             })
@@ -118,13 +98,10 @@ public class TripDraftService {
                     unchanged(trip, row);
                     eligible(trip);
                     String provinceCode = tripProvinceCode(trip);
-                    Set<UUID> proposedIds = proposal.days().stream()
-                        .flatMap(day -> day.stops().stream())
-                        .map(stop -> stop.place().placeId())
-                        .collect(Collectors.toSet());
+                    Set<UUID> proposedIds = proposal.days().stream().flatMap(day -> day.stops().stream())
+                        .map(stop -> stop.place().placeId()).collect(Collectors.toSet());
                     Set<UUID> allowedIds = retrieval.candidates(proposedIds, provinceCode).stream()
-                        .map(PlaceCandidate::placeId)
-                        .collect(Collectors.toSet());
+                        .map(PlaceCandidate::placeId).collect(Collectors.toSet());
                     validateProposal(trip, proposal, provinceCode, allowedIds);
                     drafts.complete(row.id(), write(proposal));
                     return response(drafts.find(tripId, owner, row.id(), false).orElseThrow());
@@ -133,16 +110,14 @@ public class TripDraftService {
         } catch (RuntimeException failure) {
             try {
                 tx.executeWithoutResult(s ->
-                    drafts.failed(
-                        row.id(),
-                        failure instanceof AppException app
-                            ? app.getErrorCode().name()
-                            : ErrorCode.INTERNAL_SERVER_ERROR.name()
+                    drafts.failed(row.id(),
+                        failure instanceof AppException app ? app.getErrorCode().name() : ErrorCode.INTERNAL_SERVER_ERROR.name()
                     )
                 );
             } catch (RuntimeException persistenceFailure) {
                 failure.addSuppressed(persistenceFailure);
             }
+
             throw failure;
         }
     }
@@ -157,9 +132,7 @@ public class TripDraftService {
     public TripDraftResponse latest(UUID owner, UUID tripId) {
         return tx.execute(s -> {
             owned(owner, tripId);
-            return drafts
-                .latest(tripId, owner, clock.instant())
-                .map(id -> response(find(owner, tripId, id)))
+            return drafts.latest(tripId, owner, clock.instant()).map(id -> response(find(owner, tripId, id)))
                 .orElse(null);
         });
     }
@@ -173,99 +146,72 @@ public class TripDraftService {
             unchanged(trip, row);
             eligible(trip);
             if (!draft.canApply()) throw new AppException(ErrorCode.AI_VALIDATION_FAILED);
-            if (!replaceExisting && itineraries.findFirstByTripIdOrderByUpdatedAtDescIdAsc(tripId)
-                .map(itinerary -> !itinerary.getItems().isEmpty())
-                .orElse(false)) {
+            if (
+                !replaceExisting && itineraries.findFirstByTripIdOrderByUpdatedAtDescIdAsc(tripId)
+                    .map(itinerary -> !itinerary.getItems().isEmpty()).orElse(false)
+            ) {
                 throw new AppException(ErrorCode.PLANNING_DRAFT_REPLACEMENT_REQUIRED);
             }
+
             var proposal = draft.proposal();
             String provinceCode = tripProvinceCode(trip);
-            var stops = proposal
-                .days()
-                .stream()
-                .flatMap(d -> d.stops().stream())
-                .toList();
+            var stops = proposal.days().stream().flatMap(d -> d.stops().stream()).toList();
             var ids = stops.stream().map(stop -> stop.place().placeId()).collect(Collectors.toSet());
-            Map<UUID, PlaceCandidate> current = retrieval
-                .candidates(ids, provinceCode)
-                .stream()
+            Map<UUID, PlaceCandidate> current = retrieval.candidates(ids, provinceCode).stream()
                 .collect(Collectors.toMap(PlaceCandidate::placeId, p -> p));
             for (var stop : stops) {
-                if (!stop.place().equals(current.get(stop.place().placeId()))) throw new AppException(
-                    ErrorCode.ITINERARY_CHANGED
-                );
+                if (!stop.place().equals(current.get(stop.place().placeId()))) throw new AppException(ErrorCode.ITINERARY_CHANGED);
             }
+
             validateProposal(trip, proposal, provinceCode, current.keySet());
-            var entities = places
-                .findAllByIdIn(ids)
-                .stream()
-                .collect(Collectors.toMap(p -> p.getId(), p -> p));
+            var entities = places.findAllByIdIn(ids).stream().collect(Collectors.toMap(p -> p.getId(), p -> p));
             if (entities.size() != ids.size()) throw new AppException(ErrorCode.ITINERARY_CHANGED);
-            Set<UUID> existing = links
-                .findByTripId(tripId)
-                .stream()
-                .map(p -> p.getPlace().getId())
+            Set<UUID> existing = links.findByTripId(tripId).stream().map(p -> p.getPlace().getId())
                 .collect(Collectors.toSet());
             links.saveAll(
-                ids
-                    .stream()
-                    .filter(placeId -> !existing.contains(placeId))
-                    .map(placeId -> TripPlace.builder().trip(trip).place(entities.get(placeId)).build())
-                    .toList()
+                ids.stream().filter(placeId -> !existing.contains(placeId))
+                    .map(placeId -> TripPlace.builder().trip(trip).place(entities.get(placeId)).build()).toList()
             );
             links.flush();
             List<ItineraryDayRequest> days = new ArrayList<>();
+
             for (var day : proposal.days()) {
                 List<ItineraryStopRequest> savedStops = new ArrayList<>();
                 for (var stop : day.stops())
-                    savedStops.add(
-                        new ItineraryStopRequest(
-                            stop.place().placeId(),
-                            savedStops.size(),
-                            stop.visitStart(),
-                            (int) Duration.between(stop.visitStart(), stop.departure()).toMinutes(),
-                            null
-                        )
-                    );
+                savedStops.add(
+                    new ItineraryStopRequest(stop.place().placeId(), savedStops.size(), stop.visitStart(),
+                        (int) Duration.between(stop.visitStart(), stop.departure()).toMinutes(), null)
+                );
                 days.add(new ItineraryDayRequest(day.date(), savedStops));
             }
+
             itineraryService.save(owner, tripId, new SaveItineraryRequest(days));
             var itinerary = itineraries.findFirstByTripIdOrderByUpdatedAtDescIdAsc(tripId).orElseThrow();
-            Set<LocalDate> plannedDates = proposal.days().stream().map(DraftResponse.Day::date)
-                .collect(Collectors.toSet());
+            Set<LocalDate> plannedDates = proposal.days().stream().map(DraftResponse.Day::date).collect(Collectors.toSet());
             itinerary.getDaySettings().removeIf(settings -> !plannedDates.contains(settings.getDate()));
+
             for (var day : proposal.days()) {
-                var settings = itinerary
-                    .getDaySettings()
-                    .stream()
-                    .filter(d -> d.getDate().equals(day.date()))
-                    .findFirst()
-                    .orElseGet(() -> {
-                        var added = new ItineraryDaySettings(itinerary, day.date());
-                        itinerary.getDaySettings().add(added);
-                        return added;
-                    });
+                var settings = itinerary.getDaySettings().stream().filter(d -> d.getDate().equals(day.date()))
+                    .findFirst().orElseGet(() -> {
+                    var added = new ItineraryDaySettings(itinerary, day.date());
+                    itinerary.getDaySettings().add(added);
+                    return added;
+                });
                 var origin = draft.input().origin();
                 settings.update(
-                    new DaySettings(
-                        new DaySettings.Origin(origin.name(), null, origin.latitude(), origin.longitude()),
-                        day.start().toLocalTime(),
-                        Boolean.TRUE.equals(draft.input().roundTrip()),
-                        DaySettings.TravelMode.DRIVE
-                    )
+                    new DaySettings(new DaySettings.Origin(origin.name(), null, origin.latitude(), origin.longitude()),
+                        day.start().toLocalTime(), Boolean.TRUE.equals(draft.input().roundTrip()),
+                        DaySettings.TravelMode.DRIVE)
                 );
                 for (var item : itinerary.getItems())
-                    if (item.getDate().equals(day.date())) {
-                        var stop = day
-                            .stops()
-                            .stream()
-                            .filter(p -> p.place().placeId().equals(item.getPlace().getId()))
-                            .findFirst()
-                            .orElseThrow();
-                        item.setDistanceFromPrevious(stop.distanceKm());
-                        item.setTravelTimeFromPrevious(stop.transitMinutes());
-                    }
+                if (item.getDate().equals(day.date())) {
+                    var stop = day.stops().stream().filter(p -> p.place().placeId().equals(item.getPlace().getId()))
+                        .findFirst().orElseThrow();
+                    item.setDistanceFromPrevious(stop.distanceKm());
+                    item.setTravelTimeFromPrevious(stop.transitMinutes());
+                }
             }
+
             itineraries.saveAndFlush(itinerary);
             drafts.applied(id, clock.instant());
             return itineraryService.get(owner, tripId);
@@ -277,35 +223,24 @@ public class TripDraftService {
     }
 
     private TripDraftRepository.Row find(UUID owner, UUID tripId, UUID id) {
-        return drafts
-            .find(tripId, owner, id, false)
-            .orElseThrow(() -> new AppException(ErrorCode.PLANNING_DRAFT_NOT_FOUND));
+        return drafts.find(tripId, owner, id, false).orElseThrow(() -> new AppException(ErrorCode.PLANNING_DRAFT_NOT_FOUND));
     }
 
     private void unchanged(Trip trip, TripDraftRepository.Row row) {
-        if (
-            trip.getVersion() != row.tripVersion() || !drafts.revision(trip.getId()).equals(row.revision())
-        ) throw new AppException(ErrorCode.ITINERARY_CHANGED);
+        if (trip.getVersion() != row.tripVersion() || !drafts.revision(trip.getId()).equals(row.revision())) throw new AppException(
+            ErrorCode.ITINERARY_CHANGED
+        );
     }
 
     private void eligible(Trip trip) {
         if (
-            trip.getStatus() == com.travel.trip.enums.TripStatus.ACTIVE ||
-            !"PLANNING".equals(
-                TripCalendar.mode(
-                    trip.getStatus().name(),
-                    trip.getStartDate(),
-                    trip.getEndDate(),
-                    TripCalendar.today(clock)
-                )
+            trip.getStatus() == com.travel.trip.enums.TripStatus.ACTIVE || !"PLANNING".equals(
+                TripCalendar.mode(trip.getStatus().name(), trip.getStartDate(), trip.getEndDate(), TripCalendar.today(clock))
             )
         ) throw new AppException(ErrorCode.TRIP_READ_ONLY);
         if (
-            tripProvinceCode(trip) == null ||
-            trip.getStartDate() == null ||
-            trip.getEndDate() == null ||
-            numberOfDays(trip) < 1 ||
-            numberOfDays(trip) > DraftLimits.MAX_DAYS
+            tripProvinceCode(trip) == null || trip.getStartDate() == null || trip.getEndDate() == null ||
+            numberOfDays(trip) < 1 || numberOfDays(trip) > DraftLimits.MAX_DAYS
         ) throw new AppException(ErrorCode.PLANNING_UNSUPPORTED_TRIP);
     }
 
@@ -330,32 +265,33 @@ public class TripDraftService {
     }
 
     private void validateProposal(Trip trip, DraftResponse proposal, String expectedProvince, Set<UUID> allowedPlaceIds) {
+        // Intent extraction can fail before there is any itinerary or province to validate.
         if (
-            expectedProvince == null ||
-            proposal.analysis() == null ||
+            proposal.analysis() == null && proposal.days().isEmpty() &&
+            ("NEEDS_INPUT".equals(proposal.status()) || "NEEDS_STRUCTURED_INPUT".equals(proposal.status()))
+        ) return;
+        if (
+            expectedProvince == null || proposal.analysis() == null ||
             !Objects.equals(expectedProvince, proposal.analysis().provinceCode())
         ) throw new AppException(ErrorCode.INVALID_ITINERARY);
         if (
-            proposal.analysis() != null &&
-            proposal.analysis().intent() != null &&
+            proposal.analysis() != null && proposal.analysis().intent() != null &&
             proposal.analysis().intent().numberOfDays() != null &&
             proposal.analysis().intent().numberOfDays() != numberOfDays(trip)
         ) throw new AppException(ErrorCode.INVALID_ITINERARY);
         Set<LocalDate> dates = new HashSet<>();
         Set<UUID> ids = new HashSet<>();
+
         for (var day : proposal.days()) {
             if (
-                day.date().isBefore(trip.getStartDate()) ||
-                day.date().isAfter(trip.getEndDate()) ||
-                !dates.add(day.date())
+                day.date().isBefore(trip.getStartDate()) || day.date().isAfter(trip.getEndDate()) || !dates.add(day.date())
             ) throw new AppException(ErrorCode.INVALID_ITINERARY);
             for (var stop : day.stops())
                 if (
-                    !allowedPlaceIds.contains(stop.place().placeId()) ||
-                    !ids.add(stop.place().placeId()) ||
-                    (!day.blocked() && !stop.visitStart().toLocalDate().equals(day.date())) ||
-                    !stop.departure().isAfter(stop.visitStart())
-                ) throw new AppException(ErrorCode.INVALID_ITINERARY);
+                !allowedPlaceIds.contains(stop.place().placeId()) || !ids.add(stop.place().placeId()) ||
+                (!day.blocked() && !stop.visitStart().toLocalDate().equals(day.date())) ||
+                !stop.departure().isAfter(stop.visitStart())
+            ) throw new AppException(ErrorCode.INVALID_ITINERARY);
         }
     }
 
@@ -364,29 +300,16 @@ public class TripDraftService {
             ErrorCode.PLANNING_DRAFT_EXPIRED
         );
         if (
-            row.failureCode() != null ||
-            (row.responseJson() == null && !row.createdAt().plusSeconds(120).isAfter(clock.instant()))
+            row.failureCode() != null || (row.responseJson() == null && !row.createdAt().plusSeconds(120).isAfter(clock.instant()))
         ) throw new AppException(ErrorCode.PLANNING_DRAFT_FAILED);
         if (row.responseJson() == null) throw new AppException(ErrorCode.PLANNING_DRAFT_PENDING);
         var proposal = read(row.responseJson(), DraftResponse.class);
-        boolean canApply =
-            row.appliedAt() == null &&
-            "READY_WITH_WARNINGS".equals(proposal.status()) &&
-            proposal.issues().stream().noneMatch(DraftResponse.Problem::blocking) &&
-            proposal.days().stream().noneMatch(DraftResponse.Day::blocked) &&
-            proposal
-                .days()
-                .stream()
-                .anyMatch(d -> !d.stops().isEmpty());
-        return new TripDraftResponse(
-            row.id(),
-            row.tripId(),
-            row.expiresAt(),
-            row.appliedAt() != null,
-            canApply,
-            read(row.requestJson(), CreateTripDraftRequest.class).input(),
-            proposal
-        );
+        boolean canApply = row.appliedAt() == null && "READY_WITH_WARNINGS".equals(proposal.status()) &&
+        proposal.issues().stream().noneMatch(DraftResponse.Problem::blocking) &&
+        proposal.days().stream().noneMatch(DraftResponse.Day::blocked) && proposal.days().stream()
+            .anyMatch(d -> !d.stops().isEmpty());
+        return new TripDraftResponse(row.id(), row.tripId(), row.expiresAt(), row.appliedAt() != null, canApply,
+            read(row.requestJson(), CreateTripDraftRequest.class).input(), proposal);
     }
 
     private String write(Object value) {

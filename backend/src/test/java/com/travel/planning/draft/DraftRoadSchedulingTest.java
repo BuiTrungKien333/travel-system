@@ -20,13 +20,9 @@ import java.util.*;
 import org.junit.jupiter.api.Test;
 
 class DraftRoadSchedulingTest {
-
     final MapboxDirectionsService maps = mock(MapboxDirectionsService.class);
     final DraftTimelinePlanner planner = new DraftTimelinePlanner(
-        new HeldKarpSolver(new HaversineDistanceMatrixService()),
-        new TimelineEngine(),
-        new ObjectMapper()
-    );
+        new HeldKarpSolver(new HaversineDistanceMatrixService()), new TimelineEngine(), new ObjectMapper());
     final DraftSchedulingService scheduling = new DraftSchedulingService(planner, maps);
     final List<com.travel.planning.retrieval.model.PlaceCandidate> points = List.of(candidate(1), candidate(2));
 
@@ -49,8 +45,7 @@ class DraftRoadSchedulingTest {
         var schedule = schedule(true, "17:00", Set.of(), List.of(ids()));
         var day = schedule.days().getFirst();
         assertThat(schedule.routeSource()).isEqualTo("MAPBOX_DRIVING");
-        assertThat(day.stops())
-            .extracting(s -> s.place().placeId())
+        assertThat(day.stops()).extracting(s -> s.place().placeId())
             .containsExactly(points.get(1).placeId(), points.get(0).placeId());
         assertThat(day.stops().getFirst().arrival()).isEqualTo(DATE.atTime(8, 2));
         assertThat(day.stops().getFirst().distanceKm()).isEqualTo(1.2);
@@ -117,9 +112,7 @@ class DraftRoadSchedulingTest {
             p -> p.blocking() && p.code().equals("ROUTE_UNAVAILABLE")
         );
         assertThat(schedule.days().getFirst().stops()).isEmpty();
-        assertThat(schedule.unassigned())
-            .hasSize(2)
-            .allMatch(p -> p.reason().equals("REQUIRED_PLACE_UNREACHABLE"));
+        assertThat(schedule.unassigned()).hasSize(2).allMatch(p -> p.reason().equals("REQUIRED_PLACE_UNREACHABLE"));
     }
 
     @Test
@@ -178,47 +171,21 @@ class DraftRoadSchedulingTest {
             )
         );
         var schedule = schedule(true, "10:30", Set.of(), List.of(ids(), List.of()));
-        assertThat(schedule.days())
-            .hasSize(2)
-            .allMatch(d -> !d.blocked());
+        assertThat(schedule.days()).hasSize(2).allMatch(d -> !d.blocked());
         assertThat(schedule.repairPasses()).isPositive();
         verify(maps, times(1)).matrix(anyList(), any());
     }
 
     private List<UUID> ids() {
-        return points
-            .stream()
-            .map(p -> p.placeId())
-            .toList();
+        return points.stream().map(p -> p.placeId()).toList();
     }
 
-    private DraftSchedulingService.Schedule schedule(
-        boolean roundTrip,
-        String end,
-        Set<UUID> required,
-        List<List<UUID>> groups
-    ) {
+    private DraftSchedulingService.Schedule schedule(boolean roundTrip, String end, Set<UUID> required,
+        List<List<UUID>> groups) {
         var request = new GenerateDraftRequest("fixture", DATE, ORIGIN, roundTrip, 0);
-        var intent = new TravelIntent(
-            "Đà Nẵng",
-            groups.size(),
-            List.of("CULTURE"),
-            List.of(),
-            "08:00",
-            end,
-            "BALANCED",
-            List.of(),
-            List.of(),
-            Map.of()
-        );
-        return scheduling.schedule(
-            request,
-            intent,
-            new DraftAllocation(groups, Map.of(), "AI", null),
-            points,
-            entities(points),
-            required,
-            scheduling.travelMatrix(request, points)
-        );
+        var intent = new TravelIntent("Đà Nẵng", groups.size(), List.of("CULTURE"), List.of(), "08:00", end, "BALANCED",
+            List.of(), List.of(), Map.of());
+        return scheduling.schedule(request, intent, new DraftAllocation(groups, Map.of(), "AI", null), points,
+            entities(points), required, scheduling.travelMatrix(request, points));
     }
 }

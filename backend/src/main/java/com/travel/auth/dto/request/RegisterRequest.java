@@ -16,7 +16,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Request payload for registering a new user account")
 public class RegisterRequest {
-
     @NotBlank(message = "Full name is required")
     @Size(max = 100, message = "Full name must not exceed 100 characters")
     @Schema(description = "User's full name", example = "John Doe", maxLength = 100)
@@ -31,11 +30,7 @@ public class RegisterRequest {
     @NotBlank(message = "Password is required")
     @Size(min = 8, max = 50, message = "Password must be between 8 and 50 characters")
     @Utf8ByteLength
-    @Schema(
-        description = "Account password (8–50 characters, at most 72 UTF-8 bytes)",
-        example = "Password123@",
-        minLength = 8,
-        maxLength = 50
-    )
+    @Schema(description = "Account password (8–50 characters, at most 72 UTF-8 bytes)", example = "Password123@",
+        minLength = 8, maxLength = 50)
     String password;
 }

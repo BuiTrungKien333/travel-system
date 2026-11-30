@@ -23,6 +23,7 @@ public record AiCopilotAnalysisResult(
         } else if (recommendationCards.size() > 3) {
             recommendationCards = recommendationCards.subList(0, 3); // Giới hạn tối đa 3 thẻ
         }
+
         if (aiProvider == null || aiProvider.isBlank()) {
             aiProvider = "gemini";
         }

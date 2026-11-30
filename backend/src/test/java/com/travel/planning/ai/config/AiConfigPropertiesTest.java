@@ -6,7 +6,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class AiConfigPropertiesTest {
-
     @Test
     @DisplayName("Default properties should be properly initialized")
     void testDefaultProperties() {

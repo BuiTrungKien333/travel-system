@@ -29,7 +29,6 @@ import org.springframework.web.context.WebApplicationContext;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class DestinationCatalogIntegrationTest {
-
     @Autowired
     WebApplicationContext context;
 
@@ -61,37 +60,25 @@ class DestinationCatalogIntegrationTest {
     void setup() throws Exception {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
         var user = users.saveAndFlush(
-            User.builder()
-                .email(UUID.randomUUID() + "@example.com")
-                .fullName("Fixture")
-                .passwordHash(passwords.encode("fixture-password"))
-                .emailVerifiedAt(clock.instant())
-                .build()
+            User.builder().email(UUID.randomUUID() + "@example.com").fullName("Fixture")
+                .passwordHash(passwords.encode("fixture-password")).emailVerifiedAt(clock.instant()).build()
         );
         token = data(
-            mvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password"))
-                        )
-                )
+            mvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("email", user.getEmail(), "password", "fixture-password")))
+            )
                 .andExpect(status().isOk())
         )
-            .path("accessToken")
-            .asText();
+            .path("accessToken").asText();
         prefix = "catalog-" + UUID.randomUUID().toString().substring(0, 8);
         code = UUID.randomUUID().toString().replace("-", "").substring(0, 7);
+
         for (int i = 0; i < 3; i++) {
             UUID id = UUID.randomUUID();
             ids.add(id);
-            jdbc.update(
-                "INSERT INTO provinces(id,code,name) VALUES (?,?,?)",
-                id,
-                code + i,
-                prefix + List.of(" Lâm Đồng", " Hà Nội", " 100%_\\poi").get(i)
-            );
+            jdbc.update("INSERT INTO provinces(id,code,name) VALUES (?,?,?)", id, code + i,
+                prefix + List.of(" Lâm Đồng", " Hà Nội", " 100%_\\poi").get(i));
         }
     }
 
@@ -101,11 +88,8 @@ class DestinationCatalogIntegrationTest {
 
     private ResultActions list(String query, int page, int size) throws Exception {
         return mvc.perform(
-            get("/api/v1/destinations")
-                .header("Authorization", "Bearer " + token)
-                .param("q", query)
-                .param("page", "" + page)
-                .param("size", "" + size)
+            get("/api/v1/destinations").header("Authorization", "Bearer " + token).param("q", query)
+                .param("page", "" + page).param("size", "" + size)
         );
     }
 
@@ -133,25 +117,20 @@ class DestinationCatalogIntegrationTest {
 
     @Test
     void searchHandlesVietnameseWithoutAccentsCaseCodeAndTrim() throws Exception {
-        list("  " + prefix.toUpperCase(Locale.ROOT) + " LAM DONG  ", 0, 20)
-            .andExpect(status().isOk())
+        list("  " + prefix.toUpperCase(Locale.ROOT) + " LAM DONG  ", 0, 20).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content[0].id").value(ids.get(0).toString()))
             .andExpect(jsonPath("$.data.totalElements").value(1));
-        list(code + "1", 0, 20)
-            .andExpect(status().isOk())
+        list(code + "1", 0, 20).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.content[0].id").value(ids.get(1).toString()));
-        list(" ".repeat(150) + prefix, 0, 20)
-            .andExpect(status().isOk())
+        list(" ".repeat(150) + prefix, 0, 20).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.totalElements").value(3));
     }
 
     @Test
     void wildcardAndBackslashQueriesAreLiteralAndSqlPayloadIsData() throws Exception {
-        list(prefix + " 100%_\\", 0, 20)
-            .andExpect(status().isOk())
+        list(prefix + " 100%_\\", 0, 20).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.totalElements").value(1));
-        list(prefix + "' OR 1=1 --", 0, 20)
-            .andExpect(status().isOk())
+        list(prefix + "' OR 1=1 --", 0, 20).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.totalElements").value(0));
     }
 
@@ -161,70 +140,43 @@ class DestinationCatalogIntegrationTest {
         list(prefix, -1, 20).andExpect(status().isBadRequest());
         list("a".repeat(121), 0, 20).andExpect(status().isBadRequest());
         mvc.perform(
-            get("/api/v1/destinations")
-                .header("Authorization", "Bearer " + token)
-                .param("page", "oops")
+            get("/api/v1/destinations").header("Authorization", "Bearer " + token).param("page", "oops")
         ).andExpect(status().isBadRequest());
     }
 
     @Test
     void emptySearchReturnsARealEmptyPageWithoutInventedSuggestions() throws Exception {
-        list(UUID.randomUUID().toString(), 0, 20)
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.content.length()").value(0))
-            .andExpect(jsonPath("$.data.totalElements").value(0))
+        list(UUID.randomUUID().toString(), 0, 20).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content.length()").value(0)).andExpect(jsonPath("$.data.totalElements").value(0))
             .andExpect(jsonPath("$.data.totalPages").value(0));
-        mvc.perform(get("/api/v1/destinations").header("Authorization", "Bearer " + token))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.page").value(0))
-            .andExpect(jsonPath("$.data.size").value(20));
+        mvc.perform(get("/api/v1/destinations").header("Authorization", "Bearer " + token)).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.page").value(0)).andExpect(jsonPath("$.data.size").value(20));
     }
 
     @Test
     void selectedCatalogIdRoundTripsThroughTripCreateAndEditWhileCustomNamesRemainSupported() throws Exception {
-        var option = data(list(code + "0", 0, 20).andExpect(status().isOk()))
-            .path("content")
-            .get(0);
-        String start = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh")))
-            .plusDays(1)
-            .toString();
+        var option = data(list(code + "0", 0, 20).andExpect(status().isOk())).path("content").get(0);
+        String start = LocalDate.now(clock.withZone(ZoneId.of("Asia/Ho_Chi_Minh"))).plusDays(1).toString();
         var trip = data(
-            mvc
-                .perform(
-                    post("/api/v1/trips")
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(
-                            json.writeValueAsString(
-                                Map.of(
-                                    "clientRequestId",
-                                    UUID.randomUUID(),
-                                    "destination",
-                                    Map.of(
-                                        "name",
-                                        option.path("name").asText(),
-                                        "provinceId",
-                                        option.path("id").asText()
-                                    ),
-                                    "startDate",
-                                    start,
-                                    "endDate",
-                                    start
-                                )
-                            )
-                        )
+            mvc.perform(
+                post("/api/v1/trips").header("Authorization", "Bearer " + token).contentType(MediaType.APPLICATION_JSON)
+                    .content(
+                    json.writeValueAsString(
+                        Map.of("clientRequestId", UUID.randomUUID(), "destination",
+                            Map.of("name", option.path("name").asText(), "provinceId", option.path("id").asText()), "startDate", start,
+                            "endDate", start)
+                    )
                 )
+            )
                 .andExpect(status().isCreated())
         ).path("trip");
         assertThat(trip.path("destination").path("provinceId").asText()).isEqualTo(ids.get(0).toString());
         var updated = data(
-            mvc
-                .perform(
-                    patch("/api/v1/trips/" + trip.path("id").asText())
-                        .header("Authorization", "Bearer " + token)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(json.writeValueAsString(Map.of("version", 0, "destination", Map.of("name", "Đà Lạt"))))
-                )
+            mvc.perform(
+                patch("/api/v1/trips/" + trip.path("id").asText()).header("Authorization", "Bearer " + token)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(json.writeValueAsString(Map.of("version", 0, "destination", Map.of("name", "Đà Lạt"))))
+            )
                 .andExpect(status().isOk())
         ).path("trip");
         assertThat(updated.path("destination").path("name").asText()).isEqualTo("Đà Lạt");

@@ -16,7 +16,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "FALLBACK_AI_COPILOT_GENERATOR")
 public class FallbackAiCopilotGenerator {
-
     public AiCopilotAnalysisResult generateFallback(AiCopilotPromptContext context) {
         log.info("[FALLBACK_COPILOT] Generating rule-based caring analysis for destination: {}", context.destination());
 
@@ -49,8 +48,7 @@ public class FallbackAiCopilotGenerator {
         } else {
             return String.format(
                 "Chào bạn! Chúc bạn có một ngày khám phá tuyệt vời tại %s. Hãy cùng rà soát lại một vài lưu ý nhỏ dưới đây nhé!",
-                context.destination() != null ? context.destination() : "điểm đến"
-            );
+                context.destination() != null ? context.destination() : "điểm đến");
         }
     }
 
@@ -63,44 +61,23 @@ public class FallbackAiCopilotGenerator {
         if (issue.category() == IssueCategory.CLOSING_TIME_CONFLICT) {
             actionType = CopilotActionType.SWAP_PLACES;
             actionButtonText = "Đảo thứ tự tham quan";
-            payload = Map.of(
-                "targetPlaceId",
-                issue.placeId() != null ? issue.placeId().toString() : "",
-                "targetPlaceName",
-                issue.placeName()
-            );
+            payload = Map.of("targetPlaceId", issue.placeId() != null ? issue.placeId().toString() : "",
+                "targetPlaceName", issue.placeName());
         } else if (issue.category() == IssueCategory.HAZARDOUS_WEATHER) {
             actionType = CopilotActionType.REPLACE_PLACE;
             actionButtonText = "Đổi sang điểm trong nhà";
-            payload = Map.of(
-                "targetPlaceId",
-                issue.placeId() != null ? issue.placeId().toString() : "",
-                "suggestedType",
-                "INDOOR"
-            );
+            payload = Map.of("targetPlaceId", issue.placeId() != null ? issue.placeId().toString() : "", "suggestedType", "INDOOR");
         } else if (issue.category() == IssueCategory.TIGHT_TRANSIT_TIME) {
             actionType = CopilotActionType.CHANGE_TIME;
             actionButtonText = "Kéo giãn khoảng đệm";
-            payload = Map.of(
-                "targetPlaceId",
-                issue.placeId() != null ? issue.placeId().toString() : "",
-                "bufferAddMinutes",
-                15
-            );
+            payload = Map.of("targetPlaceId", issue.placeId() != null ? issue.placeId().toString() : "", "bufferAddMinutes", 15);
         } else {
             actionType = CopilotActionType.DISMISS;
             actionButtonText = "Đã ghi nhận";
             payload = Map.of();
         }
 
-        return new AiRecommendationCard(
-            cardId,
-            issue.severity(),
-            String.format("Lưu ý tại %s", issue.placeName()),
-            issue.reason(),
-            actionType,
-            actionButtonText,
-            payload
-        );
+        return new AiRecommendationCard(cardId, issue.severity(), String.format("Lưu ý tại %s", issue.placeName()),
+            issue.reason(), actionType, actionButtonText, payload);
     }
 }

@@ -18,7 +18,6 @@ import org.springframework.stereotype.Repository;
 @Repository
 @RequiredArgsConstructor
 public class PlaceDiscoveryRepository {
-
     private final JdbcTemplate jdbc;
     private static final String ACCENTS = "àáạảãâầấậẩẫăằắặẳẵèéẹẻẽêềếệểễìíịỉĩòóọỏõôồốộổỗơờớợởỡùúụủũưừứựửữỳýỵỷỹđ";
 
@@ -36,12 +35,14 @@ public class PlaceDiscoveryRepository {
             sql += " AND NOT EXISTS (SELECT 1 FROM trip_places tp WHERE tp.trip_id=? AND tp.place_id=p.id)";
             args.add(trip);
         }
+
         if (!query.isEmpty()) {
             sql += " AND translate(lower(p.name || ' ' || coalesce(p.address,'')),?,?) LIKE ? ESCAPE E'\\\\'";
             args.add(ACCENTS);
             args.add(fold(ACCENTS));
             args.add("%" + fold(query).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%");
         }
+
         return new Filter(sql, args);
     }
 
@@ -68,19 +69,11 @@ public class PlaceDiscoveryRepository {
         return jdbc.query(
             "SELECT p.* FROM places p" + filter.sql() + " ORDER BY p.name, p.id LIMIT ? OFFSET ?",
             (r, index) ->
-                new Summary(
-                    r.getObject("id", UUID.class),
-                    new Reference("INTERNAL", r.getObject("id", UUID.class)),
-                    "INTERNAL",
-                    r.getString("name"),
-                    r.getString("address"),
-                    new Location(r.getDouble("latitude"), r.getDouble("longitude")),
-                    r.getObject("province_id", UUID.class),
-                    r.getString("category") == null
-                        ? null
-                        : new Category(r.getString("category"), r.getString("category")),
-                    firstPhoto(r.getArray("sample_photo_urls"))
-                ),
+            new Summary(r.getObject("id", UUID.class), new Reference("INTERNAL", r.getObject("id", UUID.class)), "INTERNAL",
+                r.getString("name"), r.getString("address"),
+                new Location(r.getDouble("latitude"), r.getDouble("longitude")), r.getObject("province_id", UUID.class),
+                r.getString("category") == null ? null : new Category(r.getString("category"), r.getString("category")),
+                firstPhoto(r.getArray("sample_photo_urls"))),
             args.toArray()
         );
     }
@@ -102,14 +95,12 @@ public class PlaceDiscoveryRepository {
     ) throws java.sql.SQLException {
         if (values == null) return null;
         String[] urls = (String[]) values.getArray();
-        return urls.length == 0
-            ? null
+        return urls.length == 0 ? null
             : new com.travel.place.dto.PlaceDiscovery.Photo(urls[0], "ADMIN_SAMPLE", List.of());
     }
 
     private static String fold(String text) {
-        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD)
-            .replaceAll("\\p{M}+", "")
+        return Normalizer.normalize(text.toLowerCase(Locale.ROOT), Normalizer.Form.NFD).replaceAll("\\p{M}+", "")
             .replace('đ', 'd');
     }
 }

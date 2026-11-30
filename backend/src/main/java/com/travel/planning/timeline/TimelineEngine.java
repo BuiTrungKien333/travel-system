@@ -23,31 +23,20 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "TIMELINE_ENGINE")
 public class TimelineEngine {
-
     /**
      * Dựng trục thời gian chi tiết cho một ngày từ danh sách địa điểm đã được Held-Karp sắp xếp
      */
-    public List<ScheduleItemContext> buildTimelineForDay(
-        LocalDate dayDate,
-        LocalTime startTime,
-        TspLocationRequest originPlace,
-        List<Place> orderedPlaces,
-        Map<UUID, TspLocationRequest> requestMap
-    ) {
+    public List<ScheduleItemContext> buildTimelineForDay(LocalDate dayDate, LocalTime startTime,
+        TspLocationRequest originPlace, List<Place> orderedPlaces, Map<UUID, TspLocationRequest> requestMap) {
         return buildTimelineForDay(dayDate, startTime, originPlace, orderedPlaces, requestMap, null);
     }
 
     /**
      * Dựng trục thời gian chi tiết cho một ngày kèm danh sách RouteLeg từ thuật toán định tuyến
      */
-    public List<ScheduleItemContext> buildTimelineForDay(
-        LocalDate dayDate,
-        LocalTime startTime,
-        TspLocationRequest originPlace,
-        List<Place> orderedPlaces,
-        Map<UUID, TspLocationRequest> requestMap,
-        List<com.travel.planning.algorithm.model.RouteLeg> legs
-    ) {
+    public List<ScheduleItemContext> buildTimelineForDay(LocalDate dayDate, LocalTime startTime,
+        TspLocationRequest originPlace, List<Place> orderedPlaces, Map<UUID, TspLocationRequest> requestMap,
+        List<com.travel.planning.algorithm.model.RouteLeg> legs) {
         if (orderedPlaces == null || orderedPlaces.isEmpty()) {
             return List.of();
         }
@@ -61,12 +50,9 @@ public class TimelineEngine {
             TspLocationRequest locReq = requestMap != null ? requestMap.get(p.getId()) : null;
 
             int duration =
-                locReq != null && locReq.durationMinutes() != null && locReq.durationMinutes() > 0
-                    ? locReq.durationMinutes()
-                    : 60;
+                locReq != null && locReq.durationMinutes() != null && locReq.durationMinutes() > 0 ? locReq.durationMinutes() : 60;
 
-            VisitStatus visitStatus =
-                locReq != null && locReq.visitStatus() != null ? locReq.visitStatus() : VisitStatus.NOT_VISITED;
+            VisitStatus visitStatus = locReq != null && locReq.visitStatus() != null ? locReq.visitStatus() : VisitStatus.NOT_VISITED;
 
             WeeklyOpeningHours weeklyHours =
                 locReq != null && locReq.weeklyOpeningHours() != null ? locReq.weeklyOpeningHours() : null;
@@ -83,17 +69,12 @@ public class TimelineEngine {
                         distFromPrev = Math.round((leg.getDistanceMeters() / 1000.0) * 10.0) / 10.0;
                         transitFromPrev = (int) Math.ceil(leg.getDurationSeconds() / 60.0);
                     } else {
-                        double distMeters = DistanceCalculator.calculateDistanceMeters(
-                            originPlace.latitude(),
-                            originPlace.longitude(),
-                            p.getLatitude(),
-                            p.getLongitude()
-                        );
+                        double distMeters = DistanceCalculator.calculateDistanceMeters(originPlace.latitude(),
+                            originPlace.longitude(), p.getLatitude(), p.getLongitude());
                         distFromPrev = Math.round((distMeters / 1000.0) * 10.0) / 10.0;
-                        transitFromPrev = (int) Math.ceil(
-                            DistanceCalculator.calculateDurationSeconds(distMeters) / 60.0
-                        );
+                        transitFromPrev = (int) Math.ceil(DistanceCalculator.calculateDurationSeconds(distMeters) / 60.0);
                     }
+
                     arrivalTime = originDepartureTime.plusMinutes(transitFromPrev);
                 } else {
                     distFromPrev = 0.0;
@@ -108,15 +89,12 @@ public class TimelineEngine {
                     transitFromPrev = (int) Math.ceil(leg.getDurationSeconds() / 60.0);
                 } else {
                     Place prevPlace = orderedPlaces.get(i - 1);
-                    double distMeters = DistanceCalculator.calculateDistanceMeters(
-                        prevPlace.getLatitude(),
-                        prevPlace.getLongitude(),
-                        p.getLatitude(),
-                        p.getLongitude()
-                    );
+                    double distMeters = DistanceCalculator.calculateDistanceMeters(prevPlace.getLatitude(),
+                        prevPlace.getLongitude(), p.getLatitude(), p.getLongitude());
                     distFromPrev = Math.round((distMeters / 1000.0) * 10.0) / 10.0;
                     transitFromPrev = (int) Math.ceil(DistanceCalculator.calculateDurationSeconds(distMeters) / 60.0);
                 }
+
                 arrivalTime = currentTime.plusMinutes(transitFromPrev);
             }
 
@@ -132,27 +110,11 @@ public class TimelineEngine {
             currentTime = departureTime;
 
             scheduleItems.add(
-                new ScheduleItemContext(
-                    p.getId(),
-                    p.getName(),
-                    p.getLatitude(),
-                    p.getLongitude(),
-                    p.getPlaceType() != null ? p.getPlaceType() : PlaceType.UNSPECIFIED,
-                    dayDate,
-                    displayDate,
-                    isSpillover,
-                    arrivalTime,
-                    duration,
-                    crossesMidnight,
-                    timingInfo.waitingMinutes(),
-                    timingInfo.status(),
-                    timingInfo.effectiveOpen(),
-                    timingInfo.effectiveClose(),
-                    weeklyHours,
-                    distFromPrev,
-                    transitFromPrev,
-                    visitStatus
-                )
+                new ScheduleItemContext(p.getId(), p.getName(), p.getLatitude(), p.getLongitude(),
+                    p.getPlaceType() != null ? p.getPlaceType() : PlaceType.UNSPECIFIED, dayDate, displayDate, isSpillover,
+                    arrivalTime, duration, crossesMidnight, timingInfo.waitingMinutes(), timingInfo.status(),
+                    timingInfo.effectiveOpen(), timingInfo.effectiveClose(), weeklyHours, distFromPrev, transitFromPrev,
+                    visitStatus)
             );
         }
 
@@ -163,12 +125,8 @@ public class TimelineEngine {
      * Tái tính toán 100% cự ly, thời gian chặng di chuyển và trục thời gian cho danh sách ScheduleItemContext
      * (Sử dụng sau khi hoán đổi thứ tự SWAP_PLACES hoặc chỉnh sửa lịch trình)
      */
-    public List<ScheduleItemContext> recalculateScheduleTimeline(
-        List<ScheduleItemContext> items,
-        TspLocationRequest originPlace,
-        LocalDate dayDate,
-        LocalTime startTime
-    ) {
+    public List<ScheduleItemContext> recalculateScheduleTimeline(List<ScheduleItemContext> items,
+        TspLocationRequest originPlace, LocalDate dayDate, LocalTime startTime) {
         if (items == null || items.isEmpty()) {
             return List.of();
         }
@@ -185,12 +143,8 @@ public class TimelineEngine {
 
             if (i == 0) {
                 if (originPlace != null) {
-                    double distMeters = DistanceCalculator.calculateDistanceMeters(
-                        originPlace.latitude(),
-                        originPlace.longitude(),
-                        curr.latitude(),
-                        curr.longitude()
-                    );
+                    double distMeters = DistanceCalculator.calculateDistanceMeters(originPlace.latitude(),
+                        originPlace.longitude(), curr.latitude(), curr.longitude());
                     distFromPrev = Math.round((distMeters / 1000.0) * 10.0) / 10.0;
                     transitFromPrev = (int) Math.ceil(DistanceCalculator.calculateDurationSeconds(distMeters) / 60.0);
                     arrivalTime = originDeparture.plusMinutes(transitFromPrev);
@@ -201,12 +155,8 @@ public class TimelineEngine {
                 }
             } else {
                 ScheduleItemContext prev = items.get(i - 1);
-                double distMeters = DistanceCalculator.calculateDistanceMeters(
-                    prev.latitude(),
-                    prev.longitude(),
-                    curr.latitude(),
-                    curr.longitude()
-                );
+                double distMeters = DistanceCalculator.calculateDistanceMeters(prev.latitude(), prev.longitude(),
+                    curr.latitude(), curr.longitude());
                 distFromPrev = Math.round((distMeters / 1000.0) * 10.0) / 10.0;
                 transitFromPrev = (int) Math.ceil(DistanceCalculator.calculateDurationSeconds(distMeters) / 60.0);
                 arrivalTime = currentTime.plusMinutes(transitFromPrev);
@@ -223,59 +173,27 @@ public class TimelineEngine {
             currentTime = departureTime;
 
             recalculated.add(
-                new ScheduleItemContext(
-                    curr.placeId(),
-                    curr.placeName(),
-                    curr.latitude(),
-                    curr.longitude(),
-                    curr.placeType(),
-                    curr.plannedDate() != null ? curr.plannedDate() : dayDate,
-                    displayDate,
-                    isSpillover,
-                    arrivalTime,
-                    curr.durationMinutes(),
-                    crossesMidnight,
-                    timingInfo.waitingMinutes(),
-                    timingInfo.status(),
-                    timingInfo.effectiveOpen(),
-                    timingInfo.effectiveClose(),
-                    curr.weeklyOpeningHours(),
-                    distFromPrev,
-                    transitFromPrev,
-                    curr.visitStatus()
-                )
+                new ScheduleItemContext(curr.placeId(), curr.placeName(), curr.latitude(), curr.longitude(),
+                    curr.placeType(), curr.plannedDate() != null ? curr.plannedDate() : dayDate, displayDate, isSpillover,
+                    arrivalTime, curr.durationMinutes(), crossesMidnight, timingInfo.waitingMinutes(), timingInfo.status(),
+                    timingInfo.effectiveOpen(), timingInfo.effectiveClose(), curr.weeklyOpeningHours(), distFromPrev,
+                    transitFromPrev, curr.visitStatus())
             );
         }
 
         return recalculated;
     }
 
-    private ScheduleTimingInfo evaluateOpeningStatusAndWaiting(
-        LocalDateTime arrivalTime,
-        Place p,
-        WeeklyOpeningHours weeklyHours
-    ) {
+    private ScheduleTimingInfo evaluateOpeningStatusAndWaiting(LocalDateTime arrivalTime, Place p, WeeklyOpeningHours weeklyHours) {
         if (weeklyHours != null) {
             DaySchedule schedule = weeklyHours.findEffectiveSchedule(arrivalTime);
-            return calculateTiming(
-                arrivalTime,
-                schedule.status(),
-                schedule.openTime(),
-                schedule.closeTime(),
-                schedule.isOvernight()
-            );
+            return calculateTiming(arrivalTime, schedule.status(), schedule.openTime(), schedule.closeTime(), schedule.isOvernight());
         }
 
         // Nếu có giờ mở đóng hàng ngày trên Place
         if (p.getOpeningTime() != null && p.getClosingTime() != null) {
             boolean isOvernight = p.getOpeningTime().isAfter(p.getClosingTime());
-            return calculateTiming(
-                arrivalTime,
-                PlaceOpeningStatus.OPEN,
-                p.getOpeningTime(),
-                p.getClosingTime(),
-                isOvernight
-            );
+            return calculateTiming(arrivalTime, PlaceOpeningStatus.OPEN, p.getOpeningTime(), p.getClosingTime(), isOvernight);
         }
 
         return new ScheduleTimingInfo(PlaceOpeningStatus.UNVERIFIED, null, null, 0);
@@ -284,36 +202,21 @@ public class TimelineEngine {
     private ScheduleTimingInfo evaluateOpeningStatusAndWaiting(LocalDateTime arrivalTime, ScheduleItemContext item) {
         if (item.weeklyOpeningHours() != null) {
             DaySchedule schedule = item.weeklyOpeningHours().findEffectiveSchedule(arrivalTime);
-            return calculateTiming(
-                arrivalTime,
-                schedule.status(),
-                schedule.openTime(),
-                schedule.closeTime(),
-                schedule.isOvernight()
-            );
+            return calculateTiming(arrivalTime, schedule.status(), schedule.openTime(), schedule.closeTime(), schedule.isOvernight());
         }
 
         if (item.openingTime() != null && item.closingTime() != null) {
             boolean isOvernight = item.openingTime().isAfter(item.closingTime());
-            return calculateTiming(
-                arrivalTime,
-                item.openingStatus() != null ? item.openingStatus() : PlaceOpeningStatus.OPEN,
-                item.openingTime(),
-                item.closingTime(),
-                isOvernight
-            );
+            return calculateTiming(arrivalTime,
+                item.openingStatus() != null ? item.openingStatus() : PlaceOpeningStatus.OPEN, item.openingTime(),
+                item.closingTime(), isOvernight);
         }
 
         return new ScheduleTimingInfo(PlaceOpeningStatus.UNVERIFIED, null, null, 0);
     }
 
-    private ScheduleTimingInfo calculateTiming(
-        LocalDateTime arrivalTime,
-        PlaceOpeningStatus status,
-        LocalTime open,
-        LocalTime close,
-        boolean isOvernight
-    ) {
+    private ScheduleTimingInfo calculateTiming(LocalDateTime arrivalTime, PlaceOpeningStatus status, LocalTime open,
+        LocalTime close, boolean isOvernight) {
         if (status != PlaceOpeningStatus.OPEN || open == null || close == null) {
             return new ScheduleTimingInfo(status != null ? status : PlaceOpeningStatus.UNVERIFIED, open, close, 0);
         }
@@ -337,10 +240,6 @@ public class TimelineEngine {
         return new ScheduleTimingInfo(status, open, close, waitingMinutes);
     }
 
-    private record ScheduleTimingInfo(
-        PlaceOpeningStatus status,
-        LocalTime effectiveOpen,
-        LocalTime effectiveClose,
-        int waitingMinutes
-    ) {}
+    private record ScheduleTimingInfo(PlaceOpeningStatus status, LocalTime effectiveOpen, LocalTime effectiveClose,
+        int waitingMinutes) {}
 }

@@ -15,7 +15,6 @@ import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.web.multipart.MultipartFile;
 
 class ImageUploadPolicyTest {
-
     byte[] image(String format) throws Exception {
         var out = new ByteArrayOutputStream();
         ImageIO.write(new BufferedImage(8, 6, BufferedImage.TYPE_INT_RGB), format, out);
@@ -43,9 +42,7 @@ class ImageUploadPolicyTest {
             assertThat(error.getErrorCode()).isEqualTo(ErrorCode.UPLOAD_INVALID_FILE_TYPE)
         );
         assertThatThrownBy(() ->
-            ImageUploadPolicy.inspect(
-                new MockMultipartFile("file", "image.jpg", "image/jpeg", "not an image".getBytes())
-            )
+            ImageUploadPolicy.inspect(new MockMultipartFile("file", "image.jpg", "image/jpeg", "not an image".getBytes()))
         ).isInstanceOfSatisfying(AppException.class, error ->
             assertThat(error.getErrorCode()).isEqualTo(ErrorCode.UPLOAD_INVALID_FILE_TYPE)
         );

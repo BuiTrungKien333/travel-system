@@ -10,33 +10,15 @@ import java.util.UUID;
 /**
  * Days are grouped by planned date; stops are ordered by their zero-based sequence.
  */
-public record ItineraryResponse(
-    UUID id,
-    UUID tripId,
-    String name,
-    String status,
-    List<ItineraryDayResponse> days,
-    Instant updatedAt
-) {
+public record ItineraryResponse(UUID id, UUID tripId, String name, String status, List<ItineraryDayResponse> days,
+    Instant updatedAt) {
     public record ItineraryDayResponse(LocalDate date, List<ItineraryStopResponse> stops, DaySettings settings) {
         public ItineraryDayResponse(LocalDate date, List<ItineraryStopResponse> stops) {
             this(date, stops, null);
         }
     }
 
-    public record ItineraryStopResponse(
-        UUID id,
-        UUID placeId,
-        String name,
-        String address,
-        Double latitude,
-        Double longitude,
-        String category,
-        LocalDateTime arrivalTime,
-        int durationMinutes,
-        int sequence,
-        String note,
-        Double distanceFromPreviousKm,
-        Integer travelMinutesFromPrevious
-    ) {}
+    public record ItineraryStopResponse(UUID id, UUID placeId, String name, String address, Double latitude,
+        Double longitude, String category, LocalDateTime arrivalTime, int durationMinutes, int sequence, String note,
+        Double distanceFromPreviousKm, Integer travelMinutesFromPrevious) {}
 }

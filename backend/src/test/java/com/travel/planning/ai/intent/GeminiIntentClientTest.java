@@ -18,7 +18,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class GeminiIntentClientTest {
-
     final ObjectMapper mapper = new ObjectMapper();
     RagProperties properties;
     MockRestServiceServer server;
@@ -36,9 +35,7 @@ class GeminiIntentClientTest {
     @Test
     void extract_sendsSchemaAndRawUserDataSeparately() throws Exception {
         server
-            .expect(
-                requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent")
-            )
+            .expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash:generateContent"))
             .andExpect(header("x-goog-api-key", "test-only"))
             .andExpect(jsonPath("$.generationConfig.responseMimeType").value("application/json"))
             .andExpect(jsonPath("$.generationConfig.thinkingConfig.thinkingLevel").value("LOW"))
@@ -60,11 +57,8 @@ class GeminiIntentClientTest {
 
     @Test
     void truncatedOutputIsRejected() throws Exception {
-        server
-            .expect(anything())
-            .andRespond(
-                withSuccess(response("MAX_TOKENS", IntentFixtures.json().toString()), MediaType.APPLICATION_JSON)
-            );
+        server.expect(anything())
+            .andRespond(withSuccess(response("MAX_TOKENS", IntentFixtures.json().toString()), MediaType.APPLICATION_JSON));
         assertThatThrownBy(() -> client.extract(IntentFixtures.TEXT)).isInstanceOfSatisfying(AppException.class, e ->
             assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AI_VALIDATION_FAILED)
         );
@@ -73,15 +67,10 @@ class GeminiIntentClientTest {
 
     @Test
     void quotaFailureIsExplicitAndNotSilentlyReplacedWithMock() {
-        server
-            .expect(anything())
-            .andRespond(
-                withStatus(HttpStatus.TOO_MANY_REQUESTS)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .body(
-                        "{\"error\":{\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProject\"}]}]}}"
-                    )
-            );
+        server.expect(anything()).andRespond(
+            withStatus(HttpStatus.TOO_MANY_REQUESTS).contentType(MediaType.APPLICATION_JSON)
+                .body("{\"error\":{\"details\":[{\"violations\":[{\"quotaId\":\"GenerateRequestsPerDayPerProject\"}]}]}}")
+        );
         assertThatThrownBy(() -> client.extract(IntentFixtures.TEXT)).isInstanceOfSatisfying(AppException.class, e ->
             assertThat(e.getErrorCode()).isEqualTo(ErrorCode.AI_RATE_LIMIT_EXCEEDED)
         );

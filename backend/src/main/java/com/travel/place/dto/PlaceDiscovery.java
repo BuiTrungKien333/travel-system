@@ -8,7 +8,6 @@ import java.util.UUID;
 
 /** Discovery identity is separate from the trip-place membership identity. */
 public final class PlaceDiscovery {
-
     private PlaceDiscovery() {}
 
     public record Reference(String kind, UUID placeId) {}
@@ -17,27 +16,11 @@ public final class PlaceDiscovery {
 
     public record Category(String code, String label) {}
 
-    public record Summary(
-        UUID id,
-        Reference reference,
-        String source,
-        String name,
-        String formattedAddress,
-        Location location,
-        UUID provinceId,
-        Category category,
-        Photo photo
-    ) {}
+    public record Summary(UUID id, Reference reference, String source, String name, String formattedAddress,
+        Location location, UUID provinceId, Category category, Photo photo) {}
 
-    public record Page(
-        List<Summary> content,
-        int page,
-        int size,
-        long totalElements,
-        long totalPages,
-        String reason,
-        DestinationPage.Context context
-    ) {}
+    public record Page(List<Summary> content, int page, int size, long totalElements, long totalPages, String reason,
+        DestinationPage.Context context) {}
 
     public record Hours(List<String> displayLines, String source) {}
 
@@ -49,39 +32,16 @@ public final class PlaceDiscovery {
 
     public record Admission(BigDecimal amount, String currency, String text, String source) {}
 
-    public record Detail(
-        UUID id,
-        Reference reference,
-        String source,
-        String name,
-        String formattedAddress,
-        Location location,
-        UUID provinceId,
-        Category category,
-        String environmentType,
-        Hours openingHours,
-        String openingStatus,
-        String businessStatus,
-        Instant openingStatusAsOf,
-        Admission admission,
-        List<String> amenities,
-        List<String> tips,
-        String description,
-        List<Photo> photos,
-        List<Attribution> attributions,
-        Availability dataAvailability,
-        Instant evaluatedAt
-    ) {}
+    public record Detail(UUID id, Reference reference, String source, String name, String formattedAddress,
+        Location location, UUID provinceId, Category category, String environmentType, Hours openingHours,
+        String openingStatus, String businessStatus, Instant openingStatusAsOf, Admission admission,
+        List<String> amenities, List<String> tips, String description, List<Photo> photos,
+        List<Attribution> attributions, Availability dataAvailability, Instant evaluatedAt) {}
 
     public static Detail detail(Place p, List<String> samplePhotoUrls, Instant now) {
-        Hours hours =
-            p.getOpeningTime() != null && p.getClosingTime() != null
-                ? new Hours(List.of(p.getOpeningTime() + " – " + p.getClosingTime()), "INTERNAL")
-                : null;
-        List<Photo> photos = samplePhotoUrls
-            .stream()
-            .map(url -> new Photo(url, "ADMIN_SAMPLE", List.of()))
-            .toList();
+        Hours hours = p.getOpeningTime() != null && p.getClosingTime() != null
+            ? new Hours(List.of(p.getOpeningTime() + " – " + p.getClosingTime()), "INTERNAL") : null;
+        List<Photo> photos = samplePhotoUrls.stream().map(url -> new Photo(url, "ADMIN_SAMPLE", List.of())).toList();
         return new Detail(
             p.getId(),
             new Reference(p.getSource(), p.getId()),
@@ -102,12 +62,8 @@ public final class PlaceDiscovery {
             null,
             photos,
             List.of(),
-            new Availability(
-                hours == null ? "NOT_PROVIDED" : "AVAILABLE",
-                "NOT_PROVIDED",
-                photos.isEmpty() ? "NOT_PROVIDED" : "AVAILABLE",
-                "NOT_PROVIDED"
-            ),
+            new Availability(hours == null ? "NOT_PROVIDED" : "AVAILABLE", "NOT_PROVIDED",
+                photos.isEmpty() ? "NOT_PROVIDED" : "AVAILABLE", "NOT_PROVIDED"),
             now
         );
     }

@@ -19,7 +19,6 @@ import lombok.Setter;
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateMemoryRequest {
-
     private UUID clientRequestId;
 
     private UUID tripId;

@@ -27,7 +27,6 @@ import org.springframework.test.context.ActiveProfiles;
 @ActiveProfiles("test")
 @Import(TestcontainersConfiguration.class)
 class DemoDataIntegrationTest {
-
     private static final String DEMO_USER = "d3100000-0000-0000-0000-000000000001";
     private static final String FIRST_TRIP = "d3300000-0000-0000-0000-000000000001";
 
@@ -49,12 +48,9 @@ class DemoDataIntegrationTest {
         } else {
             flywayConfig.dataSource(dataSource);
         }
-        flyway = flywayConfig
-            .schemas(schema)
-            .defaultSchema(schema)
-            .locations("classpath:db/migration")
-            .cleanDisabled(false)
-            .load();
+
+        flyway = flywayConfig.schemas(schema).defaultSchema(schema).locations("classpath:db/migration")
+            .cleanDisabled(false).load();
         flyway.migrate();
         assertThat(flyway.info().current().getVersion().toString()).isEqualTo("26");
         assertThat(count("SELECT count(*) FROM users WHERE id::text LIKE 'd3100000-%'")).isZero();
@@ -306,7 +302,7 @@ class DemoDataIntegrationTest {
             "d3700000-",
             "media",
             "d3800000-"
-        ).entrySet()) {
+            ).entrySet()) {
             long expected = switch (entry.getKey()) {
                 case "users", "places", "trips", "memories" -> 50;
                 case "trip_places" -> 150;
@@ -327,6 +323,7 @@ class DemoDataIntegrationTest {
             String previous = connection.getSchema();
             connection.setSchema(schema);
             connection.setAutoCommit(false);
+
             try (var statement = connection.createStatement()) {
                 statement.execute(sql);
                 connection.commit();
@@ -344,6 +341,7 @@ class DemoDataIntegrationTest {
         try (Connection connection = dataSource.getConnection()) {
             String previous = connection.getSchema();
             connection.setSchema(schema);
+
             try (var statement = connection.createStatement()) {
                 try {
                     statement.execute(sql);
@@ -365,6 +363,7 @@ class DemoDataIntegrationTest {
         try (Connection connection = dataSource.getConnection()) {
             String previous = connection.getSchema();
             connection.setSchema(schema);
+
             try (var statement = connection.createStatement(); var rows = statement.executeQuery(sql)) {
                 assertThat(rows.next()).isTrue();
                 return rows.getString(1);

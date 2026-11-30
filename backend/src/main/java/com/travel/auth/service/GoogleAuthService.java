@@ -23,7 +23,6 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 @Service
 public class GoogleAuthService {
-
     private final GoogleIdTokenVerifier verifier;
     private final GoogleAuthProperties properties;
     private final AuthEmailProperties emailProperties;
@@ -37,20 +36,11 @@ public class GoogleAuthService {
     private final Clock clock;
     private final TransactionTemplate transaction;
 
-    public GoogleAuthService(
-        GoogleIdTokenVerifier verifier,
-        GoogleAuthProperties properties,
-        AuthEmailProperties emailProperties,
-        UserRepository users,
-        GoogleChallengeRepository challenges,
-        GoogleLinkTicketRepository links,
-        ActionTokenRepository actions,
-        AuthTokenIssuer issuer,
-        EmailActionService emailActions,
-        ApplicationEventPublisher events,
-        Clock clock,
-        PlatformTransactionManager manager
-    ) {
+    public GoogleAuthService(GoogleIdTokenVerifier verifier, GoogleAuthProperties properties,
+        AuthEmailProperties emailProperties, UserRepository users, GoogleChallengeRepository challenges,
+        GoogleLinkTicketRepository links, ActionTokenRepository actions, AuthTokenIssuer issuer,
+        EmailActionService emailActions, ApplicationEventPublisher events, Clock clock,
+        PlatformTransactionManager manager) {
         this.verifier = verifier;
         this.properties = properties;
         this.emailProperties = emailProperties;
@@ -75,20 +65,15 @@ public class GoogleAuthService {
         GoogleChallenge challenge = challenges.save(
             new GoogleChallenge(ActionTokenCodec.hash(nonce), now.plus(properties.challengeTtl()))
         );
-        return new GoogleChallengeResponse(
-            challenge.getId(),
-            nonce,
-            properties.webClientId(),
-            properties.challengeTtl().toMillis()
-        );
+        return new GoogleChallengeResponse(challenge.getId(), nonce, properties.webClientId(),
+            properties.challengeTtl().toMillis());
     }
 
     public GoogleLoginResponse login(GoogleLoginRequest request, String locale) {
         configured();
-        var challenge = challenges
-            .findById(request.challengeId())
-            .filter(c -> c.getExpiresAt().isAfter(clock.instant()))
-            .orElseThrow(this::invalid);
+        var challenge = challenges.findById(request.challengeId())
+            .filter(c -> c.getExpiresAt().isAfter(clock.instant())).orElseThrow(this::invalid);
+
         // Google network/key verification occurs before opening the user-writing transaction.
         var identity = verifier.verify(request.idToken(), challenge.getNonceHash());
 
@@ -98,6 +83,7 @@ public class GoogleAuthService {
             );
         } catch (DataIntegrityViolationException exception) {
             if (!accountConstraint(exception)) throw exception;
+
             // Concurrent first logins can see no user row. Retry once in a NEW transaction after rollback.
             return Objects.requireNonNull(
                 transaction.execute(status -> complete(request.challengeId(), identity, locale))
@@ -119,6 +105,7 @@ public class GoogleAuthService {
 
         var existing = users.lockByEmail(identity.email());
         User user;
+
         if (existing.isPresent()) {
             user = existing.get();
             active(user);
@@ -128,12 +115,8 @@ public class GoogleAuthService {
         } else {
             if (!identity.authoritativeEmail()) emailActions.ensureConfigured();
             user = users.saveAndFlush(
-                User.builder()
-                    .email(identity.email())
-                    .fullName(displayName(identity))
-                    .role(Role.USER)
-                    .avatarUrl(picture(identity.picture()))
-                    .build()
+                User.builder().email(identity.email()).fullName(displayName(identity)).role(Role.USER)
+                    .avatarUrl(picture(identity.picture())).build()
             );
         }
 
@@ -147,6 +130,7 @@ public class GoogleAuthService {
             user.setSessionVersion(Math.incrementExact(user.getSessionVersion()));
             actions.revokeAll(user.getId());
         }
+
         user.setGoogleSubject(identity.subject());
         links.revokeForSubject(identity.subject());
         users.flush();
@@ -161,31 +145,20 @@ public class GoogleAuthService {
 
         Instant now = clock.instant();
         var previous = links.findByUserIdAndGoogleSubject(user.getId(), subject);
+
         if (previous.isEmpty() || !previous.get().getCreatedAt().plus(emailProperties.resendCooldown()).isAfter(now)) {
             links.revokeForSubject(subject);
             String raw = ActionTokenCodec.generate();
             Instant expiry = now.plus(properties.linkTtl());
             links.save(
-                new GoogleLinkTicket(
-                    user.getId(),
-                    subject,
-                    user.getEmail(),
-                    ActionTokenCodec.hash(raw),
-                    user.getSessionVersion(),
-                    now,
-                    expiry
-                )
+                new GoogleLinkTicket(user.getId(), subject, user.getEmail(), ActionTokenCodec.hash(raw),
+                    user.getSessionVersion(), now, expiry)
             );
 
             events.publishEvent(
-                new AuthEmail(
-                    user.getEmail(),
-                    raw,
-                    ActionPurpose.GOOGLE_LINK,
-                    locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en" : "vi",
-                    expiry,
-                    properties.linkUrl()
-                )
+                new AuthEmail(user.getEmail(), raw, ActionPurpose.GOOGLE_LINK,
+                    locale != null && locale.toLowerCase(Locale.ROOT).startsWith("en") ? "en" : "vi", expiry,
+                    properties.linkUrl())
             );
         }
 
@@ -199,9 +172,7 @@ public class GoogleAuthService {
         var ticket = links.findByTokenHash(hash).orElseThrow(this::invalidLink);
         var user = users.lockById(ticket.getUserId()).orElseThrow(this::invalidLink);
         if (
-            user.isDeleted() ||
-            user.getLockedAt() != null ||
-            user.getSessionVersion() != ticket.getSessionVersion() ||
+            user.isDeleted() || user.getLockedAt() != null || user.getSessionVersion() != ticket.getSessionVersion() ||
             !user.getEmail().equals(ticket.getEmail()) ||
             (user.getGoogleSubject() != null && !user.getGoogleSubject().equals(ticket.getGoogleSubject())) ||
             links.consume(hash, clock.instant()) != 1
@@ -223,6 +194,7 @@ public class GoogleAuthService {
 
             throw exception;
         }
+
         return issuer.issue(user);
     }
 
@@ -258,15 +230,10 @@ public class GoogleAuthService {
     }
 
     private String displayName(GoogleIdTokenVerifier.Identity identity) {
-        String value =
-            identity.name() == null || identity.name().isBlank()
-                ? identity.email().split("@", 2)[0]
-                : identity.name().trim();
-        return value
-            .codePoints()
-            .limit(100)
-            .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append)
-            .toString();
+        String value = identity.name() == null || identity.name().isBlank() ? identity.email().split("@", 2)[0]
+            : identity.name().trim();
+        return value.codePoints().limit(100)
+            .collect(StringBuilder::new, StringBuilder::appendCodePoint, StringBuilder::append).toString();
     }
 
     private String picture(String value) {

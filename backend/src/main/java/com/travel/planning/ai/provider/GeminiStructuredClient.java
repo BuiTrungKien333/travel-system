@@ -21,7 +21,6 @@ import org.springframework.web.client.RestClient;
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class GeminiStructuredClient {
-
     private final RagProperties properties;
     private final ObjectMapper mapper;
     private final RestClient client;
@@ -29,12 +28,7 @@ public class GeminiStructuredClient {
     private final AiRetryExecutor retries;
 
     @Autowired
-    public GeminiStructuredClient(
-        RagProperties properties,
-        ObjectMapper mapper,
-        AiRequestContext context,
-        AiRetryExecutor retries
-    ) {
+    public GeminiStructuredClient(RagProperties properties, ObjectMapper mapper, AiRequestContext context, AiRetryExecutor retries) {
         this.properties = properties;
         this.mapper = mapper;
         this.context = context;
@@ -50,13 +44,8 @@ public class GeminiStructuredClient {
         this.retries = new AiRetryExecutor(properties, context, mapper);
     }
 
-    public GeminiStructuredClient(
-        RagProperties properties,
-        ObjectMapper mapper,
-        RestClient client,
-        AiRequestContext context,
-        AiRetryExecutor retries
-    ) {
+    public GeminiStructuredClient(RagProperties properties, ObjectMapper mapper, RestClient client,
+        AiRequestContext context, AiRetryExecutor retries) {
         this.properties = properties;
         this.mapper = mapper;
         this.client = client;
@@ -74,39 +63,25 @@ public class GeminiStructuredClient {
                 context.failure(stage, "MISSING_API_KEY", null);
                 throw new AiCallFailure("MISSING_API_KEY", null);
             }
+
             return retries.execute(stage, properties.getIntentModel(), () -> {
                 Map<String, Object> generation = new HashMap<>(
-                    Map.of(
-                        "temperature",
-                        0,
-                        "maxOutputTokens",
-                        4096,
-                        "responseMimeType",
-                        "application/json",
-                        "responseJsonSchema",
-                        schema
-                    )
+                    Map.of("temperature", 0, "maxOutputTokens", 4096, "responseMimeType", "application/json",
+                        "responseJsonSchema", schema)
                 );
                 String level = properties.getThinkingLevel();
-                if (
-                    properties.getIntentModel().startsWith("gemini-3") && level != null && !level.isBlank()
-                ) generation.put("thinkingConfig", Map.of("thinkingLevel", level));
-                String raw = client
-                    .post()
+                if (properties.getIntentModel().startsWith("gemini-3") && level != null && !level.isBlank()) generation.put(
+                    "thinkingConfig",
+                    Map.of("thinkingLevel", level)
+                );
+                String raw = client.post()
                     .uri(properties.getBaseUrl() + "/models/{model}:generateContent", properties.getIntentModel())
-                    .header("x-goog-api-key", properties.getApiKey())
-                    .body(
-                        Map.of(
-                            "systemInstruction",
-                            Map.of("parts", List.of(Map.of("text", instruction))),
-                            "contents",
-                            List.of(Map.of("role", "user", "parts", List.of(Map.of("text", input)))),
-                            "generationConfig",
-                            generation
-                        )
-                    )
-                    .retrieve()
-                    .body(String.class);
+                    .header("x-goog-api-key", properties.getApiKey()).body(
+                    Map.of("systemInstruction", Map.of("parts", List.of(Map.of("text", instruction))), "contents",
+                        List.of(Map.of("role", "user", "parts", List.of(Map.of("text", input)))), "generationConfig",
+                        generation)
+                )
+                    .retrieve().body(String.class);
                 return parse(raw);
             });
         }
@@ -120,12 +95,10 @@ public class GeminiStructuredClient {
             if (!"STOP".equals(candidate.path("finishReason").asText())) throw invalid();
             StringBuilder json = new StringBuilder();
             for (JsonNode part : candidate.path("content").path("parts")) {
-                if (!part.path("thought").asBoolean(false) && part.path("text").isTextual()) json.append(
-                    part.path("text").asText()
-                );
+                if (!part.path("thought").asBoolean(false) && part.path("text").isTextual()) json.append(part.path("text").asText());
             }
-            JsonNode result = mapper
-                .reader()
+
+            JsonNode result = mapper.reader()
                 .with(com.fasterxml.jackson.databind.DeserializationFeature.FAIL_ON_TRAILING_TOKENS)
                 .readTree(json.toString());
             if (result == null || !result.isObject()) throw invalid();

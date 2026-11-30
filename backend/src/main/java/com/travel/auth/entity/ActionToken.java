@@ -12,7 +12,6 @@ import lombok.NoArgsConstructor;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ActionToken {
-
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;

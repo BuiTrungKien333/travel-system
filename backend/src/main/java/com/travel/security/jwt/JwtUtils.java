@@ -23,7 +23,6 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class JwtUtils {
-
     @Value("${app.jwt.secret-key}")
     private String secretKey;
 
@@ -72,25 +71,15 @@ public class JwtUtils {
             claims.put("userId", user.getId());
             claims.put("sessionVersion", user.getSessionVersion());
         }
+
         return buildToken(claims, userDetails, TokenType.REFRESH_TOKEN, jwtRefreshExpiration);
     }
 
-    private String buildToken(
-        Map<String, Object> extraClaims,
-        UserDetails userDetails,
-        TokenType type,
-        long expiration
-    ) {
+    private String buildToken(Map<String, Object> extraClaims, UserDetails userDetails, TokenType type, long expiration) {
         Instant now = Instant.now();
-        return Jwts.builder()
-            .claims(extraClaims)
-            .claim("tokenType", type.name())
-            .id(UUID.randomUUID().toString())
-            .subject(userDetails.getUsername())
-            .issuedAt(Date.from(now))
-            .expiration(Date.from(now.plusMillis(expiration)))
-            .signWith(getSignInKey(type), Jwts.SIG.HS256)
-            .compact();
+        return Jwts.builder().claims(extraClaims).claim("tokenType", type.name()).id(UUID.randomUUID().toString())
+            .subject(userDetails.getUsername()).issuedAt(Date.from(now)).expiration(Date.from(now.plusMillis(expiration)))
+            .signWith(getSignInKey(type), Jwts.SIG.HS256).compact();
     }
 
     // --- VALIDATE TOKEN ---
@@ -119,12 +108,8 @@ public class JwtUtils {
     }
 
     public Claims extractAllClaims(String token, TokenType type) {
-        return Jwts.parser()
-            .verifyWith(getSignInKey(type))
-            .require("tokenType", type.name())
-            .build()
-            .parseSignedClaims(token)
-            .getPayload();
+        return Jwts.parser().verifyWith(getSignInKey(type)).require("tokenType", type.name()).build()
+            .parseSignedClaims(token).getPayload();
     }
 
     // --- GET KEY HELPER ---

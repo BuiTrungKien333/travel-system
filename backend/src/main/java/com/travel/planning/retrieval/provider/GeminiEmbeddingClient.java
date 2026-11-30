@@ -17,7 +17,6 @@ import org.springframework.web.client.RestClient;
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class GeminiEmbeddingClient {
-
     public static final int DIMENSIONS = 768;
     private final RagProperties properties;
     private final RestClient client;
@@ -52,35 +51,27 @@ public class GeminiEmbeddingClient {
                 context.failure(Stage.RETRIEVAL, "MISSING_API_KEY", null);
                 throw new AiCallFailure("MISSING_API_KEY", null);
             }
-            return retries.execute(Stage.RETRIEVAL, properties.getEmbeddingModel(), () -> {
-                var body = Map.of(
-                    "model",
-                    "models/" + properties.getEmbeddingModel(),
-                    "content",
-                    Map.of("parts", List.of(Map.of("text", text))),
-                    "taskType",
-                    document ? "RETRIEVAL_DOCUMENT" : "RETRIEVAL_QUERY",
-                    "outputDimensionality",
-                    DIMENSIONS
-                );
 
-                EmbeddingResponse response = client
-                    .post()
+            return retries.execute(Stage.RETRIEVAL, properties.getEmbeddingModel(), () -> {
+                var body = Map.of("model", "models/" + properties.getEmbeddingModel(), "content",
+                    Map.of("parts", List.of(Map.of("text", text))), "taskType",
+                    document ? "RETRIEVAL_DOCUMENT" : "RETRIEVAL_QUERY", "outputDimensionality", DIMENSIONS);
+
+                EmbeddingResponse response = client.post()
                     .uri(properties.getBaseUrl() + "/models/{model}:embedContent", properties.getEmbeddingModel())
-                    .header("x-goog-api-key", properties.getApiKey())
-                    .body(body)
-                    .retrieve()
-                    .body(EmbeddingResponse.class);
+                    .header("x-goog-api-key", properties.getApiKey()).body(body).retrieve().body(EmbeddingResponse.class);
 
                 if (response == null || response.embedding() == null) {
                     throw new AiCallFailure("INVALID_RESPONSE", null);
                 }
+
                 float[] values = response.embedding().values();
                 try {
                     vectorLiteral(values);
                 } catch (IllegalArgumentException ex) {
                     throw new AiCallFailure("INVALID_RESPONSE", null);
                 }
+
                 return values;
             });
         }
@@ -93,14 +84,17 @@ public class GeminiEmbeddingClient {
 
         StringBuilder result = new StringBuilder("[");
         double norm = 0;
+
         for (int i = 0; i < values.length; i++) {
             if (!Float.isFinite(values[i])) {
                 throw new IllegalArgumentException("Non-finite vector");
             }
+
             norm += (double) values[i] * values[i];
             if (i > 0) {
                 result.append(',');
             }
+
             result.append(values[i]);
         }
 

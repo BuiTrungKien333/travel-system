@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 @Slf4j(topic = "RULE_EVALUATOR_SERVICE")
 public class RuleEvaluatorService {
-
     private final List<ScheduleRuleChecker> ruleCheckers;
 
     public ItineraryEvaluationResult evaluateItinerary(List<ScheduleItemContext> items) {
@@ -24,11 +23,7 @@ public class RuleEvaluatorService {
             return ItineraryEvaluationResult.of(Collections.emptyList());
         }
 
-        log.info(
-            "[RULE_EVALUATOR] Evaluating itinerary with {} locations across {} rule checkers",
-            items.size(),
-            ruleCheckers.size()
-        );
+        log.info("[RULE_EVALUATOR] Evaluating itinerary with {} locations across {} rule checkers", items.size(), ruleCheckers.size());
 
         List<DetectedIssue> allIssues = new ArrayList<>();
 
@@ -39,12 +34,8 @@ public class RuleEvaluatorService {
                     allIssues.addAll(issues);
                 }
             } catch (Exception ex) {
-                log.error(
-                    "[RULE_EVALUATOR] Checker '{}' failed with error: {}. Skipping.",
-                    checker.getRuleName(),
-                    ex.getMessage(),
-                    ex
-                );
+                log.error("[RULE_EVALUATOR] Checker '{}' failed with error: {}. Skipping.", checker.getRuleName(),
+                    ex.getMessage(), ex);
             }
         }
 
@@ -55,11 +46,7 @@ public class RuleEvaluatorService {
         } else {
             log.warn(
                 "[RULE_EVALUATOR] Found {} issues (Critical: {}, Important: {}, Info: {}). AI Copilot flagged to TRIGGER.",
-                result.issues().size(),
-                result.criticalCount(),
-                result.importantCount(),
-                result.infoCount()
-            );
+                result.issues().size(), result.criticalCount(), result.importantCount(), result.infoCount());
         }
 
         return result;

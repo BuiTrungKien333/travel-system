@@ -11,7 +11,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j
 public class MockAiProvider implements AiProvider {
-
     private final FallbackAiCopilotGenerator fallbackCopilotGenerator;
 
     @Override
@@ -19,11 +18,8 @@ public class MockAiProvider implements AiProvider {
         log.info("[MOCK_AI] Generating mock copilot analysis for destination={}", context.destination());
         AiCopilotAnalysisResult fallback = fallbackCopilotGenerator.generateFallback(context);
 
-        return new AiCopilotAnalysisResult(
-            "[Mô phỏng Copilot] " + fallback.greetingAndCaringReminder(),
-            fallback.recommendationCards(),
-            "mock"
-        );
+        return new AiCopilotAnalysisResult("[Mô phỏng Copilot] " + fallback.greetingAndCaringReminder(),
+            fallback.recommendationCards(), "mock");
     }
 
     @Override

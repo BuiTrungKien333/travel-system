@@ -20,12 +20,8 @@ public record SaveItineraryDayRequest(
         this(version, updatedAt, stops, null, null);
     }
 
-    public SaveItineraryDayRequest(
-        Long version,
-        Instant updatedAt,
-        List<ItineraryStopRequest> stops,
-        DaySettings settings
-    ) {
+    public SaveItineraryDayRequest(Long version, Instant updatedAt, List<ItineraryStopRequest> stops,
+        DaySettings settings) {
         this(version, updatedAt, stops, settings, null);
     }
 }

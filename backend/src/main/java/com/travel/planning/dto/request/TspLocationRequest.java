@@ -11,9 +11,7 @@ import java.util.UUID;
 public record TspLocationRequest(
     @Schema(description = "ID địa điểm (tùy chọn)", example = "a0eebc99-9c0b-4ef8-bb6d-6bb9bd380a11") UUID id,
 
-    @NotBlank(message = "Tên địa điểm không được để trống")
-    @Schema(description = "Tên địa điểm", example = "Cầu Rồng")
-    String name,
+    @NotBlank(message = "Tên địa điểm không được để trống") @Schema(description = "Tên địa điểm", example = "Cầu Rồng") String name,
 
     @NotNull(message = "Vĩ độ không được để trống")
     @DecimalMin(value = "-90.0", message = "Vĩ độ phải nằm trong khoảng [-90.0, 90.0]")
@@ -27,8 +25,7 @@ public record TspLocationRequest(
     @Schema(description = "Kinh độ GPS", example = "108.2272")
     Double longitude,
 
-    @Schema(description = "Phân loại không gian (INDOOR, OUTDOOR, HYBRID, UNSPECIFIED)")
-    com.travel.place.enums.PlaceType placeType,
+    @Schema(description = "Phân loại không gian (INDOOR, OUTDOOR, HYBRID, UNSPECIFIED)") com.travel.place.enums.PlaceType placeType,
 
     @Schema(description = "Giờ mở cửa hàng ngày", example = "08:00:00") java.time.LocalTime openingTime,
 
@@ -52,16 +49,9 @@ public record TspLocationRequest(
         this(id, name, latitude, longitude, null, null, null, null, null, null);
     }
 
-    public TspLocationRequest(
-        UUID id,
-        String name,
-        Double latitude,
-        Double longitude,
-        com.travel.place.enums.PlaceType placeType,
-        java.time.LocalTime openingTime,
-        java.time.LocalTime closingTime,
-        Integer durationMinutes
-    ) {
+    public TspLocationRequest(UUID id, String name, Double latitude, Double longitude,
+        com.travel.place.enums.PlaceType placeType, java.time.LocalTime openingTime, java.time.LocalTime closingTime,
+        Integer durationMinutes) {
         this(id, name, latitude, longitude, placeType, openingTime, closingTime, durationMinutes, null, null);
     }
 }

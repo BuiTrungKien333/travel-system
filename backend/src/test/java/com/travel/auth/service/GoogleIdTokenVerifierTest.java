@@ -15,9 +15,8 @@ import org.junit.jupiter.api.*;
 import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 
 class GoogleIdTokenVerifierTest {
-
     private static final String CLIENT = "test-client.apps.googleusercontent.com",
-        NONCE = "a".repeat(64);
+    NONCE = "a".repeat(64);
     private KeyPair keys;
     private GoogleIdTokenVerifier verifier;
 
@@ -29,43 +28,19 @@ class GoogleIdTokenVerifierTest {
         var decoder = NimbusJwtDecoder.withPublicKey((RSAPublicKey) keys.getPublic()).build();
         decoder.setJwtValidator(
             GoogleJwtConfiguration.validators(
-                new GoogleAuthProperties(
-                    true,
-                    CLIENT,
-                    Duration.ofMinutes(5),
-                    Duration.ofMinutes(10),
-                    URI.create("https://app.example.com/google-link"),
-                    false
-                )
+                new GoogleAuthProperties(true, CLIENT, Duration.ofMinutes(5), Duration.ofMinutes(10),
+                    URI.create("https://app.example.com/google-link"), false)
             )
         );
         verifier = new GoogleIdTokenVerifier(decoder);
     }
 
-    private String token(
-        String issuer,
-        String audience,
-        Instant expiry,
-        String nonce,
-        String email,
-        boolean verified,
-        String domain
-    ) {
-        return Jwts.builder()
-            .issuer(issuer)
-            .subject("google-subject")
-            .audience()
-            .add(audience)
-            .and()
-            .issuedAt(Date.from(Instant.now()))
-            .expiration(Date.from(expiry))
-            .claim("nonce", nonce)
-            .claim("email", email)
-            .claim("email_verified", verified)
-            .claim("hd", domain)
-            .claim("name", "Google User")
-            .signWith(keys.getPrivate(), Jwts.SIG.RS256)
-            .compact();
+    private String token(String issuer, String audience, Instant expiry, String nonce, String email, boolean verified,
+        String domain) {
+        return Jwts.builder().issuer(issuer).subject("google-subject").audience().add(audience).and()
+            .issuedAt(Date.from(Instant.now())).expiration(Date.from(expiry)).claim("nonce", nonce).claim("email", email)
+            .claim("email_verified", verified).claim("hd", domain).claim("name", "Google User")
+            .signWith(keys.getPrivate(), Jwts.SIG.RS256).compact();
     }
 
     private String valid(String email, String domain) {
@@ -102,26 +77,10 @@ class GoogleIdTokenVerifierTest {
     @Test
     void rejectsWrongAudienceIssuerExpiryAndNonce() {
         invalid(
-            token(
-                "https://evil.example.com",
-                CLIENT,
-                Instant.now().plusSeconds(300),
-                NONCE,
-                "user@gmail.com",
-                true,
-                null
-            )
+            token("https://evil.example.com", CLIENT, Instant.now().plusSeconds(300), NONCE, "user@gmail.com", true, null)
         );
         invalid(
-            token(
-                "accounts.google.com",
-                "other-client",
-                Instant.now().plusSeconds(300),
-                NONCE,
-                "user@gmail.com",
-                true,
-                null
-            )
+            token("accounts.google.com", "other-client", Instant.now().plusSeconds(300), NONCE, "user@gmail.com", true, null)
         );
         invalid(
             token("accounts.google.com", CLIENT, Instant.now().minusSeconds(120), NONCE, "user@gmail.com", true, null)

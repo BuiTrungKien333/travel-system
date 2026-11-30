@@ -18,7 +18,6 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContextHolder;
 
 class SecurityUtilsTest {
-
     private final UUID testUserId = UUID.randomUUID();
     private final String testEmail = "test@travel.com";
 
@@ -36,11 +35,8 @@ class SecurityUtilsTest {
     @DisplayName("getCurrentUserDetails should return CustomUserDetails when authenticated")
     void getCurrentUserDetails_authenticated_returnsUserDetails() {
         CustomUserDetails userDetails = new CustomUserDetails(testUserId, testEmail, Role.USER, List.of());
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-            userDetails,
-            null,
-            userDetails.getAuthorities()
-        );
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         Optional<CustomUserDetails> result = SecurityUtils.getCurrentUserDetails();
@@ -61,11 +57,8 @@ class SecurityUtilsTest {
     @DisplayName("getCurrentUserId should return UUID when authenticated")
     void getCurrentUserId_authenticated_returnsUserId() {
         CustomUserDetails userDetails = new CustomUserDetails(testUserId, testEmail, Role.USER, List.of());
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-            userDetails,
-            null,
-            userDetails.getAuthorities()
-        );
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         UUID userId = SecurityUtils.getCurrentUserId();
@@ -76,9 +69,7 @@ class SecurityUtilsTest {
     @Test
     @DisplayName("getCurrentUserId should throw UNAUTHORIZED AppException when not authenticated")
     void getCurrentUserId_unauthenticated_throwsAppException() {
-        assertThatThrownBy(SecurityUtils::getCurrentUserId)
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
+        assertThatThrownBy(SecurityUtils::getCurrentUserId).isInstanceOf(AppException.class).extracting("errorCode")
             .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 
@@ -86,11 +77,8 @@ class SecurityUtilsTest {
     @DisplayName("getCurrentUserEmail should return email when authenticated")
     void getCurrentUserEmail_authenticated_returnsEmail() {
         CustomUserDetails userDetails = new CustomUserDetails(testUserId, testEmail, Role.USER, List.of());
-        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(
-            userDetails,
-            null,
-            userDetails.getAuthorities()
-        );
+        UsernamePasswordAuthenticationToken auth = new UsernamePasswordAuthenticationToken(userDetails, null,
+            userDetails.getAuthorities());
         SecurityContextHolder.getContext().setAuthentication(auth);
 
         String email = SecurityUtils.getCurrentUserEmail();
@@ -101,9 +89,7 @@ class SecurityUtilsTest {
     @Test
     @DisplayName("getCurrentUserEmail should throw UNAUTHORIZED AppException when not authenticated")
     void getCurrentUserEmail_unauthenticated_throwsAppException() {
-        assertThatThrownBy(SecurityUtils::getCurrentUserEmail)
-            .isInstanceOf(AppException.class)
-            .extracting("errorCode")
+        assertThatThrownBy(SecurityUtils::getCurrentUserEmail).isInstanceOf(AppException.class).extracting("errorCode")
             .isEqualTo(ErrorCode.UNAUTHORIZED);
     }
 }

@@ -14,7 +14,6 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class GoogleIdTokenVerifier {
-
     private final JwtDecoder decoder;
 
     public GoogleIdTokenVerifier(@Qualifier("googleJwtDecoder") JwtDecoder decoder) {
@@ -34,34 +33,21 @@ public class GoogleIdTokenVerifier {
         try {
             String nonce = jwt.getClaimAsString("nonce");
             String subject = jwt.getSubject(),
-                email = jwt.getClaimAsString("email");
+            email = jwt.getClaimAsString("email");
 
             if (
-                nonce == null ||
-                !MessageDigest.isEqual(
-                    ActionTokenCodec.hash(nonce).getBytes(StandardCharsets.US_ASCII),
-                    expectedNonceHash.getBytes(StandardCharsets.US_ASCII)
-                ) ||
-                subject == null ||
-                subject.isBlank() ||
-                subject.length() > 255 ||
-                email == null ||
-                email.length() > 255 ||
-                !email.contains("@") ||
-                !Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))
+                nonce == null || !MessageDigest.isEqual(ActionTokenCodec.hash(nonce).getBytes(StandardCharsets.US_ASCII),
+                    expectedNonceHash.getBytes(StandardCharsets.US_ASCII)) ||
+                subject == null || subject.isBlank() || subject.length() > 255 || email == null || email.length() > 255 ||
+                !email.contains("@") || !Boolean.TRUE.equals(jwt.getClaimAsBoolean("email_verified"))
             ) throw invalid();
 
             email = email.trim().toLowerCase(Locale.ROOT);
             String domain = jwt.getClaimAsString("hd");
             boolean authoritative = email.endsWith("@gmail.com") || (domain != null && !domain.isBlank());
 
-            return new Identity(
-                subject,
-                email,
-                jwt.getClaimAsString("name"),
-                jwt.getClaimAsString("picture"),
-                authoritative
-            );
+            return new Identity(subject, email, jwt.getClaimAsString("name"), jwt.getClaimAsString("picture"),
+                authoritative);
         } catch (IllegalArgumentException exception) {
             throw invalid();
         }

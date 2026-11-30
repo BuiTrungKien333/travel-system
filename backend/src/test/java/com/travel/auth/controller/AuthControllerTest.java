@@ -33,7 +33,6 @@ import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 @ExtendWith(MockitoExtension.class)
 class AuthControllerTest {
-
     private MockMvc mockMvc;
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -49,34 +48,26 @@ class AuthControllerTest {
     @BeforeEach
     void setUp() {
         mockMvc = MockMvcBuilders.standaloneSetup(authController)
-            .setControllerAdvice(new GlobalExceptionHandler(translator))
-            .build();
+            .setControllerAdvice(new GlobalExceptionHandler(translator)).build();
     }
 
     @Nested
     @DisplayName("POST /api/v1/auth/register tests")
     class RegisterEndpointTests {
-
         @Test
         @DisplayName("POST /api/v1/auth/register with valid body should return 202 Accepted pending verification")
         void register_validRequest_returns202Accepted() throws Exception {
-            RegisterRequest request = RegisterRequest.builder()
-                .fullName("Nguyen Van Test")
-                .email("user@travel.com")
-                .password("Password123@")
-                .build();
+            RegisterRequest request = RegisterRequest.builder().fullName("Nguyen Van Test").email("user@travel.com")
+                .password("Password123@").build();
 
             RegistrationResponse mockResponse = new RegistrationResponse(true, 60);
             when(authService.register(any(RegisterRequest.class), eq("vi"))).thenReturn(mockResponse);
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isAccepted())
-                .andExpect(jsonPath("$.success").value(true))
+            mockMvc.perform(
+                post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isAccepted()).andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.data.verificationRequired").value(true))
                 .andExpect(jsonPath("$.data.resendAfterSeconds").value(60))
                 .andExpect(jsonPath("$.data.accessToken").doesNotExist())
@@ -86,101 +77,68 @@ class AuthControllerTest {
         @Test
         @DisplayName("POST /api/v1/auth/register with blank fullName should return 400 Bad Request")
         void register_blankFullName_returns400BadRequest() throws Exception {
-            RegisterRequest request = RegisterRequest.builder()
-                .fullName("")
-                .email("user@travel.com")
-                .password("Password123@")
-                .build();
+            RegisterRequest request = RegisterRequest.builder().fullName("").email("user@travel.com")
+                .password("Password123@").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.fullName").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.fullName").exists());
         }
 
         @Test
         @DisplayName("POST /api/v1/auth/register with invalid email format should return 400 Bad Request")
         void register_invalidEmailFormat_returns400BadRequest() throws Exception {
-            RegisterRequest request = RegisterRequest.builder()
-                .fullName("Nguyen Van Test")
-                .email("invalid-email-format")
-                .password("Password123@")
-                .build();
+            RegisterRequest request = RegisterRequest.builder().fullName("Nguyen Van Test")
+                .email("invalid-email-format").password("Password123@").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.email").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.email").exists());
         }
 
         @Test
         @DisplayName("POST /api/v1/auth/register with password shorter than 8 characters should return 400 Bad Request")
         void register_shortPassword_returns400BadRequest() throws Exception {
-            RegisterRequest request = RegisterRequest.builder()
-                .fullName("Nguyen Van Test")
-                .email("user@travel.com")
-                .password("12345")
-                .build();
+            RegisterRequest request = RegisterRequest.builder().fullName("Nguyen Van Test").email("user@travel.com")
+                .password("12345").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/register")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.password").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/register").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.password").exists());
         }
     }
 
     @Nested
     @DisplayName("POST /api/v1/auth/login tests")
     class LoginEndpointTests {
-
         @Test
         @DisplayName("POST /api/v1/auth/login with valid body should return 200 OK and AuthResponse")
         void login_validRequest_returns200Ok() throws Exception {
             LoginRequest request = LoginRequest.builder().email("user@travel.com").password("Password123@").build();
 
-            AuthResponse mockResponse = AuthResponse.builder()
-                .accessToken("mock.access.token")
-                .refreshToken("mock.refresh.token")
-                .tokenType("Bearer")
-                .expiresIn(1800000L)
-                .user(
-                    UserSummaryResponse.builder()
-                        .id(UUID.randomUUID())
-                        .email("user@travel.com")
-                        .fullName("Test User")
-                        .role(Role.USER)
-                        .build()
-                )
+            AuthResponse mockResponse = AuthResponse.builder().accessToken("mock.access.token")
+                .refreshToken("mock.refresh.token").tokenType("Bearer").expiresIn(1800000L).user(
+                UserSummaryResponse.builder().id(UUID.randomUUID()).email("user@travel.com").fullName("Test User")
+                    .role(Role.USER).build()
+            )
                 .build();
 
             when(authService.login(any(LoginRequest.class))).thenReturn(mockResponse);
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
+            mockMvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Login successful"))
                 .andExpect(jsonPath("$.data.accessToken").value("mock.access.token"))
                 .andExpect(jsonPath("$.data.refreshToken").value("mock.refresh.token"))
@@ -193,36 +151,26 @@ class AuthControllerTest {
         void login_blankEmail_returns400BadRequest() throws Exception {
             LoginRequest request = LoginRequest.builder().email("").password("Password123@").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.email").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.email").exists());
         }
 
         @Test
         @DisplayName("POST /api/v1/auth/login with invalid email format should return 400 Bad Request")
         void login_invalidEmailFormat_returns400BadRequest() throws Exception {
-            LoginRequest request = LoginRequest.builder()
-                .email("invalid-email-format")
-                .password("Password123@")
+            LoginRequest request = LoginRequest.builder().email("invalid-email-format").password("Password123@")
                 .build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.email").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.email").exists());
         }
 
         @Test
@@ -230,53 +178,37 @@ class AuthControllerTest {
         void login_blankPassword_returns400BadRequest() throws Exception {
             LoginRequest request = LoginRequest.builder().email("user@travel.com").password("").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/login")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.password").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/login").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.password").exists());
         }
     }
 
     @Nested
     @DisplayName("POST /api/v1/auth/refresh tests")
     class RefreshTokenEndpointTests {
-
         @Test
         @DisplayName("POST /api/v1/auth/refresh with valid token should return 200 OK and AuthResponse")
         void refresh_validRequest_returns200Ok() throws Exception {
             RefreshTokenRequest request = RefreshTokenRequest.builder().refreshToken("valid.refresh.token").build();
 
-            AuthResponse mockResponse = AuthResponse.builder()
-                .accessToken("new.access.token")
-                .refreshToken("new.refresh.token")
-                .tokenType("Bearer")
-                .expiresIn(1800000L)
-                .user(
-                    UserSummaryResponse.builder()
-                        .id(UUID.randomUUID())
-                        .email("user@travel.com")
-                        .fullName("Test User")
-                        .role(Role.USER)
-                        .build()
-                )
+            AuthResponse mockResponse = AuthResponse.builder().accessToken("new.access.token")
+                .refreshToken("new.refresh.token").tokenType("Bearer").expiresIn(1800000L).user(
+                UserSummaryResponse.builder().id(UUID.randomUUID()).email("user@travel.com").fullName("Test User")
+                    .role(Role.USER).build()
+            )
                 .build();
 
             when(authService.refreshToken(any(RefreshTokenRequest.class))).thenReturn(mockResponse);
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isOk())
-                .andExpect(jsonPath("$.success").value(true))
+            mockMvc.perform(
+                post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isOk()).andExpect(jsonPath("$.success").value(true))
                 .andExpect(jsonPath("$.message").value("Token refreshed successfully"))
                 .andExpect(jsonPath("$.data.accessToken").value("new.access.token"))
                 .andExpect(jsonPath("$.data.refreshToken").value("new.refresh.token"))
@@ -289,43 +221,33 @@ class AuthControllerTest {
         void refresh_blankToken_returns400BadRequest() throws Exception {
             RefreshTokenRequest request = RefreshTokenRequest.builder().refreshToken("").build();
 
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(objectMapper.writeValueAsString(request))
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
-                .andExpect(jsonPath("$.code").value("COMMON_003"))
-                .andExpect(jsonPath("$.errors.refreshToken").exists());
+            mockMvc.perform(
+                post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsString(request))
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.code").value("COMMON_003")).andExpect(jsonPath("$.errors.refreshToken").exists());
         }
 
         @Test
         @DisplayName("POST /api/v1/auth/refresh with text/plain Content-Type should return 415 Unsupported Media Type")
         void refresh_unsupportedMediaType_returns415UnsupportedMediaType() throws Exception {
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/refresh")
-                        .contentType(MediaType.TEXT_PLAIN)
-                        .content("{\"refreshToken\":\"sample.token\"}")
-                )
-                .andExpect(status().isUnsupportedMediaType())
-                .andExpect(jsonPath("$.success").value(false))
+            mockMvc.perform(
+                post("/api/v1/auth/refresh").contentType(MediaType.TEXT_PLAIN)
+                    .content("{\"refreshToken\":\"sample.token\"}")
+            )
+                .andExpect(status().isUnsupportedMediaType()).andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("COMMON_005"));
         }
 
         @Test
         @DisplayName("POST /api/v1/auth/refresh with malformed JSON should return 400 Bad Request")
         void refresh_malformedJson_returns400BadRequest() throws Exception {
-            mockMvc
-                .perform(
-                    post("/api/v1/auth/refresh")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"refreshToken\": invalid_json_syntax")
-                )
-                .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.success").value(false))
+            mockMvc.perform(
+                post("/api/v1/auth/refresh").contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"refreshToken\": invalid_json_syntax")
+            )
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.success").value(false))
                 .andExpect(jsonPath("$.code").value("COMMON_006"));
         }
     }

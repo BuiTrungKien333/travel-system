@@ -17,7 +17,6 @@ import lombok.experimental.FieldDefaults;
 @JsonInclude(JsonInclude.Include.NON_NULL)
 @Schema(description = "Detailed user profile response payload")
 public class UserProfileResponse {
-
     @Schema(description = "Unique identifier of the user", example = "a0000000-0000-0000-0000-000000000001")
     UUID id;
 

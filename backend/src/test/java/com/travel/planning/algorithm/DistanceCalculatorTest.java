@@ -7,7 +7,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class DistanceCalculatorTest {
-
     @Test
     @DisplayName("calculateDistanceMeters should return 0 when two points are identical")
     void calculateDistanceMeters_identicalPoints_returnsZero() {

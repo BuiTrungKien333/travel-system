@@ -34,7 +34,6 @@ import org.testcontainers.utility.DockerImageName;
 @SpringBootTest
 @ActiveProfiles({ "test", "rag-demo" })
 class RagApiIntegrationTest {
-
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>(
         DockerImageName.parse("pgvector/pgvector:0.8.2-pg17").asCompatibleSubstituteFor("postgres")
     );
@@ -76,28 +75,24 @@ class RagApiIntegrationTest {
 
     @BeforeEach
     void setup() {
-        mvc = MockMvcBuilders.webAppContextSetup(context)
-            .defaultRequest(
-                get("/").with(
-                    org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(
-                        "authorized-tooling"
-                    ).authorities(
-                        new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"),
-                        new org.springframework.security.core.authority.SimpleGrantedAuthority("planning:generate"),
-                        new org.springframework.security.core.authority.SimpleGrantedAuthority("admin:ai:index")
-                    )
+        mvc = MockMvcBuilders.webAppContextSetup(context).defaultRequest(
+            get("/").with(
+                org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user(
+                    "authorized-tooling"
+                ).authorities(
+                    new org.springframework.security.core.authority.SimpleGrantedAuthority("ROLE_ADMIN"),
+                    new org.springframework.security.core.authority.SimpleGrantedAuthority("planning:generate"),
+                    new org.springframework.security.core.authority.SimpleGrantedAuthority("admin:ai:index")
                 )
             )
-            .apply(springSecurity())
-            .build();
+        )
+            .apply(springSecurity()).build();
     }
 
     @Test
     void authorizedMemberSeesEightSourcedPlaces() throws Exception {
-        mvc.perform(get("/api/v1/public/planning/retrieval/catalog"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.length()").value(8))
-            .andExpect(jsonPath("$.data[0].sourceUrl").isNotEmpty());
+        mvc.perform(get("/api/v1/public/planning/retrieval/catalog")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(8)).andExpect(jsonPath("$.data[0].sourceUrl").isNotEmpty());
     }
 
     @Test
@@ -105,8 +100,7 @@ class RagApiIntegrationTest {
         float[] fixture = new float[768];
         fixture[0] = 1;
         when(embeddings.embed(anyString(), eq(true))).thenReturn(fixture);
-        mvc.perform(post("/api/v1/public/planning/retrieval/index"))
-            .andExpect(status().isOk())
+        mvc.perform(post("/api/v1/public/planning/retrieval/index")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.failed").value(0));
     }
 
@@ -116,12 +110,10 @@ class RagApiIntegrationTest {
         fixture[0] = 1;
         when(embeddings.embed(anyString(), eq(false))).thenReturn(fixture);
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/search")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/search").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"positiveQuery\":\"bao tang\",\"limit\":3}")
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.matches.length()").value(3));
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.matches.length()").value(3));
     }
 
     @Test
@@ -141,8 +133,7 @@ class RagApiIntegrationTest {
     @Test
     void searchRejectsEmptyQueryAndExcessiveLimit() throws Exception {
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/search")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/search").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"positiveQuery\":\"\",\"limit\":99}")
         ).andExpect(status().isBadRequest());
     }
@@ -154,25 +145,21 @@ class RagApiIntegrationTest {
         when(embeddings.embed(anyString(), anyBoolean())).thenReturn(vector);
         retrieval.index();
         when(intents.extract(IntentFixtures.TEXT)).thenReturn(IntentFixtures.extracted());
-        var response = mvc
-            .perform(
-                post("/api/v1/public/planning/retrieval/search-from-text")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(
-                        new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
-                            java.util.Map.of("text", IntentFixtures.TEXT)
-                        )
-                    )
+        var response = mvc.perform(
+            post("/api/v1/public/planning/retrieval/search-from-text").contentType(MediaType.APPLICATION_JSON).content(
+                new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
+                    java.util.Map.of("text", IntentFixtures.TEXT)
+                )
             )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("CANDIDATES_FOUND"))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("CANDIDATES_FOUND"))
             .andExpect(jsonPath("$.data.analysis.intent.numberOfDays").value(2))
             .andExpect(jsonPath("$.data.analysis.intent.excludedTags[0]").value("BEACH"))
-            .andExpect(jsonPath("$.data.candidates.retrievalMode").value("HYBRID"))
-            .andReturn();
+            .andExpect(jsonPath("$.data.candidates.retrievalMode").value("HYBRID")).andReturn();
         var json = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
             response.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
         );
+
         for (var match : json.at("/data/candidates/matches")) {
             var id = java.util.UUID.fromString(match.at("/place/placeId").asText());
             org.assertj.core.api.Assertions.assertThat(
@@ -189,47 +176,30 @@ class RagApiIntegrationTest {
         when(embeddings.embed(anyString(), anyBoolean())).thenReturn(vector);
         retrieval.index();
         when(intents.extract("beach request")).thenReturn(
-            IntentFixtures.intent(
-                "Đà Nẵng",
-                java.util.List.of("BEACH"),
-                java.util.List.of("MUSEUM"),
-                java.util.List.of(),
-                java.util.List.of()
-            )
+            IntentFixtures.intent("Đà Nẵng", java.util.List.of("BEACH"), java.util.List.of("MUSEUM"), java.util.List.of(),
+                java.util.List.of())
         );
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/search-from-text")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/search-from-text").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"beach request\",\"limit\":4}")
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("CANDIDATES_FOUND"))
-            .andExpect(
-                jsonPath(
-                    "$.data.candidates.matches[*].place.tags[*]",
-                    org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("MUSEUM"))
-                )
-            );
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("CANDIDATES_FOUND")).andExpect(
+            jsonPath("$.data.candidates.matches[*].place.tags[*]",
+                org.hamcrest.Matchers.not(org.hamcrest.Matchers.hasItem("MUSEUM")))
+        );
     }
 
     @Test
     void absentDestinationReturnsNeedsInputAndKeepsNullFields() throws Exception {
         when(intents.extract("xem tranh")).thenReturn(
-            IntentFixtures.intent(
-                null,
-                java.util.List.of("ART"),
-                java.util.List.of(),
-                java.util.List.of(),
-                java.util.List.of()
-            )
+            IntentFixtures.intent(null, java.util.List.of("ART"), java.util.List.of(), java.util.List.of(),
+                java.util.List.of())
         );
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/search-from-text")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/search-from-text").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"xem tranh\"}")
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
             .andExpect(jsonPath("$.data.analysis.missingFields", org.hamcrest.Matchers.hasItem("destination")))
             .andExpect(jsonPath("$.data.candidates").isEmpty());
     }
@@ -237,13 +207,11 @@ class RagApiIntegrationTest {
     @Test
     void invalidNaturalTextIsRejectedBeforeCallingProvider() throws Exception {
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/intent")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/intent").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\" \"}")
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            post("/api/v1/public/planning/retrieval/search-from-text")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/retrieval/search-from-text").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"test\",\"limit\":9}")
         ).andExpect(status().isBadRequest());
     }
@@ -252,27 +220,25 @@ class RagApiIntegrationTest {
     void draftBuildsTwoDaysWithRealSolverAndNoDatabaseWrites() throws Exception {
         prepareDraft(IntentFixtures.extracted());
         int before = jdbc.queryForObject("SELECT count(*) FROM itineraries", Integer.class);
-        var result = mvc
-            .perform(
-                post("/api/v1/public/planning/generate-draft")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(draftBody("full draft", "2026-11-02"))
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
+        var result = mvc.perform(
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON)
+                .content(draftBody("full draft", "2026-11-02"))
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
             .andExpect(jsonPath("$.data.days.length()").value(2))
             .andExpect(jsonPath("$.data.metadata.routeSource").value("ESTIMATED_HAVERSINE_35_KMH"))
             .andExpect(jsonPath("$.data.metadata.allocationSource").value("RULE_BASED_FALLBACK"))
-            .andExpect(jsonPath("$.data.weather.status").value("UNKNOWN"))
-            .andReturn();
+            .andExpect(jsonPath("$.data.weather.status").value("UNKNOWN")).andReturn();
         var root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
             result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
         );
         var ids = new java.util.HashSet<java.util.UUID>();
+
         for (var day : root.at("/data/days")) {
             org.assertj.core.api.Assertions.assertThat(
                 java.time.LocalDateTime.parse(day.get("finish").asText())
             ).isBeforeOrEqualTo(java.time.LocalDate.parse(day.get("date").asText()).atTime(17, 0));
+
             for (var stop : day.get("stops")) {
                 var id = java.util.UUID.fromString(stop.at("/place/placeId").asText());
                 org.assertj.core.api.Assertions.assertThat(ids.add(id)).isTrue();
@@ -281,9 +247,11 @@ class RagApiIntegrationTest {
                 ).isEqualTo(1);
                 org.assertj.core.api.Assertions.assertThat(stop.at("/place/tags").toString()).doesNotContain("BEACH");
             }
+
             org.assertj.core.api.Assertions.assertThat(day.get("title").asText()).isNotBlank();
             org.assertj.core.api.Assertions.assertThat(day.get("returnToOrigin").isNull()).isFalse();
         }
+
         org.assertj.core.api.Assertions.assertThat(ids).isNotEmpty();
         org.assertj.core.api.Assertions.assertThat(
             jdbc.queryForObject("SELECT count(*) FROM itineraries", Integer.class)
@@ -294,26 +262,14 @@ class RagApiIntegrationTest {
     void draftDoesNotDropImpossibleRequiredMuseums() throws Exception {
         var required = java.util.List.of("Bảo tàng Điêu khắc Chăm", "Bảo tàng Mỹ thuật Đà Nẵng", "Bảo tàng Đà Nẵng");
         prepareDraft(
-            new TravelIntent(
-                "Đà Nẵng",
-                1,
-                java.util.List.of("MUSEUM"),
-                java.util.List.of(),
-                "08:00",
-                "08:30",
-                null,
-                required,
-                java.util.List.of(),
-                java.util.Map.of()
-            )
+            new TravelIntent("Đà Nẵng", 1, java.util.List.of("MUSEUM"), java.util.List.of(), "08:00", "08:30", null,
+                required, java.util.List.of(), java.util.Map.of())
         );
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON)
                 .content(draftBody("full draft", "2026-11-02"))
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("INFEASIBLE"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("INFEASIBLE"))
             .andExpect(jsonPath("$.data.days").isEmpty())
             .andExpect(jsonPath("$.data.issues[0].code").value("REQUIRED_TIME_LOWER_BOUND"));
     }
@@ -321,37 +277,27 @@ class RagApiIntegrationTest {
     @Test
     void draftRequiresExplicitDailyWindowAndDayCount() throws Exception {
         prepareDraft(
-            IntentFixtures.intent(
-                "Đà Nẵng",
-                java.util.List.of("ART"),
-                java.util.List.of(),
-                java.util.List.of(),
-                java.util.List.of()
-            )
+            IntentFixtures.intent("Đà Nẵng", java.util.List.of("ART"), java.util.List.of(), java.util.List.of(),
+                java.util.List.of())
         );
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON)
                 .content(draftBody("full draft", "2026-11-02"))
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
             .andExpect(jsonPath("$.data.days").isEmpty());
     }
 
     @Test
     void draftRejectsMissingOriginAndInvalidCoordinates() throws Exception {
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON)
                 .content("{\"text\":\"Đà Nẵng\",\"startDate\":\"2026-11-02\"}")
         ).andExpect(status().isBadRequest());
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(
-                    "{\"text\":\"Đà Nẵng\",\"startDate\":\"2026-11-02\",\"origin\":{\"name\":\"x\",\"latitude\":999,\"longitude\":108}}"
-                )
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON).content(
+                "{\"text\":\"Đà Nẵng\",\"startDate\":\"2026-11-02\",\"origin\":{\"name\":\"x\",\"latitude\":999,\"longitude\":108}}"
+            )
         ).andExpect(status().isBadRequest());
     }
 
@@ -361,14 +307,11 @@ class RagApiIntegrationTest {
             new com.travel.planning.ai.resilience.AiCallFailure("QUOTA_EXHAUSTED", 429)
         );
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON)
                 .content(draftBody("provider unavailable", "2026-11-02"))
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("NEEDS_STRUCTURED_INPUT"))
-            .andExpect(jsonPath("$.data.analysis").isEmpty())
-            .andExpect(jsonPath("$.data.days").isEmpty())
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("NEEDS_STRUCTURED_INPUT"))
+            .andExpect(jsonPath("$.data.analysis").isEmpty()).andExpect(jsonPath("$.data.days").isEmpty())
             .andExpect(jsonPath("$.data.executionReport.overallMode").value("UNAVAILABLE"))
             .andExpect(jsonPath("$.data.executionReport.stages[0].source").value("UNAVAILABLE"))
             .andExpect(jsonPath("$.data.executionReport.stages[0].reason").value("QUOTA_EXHAUSTED"))
@@ -382,48 +325,36 @@ class RagApiIntegrationTest {
             new com.travel.planning.ai.resilience.AiCallFailure("MISSING_API_KEY", null)
         );
         when(
-            structured.generate(
-                any(com.travel.planning.ai.resilience.AiRequestContext.Stage.class),
-                anyString(),
-                anyString(),
-                anyMap()
-            )
+            structured.generate(any(com.travel.planning.ai.resilience.AiRequestContext.Stage.class), anyString(),
+                anyString(), anyMap())
         ).thenThrow(new com.travel.planning.ai.resilience.AiCallFailure("MISSING_API_KEY", null));
         int before = jdbc.queryForObject("SELECT count(*) FROM itineraries", Integer.class);
-        var result = mvc
-            .perform(
-                post("/api/v1/public/planning/generate-draft")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(structuredBody())
-            )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
-            .andExpect(jsonPath("$.data.days.length()").value(2))
-            .andExpect(jsonPath("$.data.analysis.model").isEmpty())
+        var result = mvc.perform(
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON).content(structuredBody())
+        )
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
+            .andExpect(jsonPath("$.data.days.length()").value(2)).andExpect(jsonPath("$.data.analysis.model").isEmpty())
             .andExpect(jsonPath("$.data.executionReport.overallMode").value("FALLBACK"))
             .andExpect(jsonPath("$.data.executionReport.stages[0].source").value("USER_PROVIDED"))
             .andExpect(jsonPath("$.data.executionReport.stages[1].source").value("FALLBACK"))
             .andExpect(jsonPath("$.data.executionReport.stages[1].reason").value("MISSING_API_KEY"))
             .andExpect(jsonPath("$.data.executionReport.stages[2].source").value("FALLBACK"))
             .andExpect(jsonPath("$.data.executionReport.stages[3].source").value("DETERMINISTIC"))
-            .andExpect(jsonPath("$.data.executionReport.stages[4].source").value("FALLBACK"))
-            .andReturn();
+            .andExpect(jsonPath("$.data.executionReport.stages[4].source").value("FALLBACK")).andReturn();
         var root = new com.fasterxml.jackson.databind.ObjectMapper().readTree(
             result.getResponse().getContentAsString(java.nio.charset.StandardCharsets.UTF_8)
         );
         var names = new java.util.ArrayList<String>();
         for (var day : root.at("/data/days"))
             for (var stop : day.get("stops")) {
-                names.add(stop.at("/place/name").asText());
-                org.assertj.core.api.Assertions.assertThat(stop.at("/place/tags").toString()).doesNotContain("BEACH");
-                org.assertj.core.api.Assertions.assertThat(
-                    jdbc.queryForObject(
-                        "SELECT count(*) FROM places WHERE id=?",
-                        Integer.class,
-                        java.util.UUID.fromString(stop.at("/place/placeId").asText())
-                    )
-                ).isEqualTo(1);
-            }
+            names.add(stop.at("/place/name").asText());
+            org.assertj.core.api.Assertions.assertThat(stop.at("/place/tags").toString()).doesNotContain("BEACH");
+            org.assertj.core.api.Assertions.assertThat(
+                jdbc.queryForObject("SELECT count(*) FROM places WHERE id=?", Integer.class,
+                    java.util.UUID.fromString(stop.at("/place/placeId").asText()))
+            ).isEqualTo(1);
+        }
+
         org.assertj.core.api.Assertions.assertThat(names).contains("Bảo tàng Điêu khắc Chăm");
         org.assertj.core.api.Assertions.assertThat(names.size()).isGreaterThanOrEqualTo(3);
         org.assertj.core.api.Assertions.assertThat(
@@ -445,17 +376,14 @@ class RagApiIntegrationTest {
             "25:00"
         );
         var invalidTag = base.deepCopy();
-        ((com.fasterxml.jackson.databind.node.ObjectNode) invalidTag.get("preferences"))
-            .putArray("interests")
+        ((com.fasterxml.jackson.databind.node.ObjectNode) invalidTag.get("preferences")).putArray("interests")
             .add("INVENTED_TAG");
         var tooManyDays = base.deepCopy();
         ((com.fasterxml.jackson.databind.node.ObjectNode) tooManyDays.get("preferences")).put("numberOfDays", 4);
         for (var body : java.util.List.of(both, neither, invalidTime, invalidTag, tooManyDays))
             mvc.perform(
-                post("/api/v1/public/planning/generate-draft")
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content(body.toString())
-            ).andExpect(status().isBadRequest());
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON).content(body.toString())
+        ).andExpect(status().isBadRequest());
         org.mockito.Mockito.verifyNoInteractions(intents, embeddings, structured);
     }
 
@@ -463,16 +391,12 @@ class RagApiIntegrationTest {
     void structuredPreferencesStillEnforceBusinessConflicts() throws Exception {
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         var root = (com.fasterxml.jackson.databind.node.ObjectNode) mapper.readTree(structuredBody());
-        ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("preferences"))
-            .putArray("excludedTags")
+        ((com.fasterxml.jackson.databind.node.ObjectNode) root.get("preferences")).putArray("excludedTags")
             .add("MUSEUM");
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(root.toString())
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON).content(root.toString())
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("NEEDS_INPUT"))
             .andExpect(jsonPath("$.data.days").isEmpty())
             .andExpect(jsonPath("$.data.executionReport.stages[0].source").value("USER_PROVIDED"));
         org.mockito.Mockito.verifyNoInteractions(intents, embeddings, structured);
@@ -486,24 +410,17 @@ class RagApiIntegrationTest {
         retrieval.index();
         var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
         when(
-            structured.generate(
-                eq(com.travel.planning.ai.resilience.AiRequestContext.Stage.ALLOCATION),
-                anyString(),
-                anyString(),
-                anyMap()
-            )
+            structured.generate(eq(com.travel.planning.ai.resilience.AiRequestContext.Stage.ALLOCATION), anyString(),
+                anyString(), anyMap())
         ).thenReturn(
             mapper.readTree(
                 "{\"days\":[{\"dayIndex\":1,\"placeRefs\":[\"P1\"],\"theme\":\"MIXED\",\"highlightRefs\":[\"P1\"]},{\"dayIndex\":2,\"placeRefs\":[\"P2\"],\"theme\":\"MIXED\",\"highlightRefs\":[\"P2\"]}]}"
             )
         );
         mvc.perform(
-            post("/api/v1/public/planning/generate-draft")
-                .contentType(MediaType.APPLICATION_JSON)
-                .content(structuredBody())
+            post("/api/v1/public/planning/generate-draft").contentType(MediaType.APPLICATION_JSON).content(structuredBody())
         )
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.status").value("READY_WITH_WARNINGS"))
             .andExpect(jsonPath("$.data.executionReport.overallMode").value("AI_ASSISTED"))
             .andExpect(jsonPath("$.data.executionReport.stages[0].source").value("USER_PROVIDED"))
             .andExpect(jsonPath("$.data.executionReport.stages[1].source").value("AI"))
@@ -537,27 +454,15 @@ class RagApiIntegrationTest {
         retrieval.index();
         when(intents.extract("full draft")).thenReturn(intent);
         when(
-            structured.generate(
-                any(com.travel.planning.ai.resilience.AiRequestContext.Stage.class),
-                anyString(),
-                anyString(),
-                anyMap()
-            )
+            structured.generate(any(com.travel.planning.ai.resilience.AiRequestContext.Stage.class), anyString(),
+                anyString(), anyMap())
         ).thenThrow(new AppException(ErrorCode.AI_SERVICE_UNAVAILABLE));
     }
 
     private String draftBody(String text, String date) throws Exception {
         return new com.fasterxml.jackson.databind.ObjectMapper().writeValueAsString(
-            java.util.Map.of(
-                "text",
-                text,
-                "startDate",
-                date,
-                "origin",
-                java.util.Map.of("name", "Điểm neo demo", "latitude", 16.065, "longitude", 108.223),
-                "roundTrip",
-                true
-            )
+            java.util.Map.of("text", text, "startDate", date, "origin",
+                java.util.Map.of("name", "Điểm neo demo", "latitude", 16.065, "longitude", 108.223), "roundTrip", true)
         );
     }
 }

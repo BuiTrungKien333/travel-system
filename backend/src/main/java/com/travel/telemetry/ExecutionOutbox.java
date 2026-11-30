@@ -10,7 +10,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 @RequiredArgsConstructor
 public class ExecutionOutbox {
-
     private final JdbcTemplate jdbc;
 
     public record Event(UUID id, String payload, UUID lease, int attempts) {}
@@ -55,11 +54,7 @@ public class ExecutionOutbox {
         return jdbc.queryForObject(
             "SELECT count(*),min(created_at),count(*) FILTER(WHERE attempts>0) FROM ai_execution_outbox WHERE delivered_at IS NULL",
             (rs, n) ->
-                new State(
-                    rs.getLong(1),
-                    rs.getTimestamp(2) == null ? null : rs.getTimestamp(2).toInstant(),
-                    rs.getLong(3)
-                )
+            new State(rs.getLong(1), rs.getTimestamp(2) == null ? null : rs.getTimestamp(2).toInstant(), rs.getLong(3))
         );
     }
 

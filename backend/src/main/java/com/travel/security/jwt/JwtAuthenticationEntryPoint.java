@@ -12,7 +12,6 @@ import org.springframework.web.servlet.HandlerExceptionResolver;
 @Component
 @Slf4j(topic = "JWT_AUTHENTICATION_ENTRY_POINT")
 public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
-
     private final HandlerExceptionResolver resolver;
 
     public JwtAuthenticationEntryPoint(@Qualifier("handlerExceptionResolver") HandlerExceptionResolver resolver) {
@@ -20,15 +19,8 @@ public class JwtAuthenticationEntryPoint implements AuthenticationEntryPoint {
     }
 
     @Override
-    public void commence(
-        HttpServletRequest request,
-        HttpServletResponse response,
-        AuthenticationException authException
-    ) {
-        log.debug(
-            "[JWT] Delegating authentication error to GlobalExceptionHandler for URI: {}",
-            request.getRequestURI()
-        );
+    public void commence(HttpServletRequest request, HttpServletResponse response, AuthenticationException authException) {
+        log.debug("[JWT] Delegating authentication error to GlobalExceptionHandler for URI: {}", request.getRequestURI());
         resolver.resolveException(request, response, null, authException);
     }
 }

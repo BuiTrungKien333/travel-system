@@ -17,7 +17,6 @@ import org.springframework.web.client.RestClient;
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class GeminiIntentClient {
-
     private final GeminiStructuredClient client;
     private final TravelIntentValidator validator;
     private final Map<String, Object> schema;
@@ -41,11 +40,7 @@ public class GeminiIntentClient {
     """;
 
     @Autowired
-    public GeminiIntentClient(
-        ObjectMapper mapper,
-        TravelIntentValidator validator,
-        GeminiStructuredClient client
-    ) throws IOException {
+    public GeminiIntentClient(ObjectMapper mapper, TravelIntentValidator validator, GeminiStructuredClient client) throws IOException {
         this.validator = validator;
         this.client = client;
         try (var input = new ClassPathResource("ai/travel-intent-schema.json").getInputStream()) {
@@ -53,21 +48,14 @@ public class GeminiIntentClient {
         }
     }
 
-    public GeminiIntentClient(
-        RagProperties properties,
-        ObjectMapper mapper,
-        TravelIntentValidator validator,
-        RestClient client
-    ) throws IOException {
+    public GeminiIntentClient(RagProperties properties, ObjectMapper mapper, TravelIntentValidator validator,
+        RestClient client) throws IOException {
         this(mapper, validator, new GeminiStructuredClient(properties, mapper, client));
     }
 
     public TravelIntent extract(String text) {
         return validator.validate(
-            client
-                .generate(com.travel.planning.ai.resilience.AiRequestContext.Stage.INTENT, INSTRUCTION, text, schema)
-                .toString(),
-            text
-        );
+            client.generate(com.travel.planning.ai.resilience.AiRequestContext.Stage.INTENT, INSTRUCTION, text, schema).toString(),
+            text);
     }
 }

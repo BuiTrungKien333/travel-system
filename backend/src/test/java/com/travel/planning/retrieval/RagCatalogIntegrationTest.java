@@ -17,7 +17,6 @@ import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
 class RagCatalogIntegrationTest {
-
     static PostgreSQLContainer<?> postgres;
     static JdbcTemplate jdbc;
     static PlaceRetrievalRepository repository;
@@ -51,15 +50,13 @@ class RagCatalogIntegrationTest {
     @Test
     void migrationAndSeed_repeatWithoutDuplicatesAndExposeProvenance() {
         flyway.migrate();
-        assertThat(repository.catalog())
-            .hasSize(8)
-            .allSatisfy(p -> {
-                assertThat(p.placeId()).isNotNull();
-                assertThat(p.sourceUrl()).startsWith("https://");
-                assertThat(p.hoursQuality()).isEqualTo("UNKNOWN");
-                assertThat(p.coordinatesQuality()).isEqualTo("APPROXIMATE_DEMO");
-                assertThat(p.openingTime()).isNull();
-            });
+        assertThat(repository.catalog()).hasSize(8).allSatisfy(p -> {
+            assertThat(p.placeId()).isNotNull();
+            assertThat(p.sourceUrl()).startsWith("https://");
+            assertThat(p.hoursQuality()).isEqualTo("UNKNOWN");
+            assertThat(p.coordinatesQuality()).isEqualTo("APPROXIMATE_DEMO");
+            assertThat(p.openingTime()).isNull();
+        });
         assertThat(jdbc.queryForObject("SELECT count(*) FROM places", Integer.class)).isEqualTo(8);
     }
 
@@ -70,10 +67,8 @@ class RagCatalogIntegrationTest {
         var second = catalog.get(1);
         var third = catalog.get(2);
         var ids = List.of(first.placeId(), second.placeId(), third.placeId(), UUID.randomUUID());
-        jdbc.update(
-            "UPDATE places SET source='USER',owner_id='b0000000-0000-0000-0000-000000000002' WHERE id=?",
-            second.placeId()
-        );
+        jdbc.update("UPDATE places SET source='USER',owner_id='b0000000-0000-0000-0000-000000000002' WHERE id=?",
+            second.placeId());
         jdbc.update("UPDATE place_retrieval_profiles SET approved=false WHERE place_id=?", third.placeId());
 
         assertThat(repository.candidates(ids)).containsExactly(first);
@@ -92,13 +87,9 @@ class RagCatalogIntegrationTest {
         var place = repository.catalog().getFirst();
         var vector = vector(1, 0);
         assertThat(repository.saveEmbedding(place, "fixture", vector)).isTrue();
-        jdbc.update(
-            "UPDATE places SET source='USER',owner_id='b0000000-0000-0000-0000-000000000002' WHERE id=?",
-            place.placeId()
-        );
-        assertThat(repository.catalog())
-            .extracting(candidate -> candidate.placeId())
-            .doesNotContain(place.placeId());
+        jdbc.update("UPDATE places SET source='USER',owner_id='b0000000-0000-0000-0000-000000000002' WHERE id=?",
+            place.placeId());
+        assertThat(repository.catalog()).extracting(candidate -> candidate.placeId()).doesNotContain(place.placeId());
         assertThat(repository.lexical(place.name())).doesNotContain(place.placeId());
         assertThat(repository.semantic(vector, "fixture")).isEmpty();
         assertThat(repository.saveEmbedding(place, "fixture", vector)).isFalse();
@@ -109,11 +100,11 @@ class RagCatalogIntegrationTest {
         var place = repository.catalog().getFirst();
         var vector = vector(1, 0);
         assertThat(repository.saveEmbedding(place, "fixture", vector)).isTrue();
+
         try {
             jdbc.update("UPDATE place_retrieval_profiles SET archived_at=now() WHERE place_id=?", place.placeId());
 
-            assertThat(repository.catalog())
-                .extracting(candidate -> candidate.placeId())
+            assertThat(repository.catalog()).extracting(candidate -> candidate.placeId())
                 .doesNotContain(place.placeId());
             assertThat(repository.candidates(List.of(place.placeId()))).isEmpty();
             assertThat(repository.lexical(place.name())).doesNotContain(place.placeId());
@@ -169,16 +160,11 @@ class RagCatalogIntegrationTest {
 
     @Test
     void search_providerUnavailableReportsLexicalFallbackAndHonorsExclusion() {
-        var service = new PlaceRetrievalService(
-            repository,
-            new GeminiEmbeddingClient(new RagProperties()),
-            new RagProperties()
-        );
+        var service = new PlaceRetrievalService(repository, new GeminiEmbeddingClient(new RagProperties()),
+            new RagProperties());
         var result = service.search("bao tang", List.of(), 8);
         assertThat(result.retrievalMode()).isEqualTo("LEXICAL_FALLBACK_EMBEDDING_UNAVAILABLE");
-        assertThat(result.matches())
-            .hasSize(3)
-            .allSatisfy(m -> assertThat(m.lexicalMatch()).isTrue());
+        assertThat(result.matches()).hasSize(3).allSatisfy(m -> assertThat(m.lexicalMatch()).isTrue());
         assertThat(service.search("bao tang", List.of("MUSEUM"), 8).matches()).isEmpty();
     }
 
@@ -193,12 +179,10 @@ class RagCatalogIntegrationTest {
         assertThat(service.index().skipped()).isEqualTo(8);
         var result = service.search("nghệ thuật", List.of("BEACH", "MUSEUM"), 8);
         assertThat(result.retrievalMode()).isEqualTo("HYBRID");
-        assertThat(result.matches())
-            .isNotEmpty()
-            .allSatisfy(m -> {
-                assertThat(m.place().tags()).doesNotContain("BEACH", "MUSEUM");
-                assertThat(m.semanticMatch()).isTrue();
-            });
+        assertThat(result.matches()).isNotEmpty().allSatisfy(m -> {
+            assertThat(m.place().tags()).doesNotContain("BEACH", "MUSEUM");
+            assertThat(m.semanticMatch()).isTrue();
+        });
         verify(embeddings, times(8)).embed(anyString(), eq(true));
     }
 

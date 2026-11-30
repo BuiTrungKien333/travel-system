@@ -8,11 +8,11 @@ import java.util.concurrent.atomic.AtomicLong;
 import org.junit.jupiter.api.Test;
 
 class AiRequestContextTest {
-
     @Test
     void stageDurationIsRecordedEvenWhenOperationFails() {
         var nanos = new AtomicLong();
         var context = new AiRequestContext(new RagProperties(), nanos::get);
+
         try (var scope = context.ensure()) {
             assertThatThrownBy(() ->
                 context.measure(INTENT, () -> {
@@ -30,13 +30,8 @@ class AiRequestContextTest {
         try (var scope = context.ensure()) {
             context.attempt(ALLOCATION, "fixture-model", false);
             context.reuseModel(THEMES, ALLOCATION);
-            context.record(
-                THEMES,
-                "AI_WITH_FALLBACK",
-                "ALLOCATION_HINTS_AND_GROUNDED_TEMPLATE",
-                "THEME_HINT_INVALID_FOR_FINAL_SCHEDULE",
-                null
-            );
+            context.record(THEMES, "AI_WITH_FALLBACK", "ALLOCATION_HINTS_AND_GROUNDED_TEMPLATE",
+                "THEME_HINT_INVALID_FOR_FINAL_SCHEDULE", null);
             var report = context.report();
             assertThat(report.overallMode()).isEqualTo("AI_WITH_FALLBACK");
             assertThat(report.stages().get(4).attempts()).isZero();

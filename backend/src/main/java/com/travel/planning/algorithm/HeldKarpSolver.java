@@ -13,7 +13,6 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 @Slf4j(topic = "HELD_KARP_SOLVER")
 public class HeldKarpSolver {
-
     public static final int MAX_LOCATIONS = 16;
     private final HaversineDistanceMatrixService distanceMatrixService;
 
@@ -41,6 +40,7 @@ public class HeldKarpSolver {
 
         // Kiểm tra endPlaceId nếu có
         Integer fixedEndIndex = null;
+
         if (request.getEndPlaceId() != null) {
             fixedEndIndex = findPlaceIndex(places, request.getEndPlaceId());
             if (fixedEndIndex == null) {
@@ -53,6 +53,7 @@ public class HeldKarpSolver {
         if (n == 1) {
             return handleSinglePlace(places.get(0), request.isRoundTrip());
         }
+
         if (n == 2) {
             return handleTwoPlaces(places.get(0), places.get(1), request.isRoundTrip(), fixedEndIndex);
         }
@@ -62,12 +63,8 @@ public class HeldKarpSolver {
 
         log.debug("[HELD_KARP] Starting Held-Karp solver for N={}, roundTrip={}", n, request.isRoundTrip());
 
-        List<Integer> optimalPathIndices = solvePath(
-            dist,
-            request.getStartPlaceId() != null || request.isRoundTrip(),
-            request.isRoundTrip(),
-            fixedEndIndex
-        );
+        List<Integer> optimalPathIndices = solvePath(dist, request.getStartPlaceId() != null || request.isRoundTrip(),
+            request.isRoundTrip(), fixedEndIndex);
 
         return buildTspResult(places, optimalPathIndices, dist, request.isRoundTrip());
     }
@@ -75,17 +72,16 @@ public class HeldKarpSolver {
     /** Minimize directed road costs with a fixed first node and an optional fixed terminal. */
     public List<Integer> solveFixedStart(double[][] costs, Integer fixedEndIndex) {
         if (
-            costs == null ||
-            costs.length < 2 ||
-            costs.length > MAX_LOCATIONS ||
+            costs == null || costs.length < 2 || costs.length > MAX_LOCATIONS ||
             (fixedEndIndex != null && (fixedEndIndex <= 0 || fixedEndIndex >= costs.length))
         ) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
         int n = costs.length;
+
         for (double[] row : costs) {
             if (row == null || row.length != n) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
-            for (double value : row)
-                if (Double.isNaN(value) || value < 0) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
+            for (double value : row) if (Double.isNaN(value) || value < 0) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
         }
+
         var path = solvePath(costs, true, false, fixedEndIndex);
         if (path.size() != n || path.getFirst() != 0 || new HashSet<>(path).size() != n) throw new AppException(
             ErrorCode.RESOURCE_NOT_FOUND
@@ -99,12 +95,13 @@ public class HeldKarpSolver {
     private List<Integer> solvePath(double[][] dist, boolean startFixed, boolean roundTrip, Integer fixedEndIndex) {
         int n = dist.length;
         int totalSubsets = 1 << n;
+
         // dp[mask * n + u]: cheapest path visiting mask and ending at u.
         // Flat arrays avoid two row objects per subset; node indices fit in a byte (MAX_LOCATIONS = 16).
         double[] dp = new double[totalSubsets * n];
         byte[] parent = new byte[dp.length];
         Arrays.fill(dp, Double.POSITIVE_INFINITY);
-        Arrays.fill(parent, (byte) -1);
+        Arrays.fill(parent, (byte) - 1);
 
         if (startFixed) {
             dp[n] = 0.0; // mask = 1, node = 0
@@ -124,6 +121,7 @@ public class HeldKarpSolver {
                     if ((mask & (1 << v)) != 0) continue;
                     int next = (mask | (1 << v)) * n + v;
                     double newCost = cost + dist[u][v];
+
                     if (newCost < dp[next]) {
                         dp[next] = newCost;
                         parent[next] = (byte) u;
@@ -133,8 +131,7 @@ public class HeldKarpSolver {
         }
 
         int fullMask = totalSubsets - 1;
-        return roundTrip
-            ? reconstructRoundTripPath(n, fullMask, dp, parent, dist)
+        return roundTrip ? reconstructRoundTripPath(n, fullMask, dp, parent, dist)
             : reconstructOneWayPath(n, fullMask, dp, parent, fixedEndIndex);
     }
 
@@ -169,6 +166,7 @@ public class HeldKarpSolver {
                 return i;
             }
         }
+
         return null;
     }
 
@@ -189,13 +187,7 @@ public class HeldKarpSolver {
         return path;
     }
 
-    private List<Integer> reconstructOneWayPath(
-        int n,
-        int fullMask,
-        double[] dp,
-        byte[] parent,
-        Integer fixedEndIndex
-    ) {
+    private List<Integer> reconstructOneWayPath(int n, int fullMask, double[] dp, byte[] parent, Integer fixedEndIndex) {
         int bestEndNode;
 
         if (fixedEndIndex != null) {
@@ -203,6 +195,7 @@ public class HeldKarpSolver {
         } else {
             double minTotalCost = Double.POSITIVE_INFINITY;
             bestEndNode = 0;
+
             for (int u = 0; u < n; u++) {
                 if (dp[fullMask * n + u] < minTotalCost) {
                     minTotalCost = dp[fullMask * n + u];
@@ -230,12 +223,7 @@ public class HeldKarpSolver {
         return path;
     }
 
-    private TspResult buildTspResult(
-        List<Place> places,
-        List<Integer> pathIndices,
-        double[][] dist,
-        boolean isRoundTrip
-    ) {
+    private TspResult buildTspResult(List<Place> places, List<Integer> pathIndices, double[][] dist, boolean isRoundTrip) {
         List<Place> orderedPlaces = new ArrayList<>(pathIndices.size());
         for (int idx : pathIndices) {
             orderedPlaces.add(places.get(idx));
@@ -253,51 +241,31 @@ public class HeldKarpSolver {
             long legDuration = DistanceCalculator.calculateDurationSeconds(legDistance);
 
             legs.add(
-                RouteLeg.builder()
-                    .fromPlace(places.get(fromIdx))
-                    .toPlace(places.get(toIdx))
-                    .distanceMeters(legDistance)
-                    .durationSeconds(legDuration)
-                    .build()
+                RouteLeg.builder().fromPlace(places.get(fromIdx)).toPlace(places.get(toIdx)).distanceMeters(legDistance)
+                    .durationSeconds(legDuration).build()
             );
 
             totalDistance += legDistance;
             totalDuration += legDuration;
         }
 
-        return TspResult.builder()
-            .orderedPlaces(orderedPlaces)
-            .totalDistanceMeters(totalDistance)
-            .totalDurationSeconds(totalDuration)
-            .legs(legs)
-            .roundTrip(isRoundTrip)
-            .build();
+        return TspResult.builder().orderedPlaces(orderedPlaces).totalDistanceMeters(totalDistance)
+            .totalDurationSeconds(totalDuration).legs(legs).roundTrip(isRoundTrip).build();
     }
 
     private TspResult handleSinglePlace(Place place, boolean isRoundTrip) {
         List<Place> ordered = isRoundTrip ? List.of(place, place) : List.of(place);
         List<RouteLeg> legs = isRoundTrip
-            ? List.of(
-                  RouteLeg.builder().fromPlace(place).toPlace(place).distanceMeters(0.0).durationSeconds(0L).build()
-              )
+            ? List.of(RouteLeg.builder().fromPlace(place).toPlace(place).distanceMeters(0.0).durationSeconds(0L).build())
             : List.of();
 
-        return TspResult.builder()
-            .orderedPlaces(ordered)
-            .totalDistanceMeters(0.0)
-            .totalDurationSeconds(0L)
-            .legs(legs)
-            .roundTrip(isRoundTrip)
-            .build();
+        return TspResult.builder().orderedPlaces(ordered).totalDistanceMeters(0.0).totalDurationSeconds(0L).legs(legs)
+            .roundTrip(isRoundTrip).build();
     }
 
     private TspResult handleTwoPlaces(Place p0, Place p1, boolean isRoundTrip, Integer fixedEndIndex) {
-        double dist = DistanceCalculator.calculateDistanceMeters(
-            p0.getLatitude(),
-            p0.getLongitude(),
-            p1.getLatitude(),
-            p1.getLongitude()
-        );
+        double dist = DistanceCalculator.calculateDistanceMeters(p0.getLatitude(), p0.getLongitude(), p1.getLatitude(),
+            p1.getLongitude());
         long dur = DistanceCalculator.calculateDurationSeconds(dist);
 
         if (fixedEndIndex != null && fixedEndIndex == 0) {
@@ -308,30 +276,17 @@ public class HeldKarpSolver {
         }
 
         if (isRoundTrip) {
-            return TspResult.builder()
-                .orderedPlaces(List.of(p0, p1, p0))
-                .totalDistanceMeters(dist * 2.0)
-                .totalDurationSeconds(dur * 2)
-                .legs(
-                    List.of(
-                        RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build(),
-                        RouteLeg.builder().fromPlace(p1).toPlace(p0).distanceMeters(dist).durationSeconds(dur).build()
-                    )
-                )
-                .roundTrip(true)
-                .build();
+            return TspResult.builder().orderedPlaces(List.of(p0, p1, p0)).totalDistanceMeters(dist * 2.0)
+                .totalDurationSeconds(dur * 2).legs(
+                List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build(),
+                    RouteLeg.builder().fromPlace(p1).toPlace(p0).distanceMeters(dist).durationSeconds(dur).build())
+            )
+                .roundTrip(true).build();
         } else {
-            return TspResult.builder()
-                .orderedPlaces(List.of(p0, p1))
-                .totalDistanceMeters(dist)
+            return TspResult.builder().orderedPlaces(List.of(p0, p1)).totalDistanceMeters(dist)
                 .totalDurationSeconds(dur)
-                .legs(
-                    List.of(
-                        RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build()
-                    )
-                )
-                .roundTrip(false)
-                .build();
+                .legs(List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build()))
+                .roundTrip(false).build();
         }
     }
 }

@@ -10,7 +10,6 @@ import org.springframework.context.annotation.Configuration;
 @Getter
 @Setter
 public class WeatherConfigProperties {
-
     /**
      * Provider thời tiết được kích hoạt: "open-meteo", "mock", "openweathermap"
      */
@@ -24,7 +23,6 @@ public class WeatherConfigProperties {
     @Getter
     @Setter
     public static class OpenMeteoConfig {
-
         private String baseUrl = "https://api.open-meteo.com/v1";
         private int timeoutSeconds = 10;
         private String defaultTimezone = "Asia/Ho_Chi_Minh";

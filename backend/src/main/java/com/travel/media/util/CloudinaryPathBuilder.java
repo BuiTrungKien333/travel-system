@@ -12,7 +12,6 @@ import java.util.UUID;
  * Tên file:         memory_{yyyyMMdd}_{HHmmss}_{index}.{ext}
  */
 public final class CloudinaryPathBuilder {
-
     private static final String ROOT = "travel-system";
     private static final DateTimeFormatter TIMESTAMP_FMT = DateTimeFormatter.ofPattern("yyyyMMdd_HHmmss");
 

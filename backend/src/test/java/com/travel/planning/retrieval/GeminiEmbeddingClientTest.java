@@ -14,7 +14,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class GeminiEmbeddingClientTest {
-
     @Test
     void embed_usesHeaderAndRetrievalTaskAndChecksDimension() {
         var properties = new RagProperties();
@@ -24,15 +23,11 @@ class GeminiEmbeddingClientTest {
         float[] vector = new float[768];
         vector[0] = 1;
         server
-            .expect(
-                requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent")
-            )
-            .andExpect(header("x-goog-api-key", "test-only"))
-            .andExpect(jsonPath("$.taskType").value("RETRIEVAL_DOCUMENT"))
-            .andExpect(jsonPath("$.outputDimensionality").value(768))
-            .andRespond(
-                withSuccess("{\"embedding\":{\"values\":" + Arrays.toString(vector) + "}}", MediaType.APPLICATION_JSON)
-            );
+            .expect(requestTo("https://generativelanguage.googleapis.com/v1beta/models/gemini-embedding-001:embedContent"))
+            .andExpect(header("x-goog-api-key", "test-only")).andExpect(jsonPath("$.taskType").value("RETRIEVAL_DOCUMENT"))
+            .andExpect(jsonPath("$.outputDimensionality").value(768)).andRespond(
+            withSuccess("{\"embedding\":{\"values\":" + Arrays.toString(vector) + "}}", MediaType.APPLICATION_JSON)
+        );
         assertThat(new GeminiEmbeddingClient(properties, builder.build()).embed("văn hóa", true)).containsExactly(
             vector
         );
@@ -67,8 +62,7 @@ class GeminiEmbeddingClientTest {
         properties.setApiKey("test-only");
         var builder = RestClient.builder();
         var server = MockRestServiceServer.bindTo(builder).build();
-        server
-            .expect(anything())
+        server.expect(anything())
             .andRespond(withSuccess("{\"embedding\":{\"values\":[1,2]}}", MediaType.APPLICATION_JSON));
         assertThatThrownBy(() ->
             new GeminiEmbeddingClient(properties, builder.build()).embed("biển", false)

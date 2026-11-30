@@ -21,7 +21,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 @Order(Ordered.HIGHEST_PRECEDENCE + 10)
 @Slf4j
 public class ConnectionCheckLogFilter extends OncePerRequestFilter {
-
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         return !"GET".equals(request.getMethod()) || !"/actuator/health".equals(request.getRequestURI());
@@ -36,17 +35,13 @@ public class ConnectionCheckLogFilter extends OncePerRequestFilter {
         long started = System.nanoTime();
         boolean completed = false;
         log.info("[CONNECTION-CHECK] received client={}", client);
+
         try {
             chain.doFilter(request, response);
             completed = true;
         } finally {
-            log.info(
-                "[CONNECTION-CHECK] finished client={} status={} completed={} durationMs={}",
-                client,
-                response.getStatus(),
-                completed,
-                TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started)
-            );
+            log.info("[CONNECTION-CHECK] finished client={} status={} completed={} durationMs={}", client,
+                response.getStatus(), completed, TimeUnit.NANOSECONDS.toMillis(System.nanoTime() - started));
         }
     }
 }

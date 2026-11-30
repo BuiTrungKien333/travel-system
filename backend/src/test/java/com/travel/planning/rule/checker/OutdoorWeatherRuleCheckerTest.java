@@ -27,7 +27,6 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 @ExtendWith(MockitoExtension.class)
 class OutdoorWeatherRuleCheckerTest {
-
     @Mock
     private WeatherService weatherService;
 
@@ -43,19 +42,8 @@ class OutdoorWeatherRuleCheckerTest {
     void evaluate_indoorPlaceDuringStorm_returnsNoIssues() {
         // Arrange
         LocalDateTime time = LocalDateTime.of(2026, 10, 1, 14, 0);
-        ScheduleItemContext indoorItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Bảo tàng Mỹ thuật",
-            16.0,
-            108.0,
-            PlaceType.INDOOR,
-            null,
-            null,
-            time,
-            60,
-            0.0,
-            0
-        );
+        ScheduleItemContext indoorItem = new ScheduleItemContext(UUID.randomUUID(), "Bảo tàng Mỹ thuật", 16.0, 108.0,
+            PlaceType.INDOOR, null, null, time, 60, 0.0, 0);
 
         // Act
         List<DetectedIssue> issues = checker.evaluate(List.of(indoorItem));
@@ -69,29 +57,11 @@ class OutdoorWeatherRuleCheckerTest {
     void evaluate_outdoorPlaceDuringThunderstorm_returnsCritical() {
         // Arrange
         LocalDateTime time = LocalDateTime.of(2026, 10, 1, 14, 0);
-        ScheduleItemContext outdoorItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Đỉnh Bàn Cờ - Sơn Trà",
-            16.1,
-            108.2,
-            PlaceType.OUTDOOR,
-            null,
-            null,
-            time,
-            90,
-            5.0,
-            20
-        );
+        ScheduleItemContext outdoorItem = new ScheduleItemContext(UUID.randomUUID(), "Đỉnh Bàn Cờ - Sơn Trà", 16.1,
+            108.2, PlaceType.OUTDOOR, null, null, time, 90, 5.0, 20);
 
-        HourlyWeather stormWeather = new HourlyWeather(
-            time,
-            28.0,
-            95,
-            20.0,
-            95,
-            WeatherCondition.THUNDERSTORM,
-            WeatherRiskLevel.HAZARDOUS
-        );
+        HourlyWeather stormWeather = new HourlyWeather(time, 28.0, 95, 20.0, 95, WeatherCondition.THUNDERSTORM,
+            WeatherRiskLevel.HAZARDOUS);
         when(weatherService.getForecastAt(anyDouble(), anyDouble(), any(LocalDateTime.class))).thenReturn(
             Optional.of(stormWeather)
         );
@@ -112,29 +82,11 @@ class OutdoorWeatherRuleCheckerTest {
     void evaluate_outdoorPlaceWithLightRain_returnsImportant() {
         // Arrange
         LocalDateTime time = LocalDateTime.of(2026, 10, 1, 9, 0);
-        ScheduleItemContext outdoorItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Bãi biển Mỹ Khê",
-            16.06,
-            108.24,
-            PlaceType.OUTDOOR,
-            null,
-            null,
-            time,
-            60,
-            0.0,
-            0
-        );
+        ScheduleItemContext outdoorItem = new ScheduleItemContext(UUID.randomUUID(), "Bãi biển Mỹ Khê", 16.06, 108.24,
+            PlaceType.OUTDOOR, null, null, time, 60, 0.0, 0);
 
-        HourlyWeather rainyWeather = new HourlyWeather(
-            time,
-            27.0,
-            70,
-            1.2,
-            51,
-            WeatherCondition.LIGHT_RAIN,
-            WeatherRiskLevel.CAUTION
-        );
+        HourlyWeather rainyWeather = new HourlyWeather(time, 27.0, 70, 1.2, 51, WeatherCondition.LIGHT_RAIN,
+            WeatherRiskLevel.CAUTION);
         when(weatherService.getForecastAt(anyDouble(), anyDouble(), any(LocalDateTime.class))).thenReturn(
             Optional.of(rainyWeather)
         );
@@ -155,29 +107,11 @@ class OutdoorWeatherRuleCheckerTest {
     void evaluate_outdoorPlaceExtremeHeat_returnsCritical() {
         // Arrange
         LocalDateTime time = LocalDateTime.of(2026, 10, 1, 13, 0);
-        ScheduleItemContext outdoorItem = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Cù Lao Chàm",
-            15.9,
-            108.5,
-            PlaceType.OUTDOOR,
-            null,
-            null,
-            time,
-            120,
-            0.0,
-            0
-        );
+        ScheduleItemContext outdoorItem = new ScheduleItemContext(UUID.randomUUID(), "Cù Lao Chàm", 15.9, 108.5,
+            PlaceType.OUTDOOR, null, null, time, 120, 0.0, 0);
 
-        HourlyWeather extremeHeat = new HourlyWeather(
-            time,
-            39.5,
-            10,
-            0.0,
-            0,
-            WeatherCondition.CLEAR_SKY,
-            WeatherRiskLevel.HAZARDOUS
-        );
+        HourlyWeather extremeHeat = new HourlyWeather(time, 39.5, 10, 0.0, 0, WeatherCondition.CLEAR_SKY,
+            WeatherRiskLevel.HAZARDOUS);
         when(weatherService.getForecastAt(anyDouble(), anyDouble(), any(LocalDateTime.class))).thenReturn(
             Optional.of(extremeHeat)
         );

@@ -23,7 +23,6 @@ import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
 class OpenMeteoWeatherProviderTest {
-
     private WeatherConfigProperties properties;
     private final com.fasterxml.jackson.databind.ObjectMapper json = new com.fasterxml.jackson.databind.ObjectMapper();
     private RestClient restClient;
@@ -59,8 +58,7 @@ class OpenMeteoWeatherProviderTest {
         }
         """;
 
-        mockServer
-            .expect(requestTo(containsString("/forecast")))
+        mockServer.expect(requestTo(containsString("/forecast")))
             .andRespond(withSuccess(mockJson, MediaType.APPLICATION_JSON));
 
         LocalDate date = LocalDate.of(2026, 10, 1);
@@ -83,8 +81,7 @@ class OpenMeteoWeatherProviderTest {
     @Test
     @DisplayName("fetchForecast on API error should report unavailable without fabricating weather")
     void fetchForecast_apiError_reportsUnavailable() {
-        mockServer
-            .expect(requestTo(containsString("/forecast")))
+        mockServer.expect(requestTo(containsString("/forecast")))
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
 
         LocalDate date = LocalDate.of(2026, 10, 1);
@@ -118,8 +115,7 @@ class OpenMeteoWeatherProviderTest {
         }
         """;
 
-        mockServer
-            .expect(requestTo(containsString("/forecast")))
+        mockServer.expect(requestTo(containsString("/forecast")))
             .andRespond(withSuccess(mockJson, MediaType.APPLICATION_JSON));
 
         var current = provider.fetchCurrentWeather(16.06, 108.25);
@@ -141,8 +137,7 @@ class OpenMeteoWeatherProviderTest {
     @Test
     @DisplayName("fetchCurrentWeather on API error should report unavailable without fabricating weather")
     void fetchCurrentWeather_apiError_reportsUnavailable() {
-        mockServer
-            .expect(requestTo(containsString("/forecast")))
+        mockServer.expect(requestTo(containsString("/forecast")))
             .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
 
         assertThatThrownBy(() -> provider.fetchCurrentWeather(16.06, 108.25)).isInstanceOfSatisfying(

@@ -14,7 +14,6 @@ import lombok.experimental.FieldDefaults;
 @FieldDefaults(level = AccessLevel.PRIVATE)
 @Schema(description = "Safe summary representation of user profile")
 public class UserSummaryResponse {
-
     @Schema(description = "Unique user identifier (UUID)", example = "123e4567-e89b-12d3-a456-426614174000")
     UUID id;
 

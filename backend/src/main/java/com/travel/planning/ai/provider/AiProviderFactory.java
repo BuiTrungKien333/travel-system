@@ -12,15 +12,12 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j
 public class AiProviderFactory {
-
     private final AiConfigProperties aiConfig;
     private final Map<String, AiProvider> providerMap;
 
     public AiProviderFactory(AiConfigProperties aiConfig, List<AiProvider> providers) {
         this.aiConfig = aiConfig;
-        this.providerMap = providers
-            .stream()
-            .collect(Collectors.toMap(p -> p.getProviderName().toLowerCase(), Function.identity()));
+        this.providerMap = providers.stream().collect(Collectors.toMap(p -> p.getProviderName().toLowerCase(), Function.identity()));
         log.info("[AI_FACTORY] Registered AI providers: {}", providerMap.keySet());
     }
 
@@ -28,8 +25,7 @@ public class AiProviderFactory {
      * Lấy AI Provider được kích hoạt theo cấu hình application.ai.active-provider
      */
     public AiProvider getProvider() {
-        String active =
-            aiConfig.getActiveProvider() != null ? aiConfig.getActiveProvider().trim().toLowerCase() : "gemini";
+        String active = aiConfig.getActiveProvider() != null ? aiConfig.getActiveProvider().trim().toLowerCase() : "gemini";
 
         AiProvider provider = providerMap.get(active);
         if (provider == null) {
@@ -38,10 +34,7 @@ public class AiProviderFactory {
         }
 
         if (!provider.isAvailable()) {
-            log.warn(
-                "[AI_FACTORY] AI provider '{}' is not available (e.g. missing API key). Falling back to 'mock'.",
-                active
-            );
+            log.warn("[AI_FACTORY] AI provider '{}' is not available (e.g. missing API key). Falling back to 'mock'.", active);
             return getFallbackProvider();
         }
 
@@ -61,11 +54,9 @@ public class AiProviderFactory {
         if (mock != null) {
             return mock;
         }
+
         // Nếu không có mock, lấy bất kỳ provider nào đang có
-        return providerMap
-            .values()
-            .stream()
-            .findFirst()
+        return providerMap.values().stream().findFirst()
             .orElseThrow(() -> new IllegalStateException("No AI Provider registered in application context"));
     }
 }

@@ -10,7 +10,6 @@ import lombok.*;
 @AllArgsConstructor
 @Builder
 public class TspResult {
-
     @Builder.Default
     private List<Place> orderedPlaces = List.of();
 

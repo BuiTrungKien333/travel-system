@@ -17,7 +17,6 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 class TransitFeasibilityRuleCheckerTest {
-
     private TransitFeasibilityRuleChecker checker;
 
     @BeforeEach
@@ -30,32 +29,10 @@ class TransitFeasibilityRuleCheckerTest {
     void evaluate_sufficientBuffer_returnsNoIssues() {
         // Arrange: Place 1 departs at 09:00, Place 2 arrives at 09:30 (30 mins gap, needs 15 mins)
         LocalDate date = LocalDate.of(2026, 10, 1);
-        ScheduleItemContext p1 = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm 1",
-            16.0,
-            108.0,
-            PlaceType.INDOOR,
-            null,
-            null,
-            date.atTime(8, 0),
-            60,
-            0.0,
-            0
-        );
-        ScheduleItemContext p2 = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm 2",
-            16.05,
-            108.05,
-            PlaceType.INDOOR,
-            null,
-            null,
-            date.atTime(9, 30),
-            60,
-            4.0,
-            15
-        );
+        ScheduleItemContext p1 = new ScheduleItemContext(UUID.randomUUID(), "Điểm 1", 16.0, 108.0, PlaceType.INDOOR,
+            null, null, date.atTime(8, 0), 60, 0.0, 0);
+        ScheduleItemContext p2 = new ScheduleItemContext(UUID.randomUUID(), "Điểm 2", 16.05, 108.05, PlaceType.INDOOR,
+            null, null, date.atTime(9, 30), 60, 4.0, 15);
 
         // Act
         List<DetectedIssue> issues = checker.evaluate(List.of(p1, p2));
@@ -69,32 +46,10 @@ class TransitFeasibilityRuleCheckerTest {
     void evaluate_transitDeficit_returnsCritical() {
         // Arrange: Place 1 departs at 09:00, Place 2 arrives at 09:10 (10 mins gap, but needs 30 mins)
         LocalDate date = LocalDate.of(2026, 10, 1);
-        ScheduleItemContext p1 = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm 1",
-            16.0,
-            108.0,
-            PlaceType.INDOOR,
-            null,
-            null,
-            date.atTime(8, 0),
-            60,
-            0.0,
-            0
-        );
-        ScheduleItemContext p2 = new ScheduleItemContext(
-            UUID.randomUUID(),
-            "Điểm 2",
-            16.15,
-            108.2,
-            PlaceType.INDOOR,
-            null,
-            null,
-            date.atTime(9, 10),
-            60,
-            15.0,
-            30
-        );
+        ScheduleItemContext p1 = new ScheduleItemContext(UUID.randomUUID(), "Điểm 1", 16.0, 108.0, PlaceType.INDOOR,
+            null, null, date.atTime(8, 0), 60, 0.0, 0);
+        ScheduleItemContext p2 = new ScheduleItemContext(UUID.randomUUID(), "Điểm 2", 16.15, 108.2, PlaceType.INDOOR,
+            null, null, date.atTime(9, 10), 60, 15.0, 30);
 
         // Act
         List<DetectedIssue> issues = checker.evaluate(List.of(p1, p2));
@@ -117,19 +72,8 @@ class TransitFeasibilityRuleCheckerTest {
 
         for (int i = 1; i <= 7; i++) {
             items.add(
-                new ScheduleItemContext(
-                    UUID.randomUUID(),
-                    "Điểm " + i,
-                    16.0,
-                    108.0,
-                    PlaceType.INDOOR,
-                    null,
-                    null,
-                    time,
-                    60,
-                    2.0,
-                    15
-                )
+                new ScheduleItemContext(UUID.randomUUID(), "Điểm " + i, 16.0, 108.0, PlaceType.INDOOR, null, null, time, 60,
+                    2.0, 15)
             );
             time = time.plusMinutes(75); // 60 mins visit + 15 mins transit
         }

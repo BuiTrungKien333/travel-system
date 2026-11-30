@@ -37,7 +37,6 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 @ExtendWith(MockitoExtension.class)
 class MemoryServiceTest {
-
     @Mock
     private MemoryRepository memoryRepository;
 
@@ -67,22 +66,11 @@ class MemoryServiceTest {
     @Test
     @DisplayName("Reject client-supplied media URLs before persistence")
     void createMemory_WithMedia_RejectsUntrustedUrls() {
-        CreateMediaRequest mediaReq = CreateMediaRequest.builder()
-            .url("https://cdn.travel.com/photos/1.jpg")
-            .mimeType("image/jpeg")
-            .fileSize(1024L)
-            .width(1920)
-            .height(1080)
-            .displayOrder(0)
-            .build();
+        CreateMediaRequest mediaReq = CreateMediaRequest.builder().url("https://cdn.travel.com/photos/1.jpg")
+            .mimeType("image/jpeg").fileSize(1024L).width(1920).height(1080).displayOrder(0).build();
 
-        CreateMemoryRequest request = CreateMemoryRequest.builder()
-            .tripId(tripId)
-            .placeId(placeId)
-            .note("Great memory in Da Nang")
-            .experiencedAt(Instant.now())
-            .media(List.of(mediaReq))
-            .build();
+        CreateMemoryRequest request = CreateMemoryRequest.builder().tripId(tripId).placeId(placeId)
+            .note("Great memory in Da Nang").experiencedAt(Instant.now()).media(List.of(mediaReq)).build();
 
         assertThatThrownBy(() -> memoryService.createMemory(userId, request)).isInstanceOfSatisfying(
             AppException.class,
@@ -127,8 +115,7 @@ class MemoryServiceTest {
 
         when(memoryRepository.findByIdAndDeletedAtIsNull(memoryId)).thenReturn(Optional.of(memory));
 
-        assertThatThrownBy(() -> memoryService.getMemoryById(memoryId, otherUserId))
-            .isInstanceOf(AppException.class)
+        assertThatThrownBy(() -> memoryService.getMemoryById(memoryId, otherUserId)).isInstanceOf(AppException.class)
             .satisfies(ex -> assertThat(((AppException) ex).getErrorCode()).isEqualTo(ErrorCode.MEMORY_ACCESS_DENIED));
     }
 

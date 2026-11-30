@@ -20,12 +20,8 @@ public record AddTripPlaceRequest(
     @AssertTrue(message = "Provide placeId or a name and valid latitude/longitude")
     public boolean isPlaceProvided() {
         return (
-            placeId != null ||
-            (name != null &&
-                !name.isBlank() &&
-                latitude != null &&
-                Double.isFinite(latitude) &&
-                longitude != null &&
+            placeId != null || (name != null &&
+                !name.isBlank() && latitude != null && Double.isFinite(latitude) && longitude != null &&
                 Double.isFinite(longitude))
         );
     }

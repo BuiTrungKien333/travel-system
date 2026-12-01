@@ -17,6 +17,10 @@ Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp th
 
 ## Chạy local
 
+Cần Java 21 cho backend, Node.js và npm cho web admin, cùng Docker Compose đang chạy để script khởi động PostgreSQL có pgvector.
+
+Tạo `.env` ở thư mục gốc từ `.env.example` nếu chưa có. Điền các giá trị PostgreSQL dùng cục bộ và tạo hai khóa JWT riêng. Mỗi lần chạy `openssl rand -base64 32` tạo một giá trị phù hợp cho `JWT_SECRET_KEY` hoặc `JWT_REFRESH_KEY`. Có thể đặt `MONGODB_ENABLED=false` nếu chưa cần telemetry. Nếu chỉ muốn chạy các tính năng cơ bản, có thể để `GEMINI_API_KEY` trống.
+
 Build JAR từ mã nguồn hiện tại để backend có các API quản trị cần thiết, gồm `GET /api/v1/admin/session`.
 
 ```powershell

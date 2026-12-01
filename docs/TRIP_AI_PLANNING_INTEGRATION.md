@@ -133,9 +133,9 @@ Backend dev đã được đóng gói và khởi động lại với key mới t
 
 Để test bằng mã nguồn, không build APK:
 
-1. Tại `E:/travel-system`, sau khi thay key: `./scripts/Start-Dev.ps1 -UsePackagedJar` (hoặc `Start-WeGo-Demo.ps1 -WithoutWeb` nếu cần cấu hình IP LAN).
+1. Từ thư mục gốc của repo, sau khi cấu hình key, chạy `.\scripts\Start-Dev.ps1` để dùng mã nguồn hiện tại. Nếu cần thử từ điện thoại qua LAN, build JAR trước rồi chạy `.\scripts\Start-WeGo-Demo.ps1 -WithoutWeb`.
 2. Nếu danh mục chưa có embeddings hiện hành, ở terminal khác trong môi trường **dev local**: `Invoke-RestMethod -Method Post http://localhost:18081/api/v1/admin/planning/retrieval/index -Headers @{ Authorization = "Bearer $env:ADMIN_ACCESS_TOKEN" } -TimeoutSec 180` (token ADMIN đăng nhập tại chính backend này). Kiểm tra `failed=0`; khi provider chưa dùng được, hệ thống vẫn có lexical fallback được ghi nhãn. Môi trường production dùng endpoint ADMIN với access token tương ứng.
-3. Chạy lại Expo ở `E:/travel-mobile-ui`: `npm start`, dùng bản dev client hiện có. Tạo chuyến Đà Nẵng trong tương lai, 1–2 ngày, chưa có lịch; vào Gợi ý lịch trình.
+3. Trong thư mục checkout của ứng dụng mobile, chạy `npm start` và mở bản dev client hiện có. Tạo chuyến Đà Nẵng trong tương lai, 1–2 ngày, chưa có lịch; vào Gợi ý lịch trình.
 4. Thử form và câu tự nhiên, đổi giờ, mở lại bản nháp, kiểm tra cảnh báo rồi Apply; mở lại chuyến để kiểm tra dữ liệu lưu. Không dùng APK release cũ để kết luận giao diện JavaScript mới chưa thay đổi.
 
 Giới hạn chủ động của MVP: Đà Nẵng 1–2 ngày, lịch mới, ô tô; chưa mở rộng chatbot, nhiều tỉnh/ngày hoặc tự động sửa lịch đang đi. Giờ mở cửa/tọa độ chưa xác minh và thời tiết UNKNOWN được ghi rõ. Mở rộng catalog vẫn nằm ngoài phạm vi MVP hiện tại.

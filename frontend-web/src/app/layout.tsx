@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Inter } from "next/font/google";
+import { Inter, Lora } from "next/font/google";
 import "@/styles/globals.css";
 import { Providers } from "./providers";
 import { Header, Footer } from "@/components/layout";
@@ -7,6 +7,12 @@ import { Header, Footer } from "@/components/layout";
 const inter = Inter({
   subsets: ["latin", "vietnamese"],
   display: "swap",
+});
+
+const lora = Lora({
+  subsets: ["latin", "vietnamese"],
+  display: "swap",
+  variable: "--font-visitor-serif",
 });
 
 export const metadata: Metadata = {
@@ -25,7 +31,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="vi" suppressHydrationWarning>
+    <html lang="vi" className={lora.variable} suppressHydrationWarning>
       <body className={`${inter.className} min-h-screen flex flex-col bg-background text-foreground antialiased`}>
         <Providers>
           <Header />

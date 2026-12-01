@@ -21,11 +21,11 @@ export const metadata: Metadata = {
 
 export default function HomePage() {
   return (
-    <div className="flex flex-col bg-background text-foreground">
+    <main className="flex flex-col bg-background text-foreground">
       <HeroSection />
       <CoreFeaturesSection />
       <DetailedFeaturesShowcase />
       <CtaBanner />
-    </div>
+    </main>
   );
 }

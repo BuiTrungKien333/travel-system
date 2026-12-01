@@ -4,10 +4,10 @@ import { ROUTES } from "@/constants";
 
 export function CtaBanner() {
   return (
-    <section className="bg-background py-16 lg:py-24">
-      <div className="mx-auto max-w-5xl px-4 sm:px-6 lg:px-8">
-        <div className="rounded-2xl border border-border bg-card p-8 sm:p-12 lg:p-16 text-center space-y-6">
-          <h2 className="text-3xl sm:text-4xl font-bold tracking-tight text-foreground max-w-xl mx-auto leading-tight">
+    <section className="bg-background py-14 lg:py-20">
+      <div className="mx-auto max-w-5xl px-5 sm:px-8">
+        <div className="space-y-5 rounded-3xl border border-border bg-[#f8f7ef] p-6 text-center sm:p-12 lg:p-16">
+          <h2 className="mx-auto max-w-xl font-serif text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
             Sẵn sàng cho chuyến đi tiếp theo của bạn?
           </h2>
           <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto leading-relaxed">

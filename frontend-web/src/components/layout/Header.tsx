@@ -77,9 +77,9 @@ export function Header() {
       }`}
     >
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-        <div className="flex h-16 items-center justify-between">
+        <div className="flex h-[4.25rem] items-center justify-between">
           {/* Left: Logo & Brand */}
-          <div className="flex items-center gap-8">
+          <div className="flex items-center gap-6">
             <Link href={ROUTES.home} className="flex items-center gap-2.5 group">
               <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
                 <Compass className="h-4.5 w-4.5" />
@@ -95,7 +95,7 @@ export function Header() {
             </Link>
 
             {/* Desktop Navigation Links */}
-            <nav className="hidden md:flex items-center gap-1">
+            <nav className="hidden lg:flex items-center gap-1">
               {navLinks.map((item) => {
                 const isActive =
                   pathname === item.href ||
@@ -119,10 +119,10 @@ export function Header() {
           </div>
 
           {/* Desktop Right Action Buttons */}
-          <div className="hidden sm:flex items-center gap-3">
+          <div className="hidden lg:flex items-center gap-3">
             <Link
               href={ROUTES.tripNew}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-3.5 py-2 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg bg-primary px-4 min-h-11 text-sm font-medium text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               <Plus className="h-4 w-4" />
               <span>Tạo chuyến đi</span>
@@ -218,12 +218,14 @@ export function Header() {
           </div>
 
           {/* Mobile menu button */}
-          <div className="flex sm:hidden">
+          <div className="flex lg:hidden">
             <button
               onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
               type="button"
-              className="inline-flex items-center justify-center rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground"
-              aria-label="Mở menu"
+              className="inline-flex h-11 w-11 items-center justify-center rounded-lg p-2 text-muted-foreground hover:bg-muted hover:text-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+              aria-label={isMobileMenuOpen ? "Đóng menu" : "Mở menu"}
+              aria-expanded={isMobileMenuOpen}
+              aria-controls={isMobileMenuOpen ? "visitor-mobile-menu" : undefined}
             >
               {isMobileMenuOpen ? (
                 <X className="h-5 w-5" />
@@ -237,7 +239,7 @@ export function Header() {
 
       {/* Mobile menu dropdown */}
       {isMobileMenuOpen && (
-        <div className="md:hidden border-b border-border bg-background px-4 pt-2 pb-5 shadow-md animate-fade-in">
+        <div id="visitor-mobile-menu" className="lg:hidden border-b border-border bg-background px-4 pt-2 pb-5 shadow-md animate-fade-in">
           {isLoggedIn && (
             <div className="p-3 mb-3 bg-muted/40 rounded-lg flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5 min-w-0">

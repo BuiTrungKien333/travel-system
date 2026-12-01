@@ -37,10 +37,10 @@ export function DetailedFeaturesShowcase() {
   ];
 
   return (
-    <section id="showcase" className="scroll-mt-20 bg-muted/20 py-16 lg:py-24 border-b border-border/60">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section id="showcase" className="scroll-mt-20 border-b border-border/60 bg-[#f8f7ef] py-14 lg:py-20">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+        <div className="grid grid-cols-1 items-center gap-8 lg:grid-cols-12 lg:gap-12">
 
           {/* Left Text Narrative */}
           <div className="lg:col-span-5 space-y-6">
@@ -49,7 +49,7 @@ export function DetailedFeaturesShowcase() {
               <span>Giao diện thực tế</span>
             </div>
 
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground leading-snug">
+            <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Nhịp điệu hành trình rõ ràng, trực quan theo từng ngày
             </h2>
 
@@ -70,13 +70,13 @@ export function DetailedFeaturesShowcase() {
           </div>
 
           {/* Right High-Fidelity UI Card */}
-          <div className="lg:col-span-7 bg-background rounded-xl border border-border shadow-sm p-6 sm:p-8">
-            <div className="flex items-center justify-between pb-5 border-b border-border/60">
+          <div className="min-w-0 rounded-3xl border border-[#335e50] bg-[#183d31] p-4 text-white sm:p-8 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-white/25 pb-5">
               <div>
-                <span className="text-xs text-primary font-semibold">Ngày 1 trong 4 ngày</span>
-                <h3 className="text-lg font-bold text-foreground mt-0.5">Khám phá ẩm thực & bờ biển</h3>
+                <span className="text-xs font-semibold text-emerald-100">Ngày 1 trong 4 ngày</span>
+                <h3 className="mt-0.5 text-lg font-bold text-white">Khám phá ẩm thực & bờ biển</h3>
               </div>
-              <span className="text-xs text-muted-foreground bg-muted/60 px-2.5 py-1 rounded-md font-medium">
+              <span className="rounded-md bg-white/10 px-2.5 py-1 text-xs font-medium text-white/90">
                 4 địa điểm · 15.4 km
               </span>
             </div>
@@ -84,26 +84,26 @@ export function DetailedFeaturesShowcase() {
             {/* Simulated Timeline */}
             <div className="mt-6 space-y-4">
               {sampleTimeline.map((place, idx) => (
-                <div key={idx} className="relative flex gap-4 items-start group">
+                <div key={idx} className="relative flex items-start gap-2 sm:gap-4">
                   {/* Time column */}
-                  <div className="w-14 shrink-0 text-right pt-0.5">
-                    <span className="text-xs font-semibold text-foreground font-mono">{place.time}</span>
+                  <div className="w-10 shrink-0 pt-0.5 text-right sm:w-14">
+                    <span className="font-mono text-xs font-semibold text-white/90">{place.time}</span>
                   </div>
 
                   {/* Dot & line */}
                   <div className="relative flex flex-col items-center">
                     <div className={`h-3 w-3 rounded-full mt-1 shrink-0 ${
-                      place.visited ? 'bg-primary ring-4 ring-primary/10' : 'bg-muted-foreground/30'
+                      place.visited ? 'bg-emerald-200 ring-4 ring-emerald-100/20' : 'bg-white/45'
                     }`} />
                     {idx < sampleTimeline.length - 1 && (
-                      <div className="w-px h-16 bg-border/80 my-1" />
+                      <div className="my-1 h-16 w-px bg-white/30" />
                     )}
                   </div>
 
                   {/* Content */}
-                  <div className="flex-1 min-w-0 bg-muted/20 hover:bg-muted/40 transition-colors rounded-lg p-3 border border-border/50">
-                    <div className="flex items-center justify-between gap-2">
-                      <h4 className="text-sm font-semibold text-foreground truncate">
+                  <div className="min-w-0 flex-1 rounded-lg border border-white/20 bg-white/5 p-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <h4 className="text-sm font-semibold text-white">
                         {place.title}
                       </h4>
                       {place.visited && (
@@ -113,12 +113,12 @@ export function DetailedFeaturesShowcase() {
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
+                    <p className="mt-1 text-xs text-white/85">
                       {place.category} · {place.duration}
                     </p>
                     {place.distance !== "Khởi hành" && (
-                      <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground/80 mt-2 pt-2 border-t border-border/40">
-                        <Car className="h-3 w-3 text-primary/70" />
+                      <div className="flex items-center gap-1.5 text-[11px] mt-2 border-t border-white/20 pt-2 text-white/80">
+                        <Car className="h-3 w-3 text-emerald-200" />
                         <span>Chặng tiếp theo: {place.distance}</span>
                       </div>
                     )}

@@ -1,9 +1,8 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowRight, Eye, Heart } from "lucide-react";
+import { ArrowRight, Eye, Heart, MapPin } from "lucide-react";
 import { ROUTES } from "@/constants";
+import styles from "./hero.module.css";
 
 const ADVENTURE_GUIDES = [
   {
@@ -117,43 +116,38 @@ const WORLD_DESTINATIONS = [
 
 export function HeroSection() {
   return (
-    <section className="relative overflow-hidden bg-background pt-10 pb-16 lg:pt-16 lg:pb-24 border-b border-border/60">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="border-b border-border/60 bg-[#f8f7ef] pb-16 pt-9 lg:pb-24 lg:pt-16">
+      <div className="mx-auto max-w-7xl px-5 sm:px-8">
 
-        {/* ─── Hero Header & Typography ─── */}
-        <div className="mx-auto max-w-3xl text-center">
-
-
-          <h1 className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl lg:text-5xl leading-[1.12] lg:whitespace-nowrap">
-            One app for all your travel planning needs
-          </h1>
-
-          <p className="mt-5 text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-           Plan your trips, discover new places, and capture every journey — all in one place
-          </p>
-
-          <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-            <Link
-              href={ROUTES.tripNew}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg bg-primary px-6 py-3.5 text-sm font-semibold text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
-            >
-              <span>Start Planning</span>
-              <ArrowRight className="h-4 w-4" />
+        <div className={styles.hero}>
+          <div className={styles.heroCopy}>
+            <h1 id="home-heading" className="font-serif" lang="en">One app for all your travel planning needs</h1>
+            <p lang="en">
+              Plan your trips, discover new places, and capture every journey — all in one place
+            </p>
+            <Link href={ROUTES.tripNew} className={styles.primaryLink} lang="en">
+              Start Planning <ArrowRight size={18} aria-hidden="true" />
             </Link>
-            {/* <Link
-              href={ROUTES.journey}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 rounded-lg border border-border bg-background px-5 py-3.5 text-sm font-medium text-foreground hover:bg-muted/50 transition-colors"
-            >
-              <span>Khám phá 63 tỉnh thành</span>
-            </Link> */}
           </div>
+          <figure className={styles.heroPhoto}>
+            <Image
+              src="/travel/ha-long-bay.webp"
+              alt="Thuyền nhỏ đi qua các đảo đá vôi trên Vịnh Hạ Long"
+              fill
+              priority
+              sizes="(max-width: 760px) 100vw, (max-width: 1280px) 55vw, 640px"
+            />
+            <figcaption>
+              <MapPin size={17} aria-hidden="true" /> Vịnh Hạ Long · Quảng Ninh
+            </figcaption>
+          </figure>
         </div>
 
         {/* ─── Explore Places Showcase Grid ─── */}
         <div className="mt-16 sm:mt-24 max-w-7xl mx-auto">
           {/* Section Header */}
-          <div className="text-center mb-8 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground leading-tight">
+          <div className="mb-7 max-w-2xl sm:mb-9">
+            <h2 className="font-serif text-3xl font-medium leading-tight tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Explore hundreds of places to visit
               <br />
               for every corner of the world
@@ -161,11 +155,11 @@ export function HeroSection() {
           </div>
 
           {/* Bento Grid (3 rows: 1-1-1, 1-2, 2-1) */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 md:grid-cols-3">
             {WORLD_DESTINATIONS.map((item) => (
               <div
                 key={item.id}
-                className={`relative h-72 sm:h-84 md:h-96 lg:h-[420px] overflow-hidden ${item.colSpan}`}
+                className={`relative aspect-[5/4] min-h-56 overflow-hidden rounded-2xl bg-muted md:aspect-auto md:h-64 lg:h-72 ${item.colSpan}`}
               >
                 <Image
                   src={item.image}
@@ -195,8 +189,8 @@ export function HeroSection() {
         {/* ─── Find Your Next Adventure Section ─── */}
         <div className="mt-24 sm:mt-32 max-w-7xl mx-auto">
           {/* Section Header */}
-          <div className="text-center max-w-2xl mx-auto mb-10 sm:mb-12">
-            <h2 className="text-2xl sm:text-3xl lg:text-4xl font-bold tracking-tight text-foreground">
+          <div className="mb-7 max-w-2xl sm:mb-9">
+            <h2 className="font-serif text-3xl font-medium tracking-tight text-foreground sm:text-4xl lg:text-5xl">
               Find your next adventure
             </h2>
             <p className="mt-3 text-sm sm:text-base text-muted-foreground leading-relaxed">
@@ -204,12 +198,12 @@ export function HeroSection() {
             </p>
           </div>
 
-          {/* 4 Cards Grid - No border-radius, no hover effect */}
+          {/* Guide cards retain the original descriptions, authors, and counts. */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {ADVENTURE_GUIDES.map((guide) => (
-              <div key={guide.id} className="flex flex-col">
+              <div key={guide.id} className="flex min-w-0 flex-col overflow-hidden rounded-2xl border border-border bg-card">
                 {/* Image Container */}
-                <div className="relative aspect-square w-full overflow-hidden bg-muted">
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
                   <Image
                     src={guide.image}
                     alt={guide.title}
@@ -220,23 +214,24 @@ export function HeroSection() {
                 </div>
 
                 {/* Content */}
-                <div className="pt-3 flex flex-col flex-1">
-                  <h3 className="text-base font-bold text-foreground line-clamp-1 leading-snug">
+                <div className="flex flex-1 flex-col p-4">
+                  <h3 className="text-base font-bold text-foreground leading-snug">
                     {guide.title}
                   </h3>
-                  <p className="mt-1 text-xs text-muted-foreground line-clamp-2 leading-relaxed">
+                  <p className="mt-1 text-xs text-muted-foreground leading-relaxed">
                     {guide.description}
                   </p>
 
                   {/* Author & Stats */}
-                  <div className="mt-3 pt-1 flex items-center justify-between text-xs">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4 text-xs">
                     {/* Author */}
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="relative h-6 w-6 shrink-0 overflow-hidden bg-muted">
+                      <div className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-muted">
                         <Image
                           src={guide.author.avatar}
-                          alt={guide.author.name}
+                          alt=""
                           fill
+                          sizes="24px"
                           className="object-cover"
                         />
                       </div>
@@ -263,16 +258,16 @@ export function HeroSection() {
           </div>
 
           {/* Action Buttons */}
-          <div className="mt-12 sm:mt-14 flex items-center justify-center gap-6">
+          <div className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3">
             <Link
               href={ROUTES.tripNew}
-              className="inline-flex items-center justify-center bg-[#ea583a] text-white px-8 py-3 text-sm font-semibold shadow-sm"
+              className="inline-flex min-h-11 items-center justify-center rounded-xl bg-primary px-6 text-sm font-semibold text-primary-foreground hover:bg-primary/90"
             >
               Start planning
             </Link>
             <Link
               href={ROUTES.trips}
-              className="inline-flex items-center gap-1.5 text-sm font-semibold text-foreground"
+              className="inline-flex min-h-11 items-center gap-1.5 text-sm font-semibold text-primary hover:underline"
             >
               <span>Mở ứng dụng web</span>
               <ArrowRight className="h-4 w-4" />

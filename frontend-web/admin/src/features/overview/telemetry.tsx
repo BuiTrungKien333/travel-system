@@ -142,7 +142,7 @@ export function TelemetryPanel({
       ) : null}
       {data ? (
         <>
-          <div className="mb-5 grid grid-cols-3 gap-3">
+          <div className="mb-5 grid gap-2 min-[360px]:grid-cols-3 sm:gap-3">
             {[
               ["Lượt đã ghi nhận", data.total],
               ["Trung vị", seconds(data.p50Ms)],
@@ -181,9 +181,15 @@ export function TelemetryPanel({
                     {run.failureCode ? `· ${run.failureCode}` : ""}
                   </p>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead>
-                        <tr>
+                    <table
+                      role="table"
+                      className="console-responsive-table console-stage-table w-full text-left text-xs"
+                    >
+                      <caption className="sr-only">
+                        Các bước thực thi AI
+                      </caption>
+                      <thead role="rowgroup">
+                        <tr role="row">
                           {[
                             "Bước",
                             "Nguồn",
@@ -192,23 +198,69 @@ export function TelemetryPanel({
                             "Thời gian",
                             "Mã nguyên nhân",
                           ].map((v) => (
-                            <th key={v} className="p-2">
+                            <th key={v} scope="col" className="p-2">
                               {v}
                             </th>
                           ))}
                         </tr>
                       </thead>
-                      <tbody>
+                      <tbody role="rowgroup">
                         {run.stages.map((s) => (
-                          <tr key={s.stage} className="border-t border-line">
-                            <td className="p-2">{s.stage}</td>
-                            <td className="p-2">{s.source}</td>
-                            <td className="p-2">{s.model ?? "—"}</td>
-                            <td className="p-2">
-                              {s.attempts} / {s.retries}
+                          <tr
+                            key={s.stage}
+                            role="row"
+                            className="border-t border-line"
+                          >
+                            <td role="cell" className="console-row-title p-2">
+                              {s.stage}
                             </td>
-                            <td className="p-2">{seconds(s.elapsedMillis)}</td>
-                            <td className="p-2">{s.reason ?? "—"}</td>
+                            <td role="cell" className="p-2">
+                              <span
+                                className="console-cell-label"
+                                aria-hidden="true"
+                              >
+                                Nguồn
+                              </span>
+                              <span>{s.source}</span>
+                            </td>
+                            <td role="cell" className="p-2">
+                              <span
+                                className="console-cell-label"
+                                aria-hidden="true"
+                              >
+                                Model
+                              </span>
+                              <span>{s.model ?? "—"}</span>
+                            </td>
+                            <td role="cell" className="p-2">
+                              <span
+                                className="console-cell-label"
+                                aria-hidden="true"
+                              >
+                                Lượt / retry
+                              </span>
+                              <span>
+                                {s.attempts} / {s.retries}
+                              </span>
+                            </td>
+                            <td role="cell" className="p-2">
+                              <span
+                                className="console-cell-label"
+                                aria-hidden="true"
+                              >
+                                Thời gian
+                              </span>
+                              <span>{seconds(s.elapsedMillis)}</span>
+                            </td>
+                            <td role="cell" className="p-2">
+                              <span
+                                className="console-cell-label"
+                                aria-hidden="true"
+                              >
+                                Mã nguyên nhân
+                              </span>
+                              <span>{s.reason ?? "—"}</span>
+                            </td>
                           </tr>
                         ))}
                       </tbody>
@@ -216,7 +268,7 @@ export function TelemetryPanel({
                   </div>
                 </details>
               ))}
-              <div className="flex justify-end gap-3">
+              <div className="flex flex-wrap justify-end gap-2 sm:gap-3">
                 <Button
                   variant="secondary"
                   disabled={!page || q.isFetching}

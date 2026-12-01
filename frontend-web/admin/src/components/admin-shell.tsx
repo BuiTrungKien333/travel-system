@@ -1,12 +1,19 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, MapPin, Database } from "lucide-react";
-import { LogOut, ShieldCheck, Users } from "lucide-react";
+import {
+  ChevronRight,
+  Database,
+  LayoutDashboard,
+  LogOut,
+  MapPin,
+  Users,
+} from "lucide-react";
 import type { AdminSession } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { useSignOut } from "@/features/auth/api";
 import { Brand, Button, Banner } from "./ui";
+import "./console.css";
 
 export function AdminShell({
   session,
@@ -26,59 +33,54 @@ export function AdminShell({
   const current = menu.find((m) => path.endsWith(m.href)) ?? menu[0];
 
   return (
-    <div className="min-h-dvh bg-canvas lg:pl-64">
+    <div className="console-shell">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-3 focus:top-3 focus:z-50 focus:bg-white focus:p-3"
       >
         Chuyển đến nội dung chính
       </a>
-      <aside className="border-b border-line bg-white px-5 py-5 lg:fixed lg:inset-y-0 lg:left-0 lg:flex lg:w-64 lg:flex-col lg:border-b-0 lg:border-r lg:px-6 lg:py-8">
-        <Link href="/dashboard" aria-label="WeGo Admin - dashboard">
-          <Brand />
+      <aside className="console-sidebar">
+        <Link
+          href="/dashboard"
+          className="console-brand"
+          aria-label="WeGo Admin - dashboard"
+        >
+          <Brand light />
         </Link>
-        <p className="mb-3 mt-10 hidden text-xs font-semibold uppercase tracking-[.12em] text-muted lg:block">
-          Không gian quản trị
-        </p>
-        <nav aria-label="Điều hướng quản trị" className="mt-5 lg:mt-0">
+        <nav aria-label="Điều hướng quản trị" className="console-navigation">
           {menu.map((item) => (
             <Link
               key={item.href}
               href={item.href}
               aria-current={current.href === item.href ? "page" : undefined}
-              className={`mb-2 flex items-center gap-3 rounded-xl border px-4 py-3 text-sm font-semibold ${current.href === item.href ? "border-teal-100 bg-teal-50 text-teal-700" : "border-transparent text-muted hover:bg-canvas"}`}
+              className="console-nav-link"
             >
-              <item.icon size={18} />
-              {item.label}
+              <item.icon size={18} aria-hidden="true" />
+              <span>{item.label}</span>
+              <ChevronRight
+                className="console-nav-arrow"
+                size={15}
+                aria-hidden="true"
+              />
             </Link>
           ))}
         </nav>
-        <div className="mt-auto hidden border-t border-line pt-5 lg:block">
-          <div className="flex items-center gap-2 text-xs font-medium text-ink">
-            <ShieldCheck size={15} className="text-teal-600" />
-            Quyền truy cập được kiểm soát
-          </div>
-          <p className="mt-2 text-xs leading-5 text-muted">
-            Thay đổi quyền và trạng thái tài khoản được ghi lại trong hệ thống.
-          </p>
-        </div>
       </aside>
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-line bg-white px-6 py-4 lg:px-10">
-        <p className="text-xs text-muted">
-          Quản trị <span className="mx-2 text-line">/</span>
-          <span className="font-medium text-ink">{current.label}</span>
+      <header className="console-topbar">
+        <p className="console-location">
+          <span>Quản trị</span>
+          <ChevronRight size={14} aria-hidden="true" />
+          <span>{current.label}</span>
         </p>
-        <div className="flex items-center gap-4">
-          <div className="hidden text-right sm:block">
-            <p className="text-sm font-semibold text-ink">{session.fullName}</p>
-            <p className="mt-0.5 text-xs text-muted">{session.email}</p>
-          </div>
-          <span
-            className="grid size-10 place-items-center rounded-full border border-teal-100 bg-teal-50 text-sm font-bold text-teal-700"
-            aria-hidden="true"
-          >
+        <div className="console-account">
+          <span className="console-avatar" aria-hidden="true">
             {session.fullName.trim().slice(0, 1).toUpperCase()}
           </span>
+          <div className="console-account-details">
+            <p>{session.fullName}</p>
+            <span>{session.email}</span>
+          </div>
           <Button
             variant="secondary"
             busy={logout.isPending}
@@ -87,7 +89,7 @@ export function AdminShell({
             }}
             aria-label="Đăng xuất"
           >
-            <LogOut size={16} />
+            <LogOut size={16} aria-hidden="true" />
             <span className="hidden sm:inline">Đăng xuất</span>
           </Button>
         </div>
@@ -97,10 +99,7 @@ export function AdminShell({
           <Banner error>{errorMessage(logout.error)}</Banner>
         </div>
       ) : null}
-      <main
-        id="main-content"
-        className="mx-auto max-w-[1500px] px-5 py-8 sm:px-8 lg:px-10 lg:py-10"
-      >
+      <main id="main-content" className="console-main">
         {children}
       </main>
     </div>

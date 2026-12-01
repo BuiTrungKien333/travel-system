@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Database, MapPin, X } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { Banner, Button } from "@/components/ui";
 import { useSession } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
@@ -61,23 +62,16 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">
-            {knowledge
-              ? "AI · RETRIEVAL AUGMENTED GENERATION"
-              : "CATALOG · CHẤT LƯỢNG DỮ LIỆU"}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold">
-            {knowledge ? "Quản lý kho tri thức AI" : "Quản lý địa điểm"}
-          </h1>
-          <p className="mt-3 text-sm text-muted">
-            {knowledge
-              ? "Nguồn tri thức, phạm vi xác minh và embedding hiện hành."
-              : "Danh sách hồ sơ địa điểm, tỉnh/thành, tags và duyệt công khai."}
-          </p>
-        </div>
-        <div className="flex gap-2">
+      <ConsolePageHeader
+        icon={knowledge ? Database : MapPin}
+        title={knowledge ? "Quản lý kho tri thức AI" : "Quản lý địa điểm"}
+        description={
+          knowledge
+            ? "Xem nguồn tri thức, phạm vi xác minh và trạng thái embedding hiện hành."
+            : "Tra cứu hồ sơ địa điểm, tỉnh thành, thẻ và trạng thái công khai."
+        }
+      >
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void q.refetch()}>
             Tải lại
           </Button>
@@ -94,7 +88,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
             </Button>
           ) : null}
         </div>
-      </div>
+      </ConsolePageHeader>
       {selected ? (
         <section
           aria-label="Xác nhận thao tác catalog"
@@ -260,7 +254,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
           ) : null}
           {knowledge && canTestRag ? (
             <section
-              className="space-y-4 rounded-2xl border border-line bg-white p-5 sm:p-6"
+              className="console-surface space-y-4 p-5 sm:p-6"
               aria-labelledby="rag-test-title"
             >
               <div>
@@ -438,30 +432,39 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
               ) : null}
             </section>
           ) : null}
-          <section className="overflow-hidden rounded-2xl border border-line bg-white">
+          <section className="console-surface console-table-panel overflow-hidden">
             <div className="border-b border-line p-5 text-sm font-semibold">
               {q.data.totalElements.toLocaleString("vi-VN")} hồ sơ
             </div>
             <div className="overflow-x-auto">
-              <table className="w-full min-w-[760px] text-left text-sm">
-                <thead className="bg-canvas text-xs text-muted">
-                  <tr>
+              <table
+                role="table"
+                className="console-responsive-table w-full min-w-[760px] text-left text-sm"
+              >
+                <caption className="sr-only">
+                  {knowledge ? "Hồ sơ trong kho tri thức AI" : "Hồ sơ địa điểm"}
+                </caption>
+                <thead role="rowgroup" className="bg-canvas text-xs text-muted">
+                  <tr role="row">
                     {[
                       "Địa điểm / nguồn",
                       "Tags",
                       knowledge ? "Embedding" : "Công khai",
                       "Thao tác",
                     ].map((n) => (
-                      <th key={n} className="px-5 py-4">
+                      <th key={n} scope="col" className="px-5 py-4">
                         {n}
                       </th>
                     ))}
                   </tr>
                 </thead>
-                <tbody>
+                <tbody role="rowgroup">
                   {q.data.content.map((p) => (
-                    <tr key={p.id} className="border-t border-line">
-                      <td className="max-w-sm px-5 py-5">
+                    <tr key={p.id} role="row" className="border-t border-line">
+                      <td
+                        role="cell"
+                        className="console-row-title max-w-sm px-5 py-5"
+                      >
                         <p className="font-semibold">{p.name}</p>
                         <p className="my-2 text-xs text-muted">
                           {p.province ?? "Chưa gắn tỉnh/thành"}
@@ -475,7 +478,10 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
                           </p>
                         ) : null}
                       </td>
-                      <td className="max-w-xs px-5 py-5">
+                      <td role="cell" className="max-w-xs px-5 py-5">
+                        <span className="console-cell-label" aria-hidden="true">
+                          Tags
+                        </span>
                         <div className="flex flex-wrap gap-1">
                           {p.tags.map((t) => (
                             <span
@@ -487,7 +493,10 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
                           ))}
                         </div>
                       </td>
-                      <td className="px-5 py-5">
+                      <td role="cell" className="px-5 py-5">
+                        <span className="console-cell-label" aria-hidden="true">
+                          {knowledge ? "Embedding" : "Công khai"}
+                        </span>
                         <span className="badge bg-teal-50 text-teal-700 ring-teal-100">
                           {knowledge
                             ? (labels[p.indexStatus] ?? p.indexStatus)
@@ -496,7 +505,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
                               : "Chờ duyệt"}
                         </span>
                       </td>
-                      <td className="px-5 py-5">
+                      <td role="cell" className="console-row-actions px-5 py-5">
                         <Button
                           variant="secondary"
                           disabled={action.isPending}

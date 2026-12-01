@@ -6,12 +6,14 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  MapPin,
   Pencil,
   Plus,
   RotateCcw,
   Search,
 } from "lucide-react";
 import { Banner, Button } from "@/components/ui";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { useSession } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
 import { labels, type CatalogPlace, type PlaceRequest } from "./data";
@@ -138,15 +140,11 @@ export function PlacesManagementScreen() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">CATALOG · QUẢN TRỊ DỮ LIỆU ĐỊA ĐIỂM</p>
-          <h1 className="mt-2 text-3xl font-semibold">Quản lý địa điểm</h1>
-          <p className="mt-2 max-w-3xl text-sm text-muted">
-            Tìm và lọc hồ sơ trên toàn bộ tỉnh/thành; địa điểm mới hoặc vừa
-            chỉnh sửa cần được duyệt trước khi công khai.
-          </p>
-        </div>
+      <ConsolePageHeader
+        icon={MapPin}
+        title="Quản lý địa điểm"
+        description="Tìm hồ sơ theo tỉnh thành và duyệt địa điểm mới hoặc vừa chỉnh sửa trước khi công khai."
+      >
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -166,7 +164,7 @@ export function PlacesManagementScreen() {
             <Plus size={16} aria-hidden="true" /> Thêm địa điểm
           </Button>
         </div>
-      </header>
+      </ConsolePageHeader>
 
       {notice ? <Banner>{notice}</Banner> : null}
       {catalog.isError ? (
@@ -178,7 +176,7 @@ export function PlacesManagementScreen() {
 
       <section
         aria-label="Bộ lọc địa điểm"
-        className="space-y-4 border-y border-line py-4"
+        className="console-surface space-y-4 p-4 sm:p-5"
       >
         <form
           onSubmit={submitSearch}
@@ -313,14 +311,20 @@ export function PlacesManagementScreen() {
             role="region"
             aria-labelledby="places-list-title"
             tabIndex={0}
-            className="overflow-x-auto border-y border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="console-surface console-table-panel overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
           >
-            <table className="w-full min-w-[980px] border-collapse text-left text-sm">
+            <table
+              className="console-responsive-table w-full min-w-[980px] border-collapse text-left text-sm"
+              role="table"
+            >
               <caption className="sr-only">
                 Danh sách địa điểm, trạng thái duyệt và thao tác quản trị
               </caption>
-              <thead className="bg-canvas text-xs uppercase tracking-wide text-muted">
-                <tr>
+              <thead
+                role="rowgroup"
+                className="bg-canvas text-xs uppercase tracking-wide text-muted"
+              >
+                <tr role="row">
                   <th scope="col" className="px-4 py-3">
                     Địa điểm
                   </th>
@@ -341,10 +345,13 @@ export function PlacesManagementScreen() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-line">
+              <tbody role="rowgroup" className="divide-y divide-line">
                 {data.content.map((place) => (
-                  <tr key={place.id} className="align-top">
-                    <td className="max-w-sm px-4 py-4">
+                  <tr key={place.id} role="row" className="align-top">
+                    <td
+                      role="cell"
+                      className="console-row-title max-w-sm px-4 py-4"
+                    >
                       <p className="font-semibold">{place.name}</p>
                       <p className="mt-1 line-clamp-2 text-xs text-muted">
                         {place.address || "Chưa có địa chỉ"}
@@ -358,10 +365,16 @@ export function PlacesManagementScreen() {
                         Nguồn tham khảo ↗
                       </a>
                     </td>
-                    <td className="px-4 py-4">
+                    <td role="cell" className="px-4 py-4">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Tỉnh/thành
+                      </span>
                       {place.province ?? "Chưa gán"}
                     </td>
-                    <td className="max-w-52 px-4 py-4">
+                    <td role="cell" className="max-w-52 px-4 py-4">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Tags
+                      </span>
                       <div className="flex flex-wrap gap-1">
                         {place.tags.map((tag) => (
                           <span
@@ -373,14 +386,20 @@ export function PlacesManagementScreen() {
                         ))}
                       </div>
                     </td>
-                    <td className="px-4 py-4 text-xs">
+                    <td role="cell" className="px-4 py-4 text-xs">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Kiểm chứng
+                      </span>
                       <p>Tọa độ: {qualityLabel(place.coordinatesQuality)}</p>
                       <p className="mt-1">
                         Giờ: {qualityLabel(place.hoursQuality)}
                       </p>
                       <p className="mt-1">{place.reviewedOn}</p>
                     </td>
-                    <td className="px-4 py-4">
+                    <td role="cell" className="px-4 py-4">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Trạng thái
+                      </span>
                       <span
                         className={`badge ${place.archivedAt ? "bg-slate-100 text-slate-700 ring-slate-200" : place.approved ? "bg-teal-50 text-teal-800 ring-teal-100" : "bg-amber-50 text-amber-800 ring-amber-100"}`}
                       >
@@ -391,8 +410,8 @@ export function PlacesManagementScreen() {
                             : "Chờ duyệt"}
                       </span>
                     </td>
-                    <td className="px-4 py-4">
-                      <div className="flex min-w-36 flex-wrap gap-1.5">
+                    <td role="cell" className="console-row-actions px-4 py-4">
+                      <div className="console-place-actions flex min-w-36 flex-wrap gap-1.5">
                         {!place.archivedAt ? (
                           <>
                             <button
@@ -405,6 +424,12 @@ export function PlacesManagementScreen() {
                               }}
                             >
                               <Pencil size={15} aria-hidden="true" />
+                              <span
+                                className="console-action-label"
+                                aria-hidden="true"
+                              >
+                                Sửa
+                              </span>
                             </button>
                             {!place.approved ? (
                               <button
@@ -417,6 +442,12 @@ export function PlacesManagementScreen() {
                                 }}
                               >
                                 <Check size={16} aria-hidden="true" />
+                                <span
+                                  className="console-action-label"
+                                  aria-hidden="true"
+                                >
+                                  Duyệt
+                                </span>
                               </button>
                             ) : null}
                             <button
@@ -429,6 +460,12 @@ export function PlacesManagementScreen() {
                               }}
                             >
                               <Archive size={15} aria-hidden="true" />
+                              <span
+                                className="console-action-label"
+                                aria-hidden="true"
+                              >
+                                Lưu trữ
+                              </span>
                             </button>
                           </>
                         ) : (
@@ -442,6 +479,12 @@ export function PlacesManagementScreen() {
                             }}
                           >
                             <RotateCcw size={15} aria-hidden="true" />
+                            <span
+                              className="console-action-label"
+                              aria-hidden="true"
+                            >
+                              Khôi phục
+                            </span>
                           </button>
                         )}
                       </div>
@@ -533,7 +576,7 @@ export function PlacesManagementScreen() {
         onClose={() => {
           if (pending && !action.isPending) setPending(undefined);
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg border border-line bg-white p-6 text-ink shadow-panel backdrop:bg-ink/40"
+        className="console-dialog m-auto w-[calc(100%-2rem)] max-w-lg p-6"
       >
         {pending ? (
           <>

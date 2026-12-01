@@ -16,6 +16,7 @@ import {
 import type { Account } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Button, RoleBadge } from "@/components/ui";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { useSession } from "@/features/auth/api";
 import { useAccounts } from "./api";
 import { AccountDialog } from "./account-dialog";
@@ -56,17 +57,11 @@ export function UsersScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <p className="eyebrow">QUYỀN TRUY CẬP & BẢO MẬT</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
-            Quản lý tài khoản
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Tra cứu tài khoản, cập nhật vai trò và kiểm soát quyền truy cập hệ
-            thống.
-          </p>
-        </div>
+      <ConsolePageHeader
+        icon={Users}
+        title="Quản lý tài khoản"
+        description="Tra cứu tài khoản, cập nhật vai trò và kiểm soát quyền truy cập hệ thống."
+      >
         <Button
           variant="secondary"
           busy={query.isFetching}
@@ -75,7 +70,7 @@ export function UsersScreen() {
           <RefreshCw size={15} />
           Tải lại
         </Button>
-      </div>
+      </ConsolePageHeader>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-teal-100 bg-teal-50/70 px-5 py-4 text-xs leading-5 text-teal-700">
         <span className="flex items-center gap-2">
           <ShieldCheck size={15} />
@@ -93,7 +88,7 @@ export function UsersScreen() {
       ) : null}
       <section
         aria-labelledby="accounts-title"
-        className="overflow-hidden rounded-2xl border border-line bg-white shadow-panel"
+        className="console-surface console-table-panel overflow-hidden"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-5 sm:px-6">
           <div className="flex items-center gap-3">
@@ -196,12 +191,18 @@ export function UsersScreen() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[780px] text-left text-sm">
+            <table
+              className="console-responsive-table w-full min-w-[780px] text-left text-sm"
+              role="table"
+            >
               <caption className="sr-only">
                 Danh sách tài khoản và quyền truy cập hiện tại
               </caption>
-              <thead>
-                <tr className="border-b border-line bg-canvas/50 text-xs uppercase tracking-[.08em] text-muted">
+              <thead role="rowgroup">
+                <tr
+                  role="row"
+                  className="border-b border-line bg-canvas/50 text-xs uppercase tracking-[.08em] text-muted"
+                >
                   <th scope="col" className="px-6 py-4 font-semibold">
                     Tài khoản
                   </th>
@@ -225,13 +226,14 @@ export function UsersScreen() {
                   </th>
                 </tr>
               </thead>
-              <tbody>
+              <tbody role="rowgroup">
                 {query.data.content.map((account) => (
                   <tr
                     key={account.id}
+                    role="row"
                     className="border-b border-line/70 last:border-0 hover:bg-canvas/40"
                   >
-                    <td className="px-6 py-5">
+                    <td role="cell" className="console-row-title px-6 py-5">
                       <div className="flex items-center gap-3">
                         <span
                           className="grid size-10 shrink-0 place-items-center rounded-full border border-line bg-canvas font-semibold text-muted"
@@ -239,8 +241,8 @@ export function UsersScreen() {
                         >
                           {account.fullName.trim().slice(0, 1).toUpperCase()}
                         </span>
-                        <div>
-                          <div className="flex items-center gap-2 font-semibold text-ink">
+                        <div className="min-w-0">
+                          <div className="flex flex-wrap items-center gap-x-2 font-semibold text-ink">
                             {account.fullName}
                             {account.id === session.data?.id ? (
                               <span className="text-xs font-medium text-teal-600">
@@ -248,16 +250,22 @@ export function UsersScreen() {
                               </span>
                             ) : null}
                           </div>
-                          <p className="mt-1 text-xs text-muted">
+                          <p className="mt-1 break-all text-xs text-muted">
                             {account.email}
                           </p>
                         </div>
                       </div>
                     </td>
-                    <td className="px-4 py-5">
+                    <td role="cell" className="px-4 py-5">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Vai trò
+                      </span>
                       <RoleBadge role={account.role} />
                     </td>
-                    <td className="px-4 py-5">
+                    <td role="cell" className="px-4 py-5">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Trạng thái
+                      </span>
                       <span
                         className={`badge ${account.locked ? "bg-amber-50 text-amber-800 ring-amber-200" : "bg-emerald-50 text-emerald-800 ring-emerald-100"}`}
                       >
@@ -269,7 +277,10 @@ export function UsersScreen() {
                         {account.locked ? "Đã khóa" : "Không khóa"}
                       </span>
                     </td>
-                    <td className="px-4 py-5">
+                    <td role="cell" className="px-4 py-5">
+                      <span className="console-cell-label" aria-hidden="true">
+                        Xác minh email
+                      </span>
                       <span
                         className={`inline-flex items-center gap-1.5 text-xs ${account.verified ? "text-teal-600" : "text-muted"}`}
                       >
@@ -277,10 +288,19 @@ export function UsersScreen() {
                         {account.verified ? "Đã xác minh" : "Chưa xác minh"}
                       </span>
                     </td>
-                    <td className="whitespace-nowrap px-4 py-5 text-xs text-muted">
+                    <td
+                      role="cell"
+                      className="whitespace-nowrap px-4 py-5 text-xs text-muted"
+                    >
+                      <span className="console-cell-label" aria-hidden="true">
+                        Ngày tạo
+                      </span>
                       {date.format(new Date(account.createdAt))}
                     </td>
-                    <td className="px-6 py-5 text-right">
+                    <td
+                      role="cell"
+                      className="console-row-actions px-6 py-5 text-right"
+                    >
                       <Button
                         variant="secondary"
                         className="ml-auto"

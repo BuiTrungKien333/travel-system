@@ -35,6 +35,8 @@ For a preview-and-apply workflow:
 
 ## Save request example
 
+Send this body to `PUT /api/v1/trips/{tripId}/itinerary` as the trip owner. Replace the example `placeId` with an ID already linked to the trip. When editing an existing schedule, include every day and stop you want to keep because the request replaces the schedule.
+
 ```json
 {
   "days": [
@@ -53,3 +55,12 @@ For a preview-and-apply workflow:
   ]
 }
 ```
+
+## Verify the schedule before applying a proposal
+
+1. Save a schedule with at least one linked place and fetch it again. Check the saved date, stop order, duration, and note.
+2. Request an optimization. Keep `proposal` and `sourceUpdatedAt` from the same response.
+3. Fetch the itinerary again before applying. The stored schedule should still match what you saved.
+4. Apply the proposal with `expectedUpdatedAt` set to the captured timestamp. Fetch the itinerary and check for `FINAL`, the proposed order, and the original notes.
+
+To exercise the conflict case, request another proposal, save a schedule edit, then submit the older proposal. Expect HTTP `409` with `TRIP_008`. Fetch the itinerary again to confirm your later edit is still present.

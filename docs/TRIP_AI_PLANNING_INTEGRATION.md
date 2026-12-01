@@ -46,7 +46,7 @@ Lỗi riêng: `DRAFT_001` không tìm thấy, `DRAFT_002` hết hạn, `DRAFT_00
 
 ## Persistence và tính toàn vẹn
 
-Migration V20 tạo `trip_planning_drafts`, V21 bổ sung mã lỗi lần tạo. Bản nháp tồn tại qua restart ứng dụng/backend, hết hiệu lực sau 24 giờ. Dữ liệu draft gồm nhu cầu và tọa độ riêng tư, chỉ đọc qua API có ownership. Chưa có job xóa bản nháp hết hạn; cần bổ sung chính sách retention trước khi vận hành dài hạn.
+Migration V20 tạo `trip_planning_drafts`, V21 bổ sung mã lỗi lần tạo. Bản nháp tồn tại qua restart ứng dụng/backend, hết hiệu lực sau 24 giờ. Dữ liệu draft gồm nhu cầu và tọa độ riêng tư, chỉ đọc qua API có ownership. `TripDraftCleanupScheduler` định kỳ xóa bản nháp chưa áp dụng đã hết hạn quá thời gian lưu, mặc định là 7 ngày kể từ lúc hết hạn. Tác vụ chạy theo lô tối đa 500 bản nháp và dùng `application.planning.draft-retention-days` để cấu hình thời gian lưu.
 
 Tạo draft giữ snapshot version Trip và revision lịch/danh sách địa điểm, rồi gọi core bên ngoài transaction. Khi hoàn tất kiểm tra snapshot lần nữa. Preview không tạo TripPlace hay itinerary.
 
@@ -133,9 +133,9 @@ Backend dev đã được đóng gói và khởi động lại với key mới t
 
 Để test bằng mã nguồn, không build APK:
 
-1. Tại `E:/travel-system`, sau khi thay key: `./scripts/Start-Dev.ps1 -UsePackagedJar` (hoặc `Start-WeGo-Demo.ps1 -WithoutWeb` nếu cần cấu hình IP LAN).
+1. Từ thư mục gốc của repo, sau khi cấu hình key, chạy `.\scripts\Start-Dev.ps1` để dùng mã nguồn hiện tại. Nếu cần thử từ điện thoại qua LAN, build JAR trước rồi chạy `.\scripts\Start-WeGo-Demo.ps1 -WithoutWeb`.
 2. Nếu danh mục chưa có embeddings hiện hành, ở terminal khác trong môi trường **dev local**: `Invoke-RestMethod -Method Post http://localhost:18081/api/v1/admin/planning/retrieval/index -Headers @{ Authorization = "Bearer $env:ADMIN_ACCESS_TOKEN" } -TimeoutSec 180` (token ADMIN đăng nhập tại chính backend này). Kiểm tra `failed=0`; khi provider chưa dùng được, hệ thống vẫn có lexical fallback được ghi nhãn. Môi trường production dùng endpoint ADMIN với access token tương ứng.
-3. Chạy lại Expo ở `E:/travel-mobile-ui`: `npm start`, dùng bản dev client hiện có. Tạo chuyến Đà Nẵng trong tương lai, 1–2 ngày, chưa có lịch; vào Gợi ý lịch trình.
+3. Trong thư mục checkout của ứng dụng mobile, chạy `npm start` và mở bản dev client hiện có. Tạo chuyến Đà Nẵng trong tương lai, 1–2 ngày, chưa có lịch; vào Gợi ý lịch trình.
 4. Thử form và câu tự nhiên, đổi giờ, mở lại bản nháp, kiểm tra cảnh báo rồi Apply; mở lại chuyến để kiểm tra dữ liệu lưu. Không dùng APK release cũ để kết luận giao diện JavaScript mới chưa thay đổi.
 
-Giới hạn chủ động của MVP: Đà Nẵng 1–2 ngày, lịch mới, ô tô; chưa mở rộng chatbot, nhiều tỉnh/ngày hoặc tự động sửa lịch đang đi. Giờ mở cửa/tọa độ chưa xác minh và thời tiết UNKNOWN được ghi rõ. Chính sách xóa bản nháp hết hạn và mở rộng catalog cần được triển khai trước khi vận hành quy mô lớn.
+Giới hạn chủ động của MVP: Đà Nẵng 1–2 ngày, lịch mới, ô tô; chưa mở rộng chatbot, nhiều tỉnh/ngày hoặc tự động sửa lịch đang đi. Giờ mở cửa/tọa độ chưa xác minh và thời tiết UNKNOWN được ghi rõ. Mở rộng catalog vẫn nằm ngoài phạm vi MVP hiện tại.

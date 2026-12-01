@@ -13,20 +13,29 @@
 - Trang tài khoản: tìm tên/email, phân trang, xem role/trạng thái/xác minh email, khóa/mở khóa, đổi role và hộp xác nhận. Không tự thay đổi quyền/khóa mình. Email chưa xác minh không được chọn ADMIN.
 - Mutation không retry khi lỗi mạng/403/409. Version conflict không tự ghi đè; phải đóng hộp thoại, tải lại và xác nhận dữ liệu mới.
 
-Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp theo; dữ liệu mẫu cho biểu đồ và provider luôn có nhãn, không được dùng cho thao tác ghi.
+Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp theo; dữ liệu mẫu cho biểu đồ luôn có nhãn, không được dùng cho thao tác ghi.
 
 ## Chạy local
 
-Backend phải chứa endpoint mới `GET /api/v1/admin/session`, bên cạnh `/admin/users` và `PATCH /admin/users/{id}`. Nếu dùng JAR cũ, cần đóng gói và khởi động lại backend.
+Cần Java 21 cho backend, Node.js và npm cho web admin, cùng Docker Compose đang chạy để script khởi động PostgreSQL có pgvector.
+
+Tạo `.env` ở thư mục gốc từ `.env.example` nếu chưa có. Điền các giá trị PostgreSQL dùng cục bộ và tạo hai khóa JWT riêng. Mỗi lần chạy `openssl rand -base64 32` tạo một giá trị phù hợp cho `JWT_SECRET_KEY` hoặc `JWT_REFRESH_KEY`. Có thể đặt `MONGODB_ENABLED=false` nếu chưa cần telemetry. Nếu chỉ muốn chạy các tính năng cơ bản, có thể để `GEMINI_API_KEY` trống.
+
+Build JAR từ mã nguồn hiện tại để backend có các API quản trị cần thiết, gồm `GET /api/v1/admin/session`.
 
 ```powershell
-# Terminal 1, từ E:/travel-system — cần root .env của dự án
-./scripts/Start-Dev.ps1 -UsePackagedJar
+# Terminal 1, từ thư mục gốc của repo
+Push-Location .\backend
+try {
+    .\mvnw.cmd -DskipTests package
+    if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
+} finally { Pop-Location }
+.\scripts\Start-Dev.ps1 -UsePackagedJar
 
-# Terminal 2
-cd E:/travel-system/frontend-web/admin
+# Terminal 2, cũng từ thư mục gốc của repo
+Set-Location .\frontend-web\admin
 npm ci
-Copy-Item .env.example .env.local  # Chỉ khi chưa có .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 
@@ -41,7 +50,16 @@ ADMIN_ORIGIN=http://localhost:3001
 
 `ADMIN_ORIGIN` phải khớp origin mở trong browser, không gồm `/admin`. Không dùng `NEXT_PUBLIC_*` cho token, mật khẩu hoặc URL cấu hình server này. Ở production cần khai báo cả hai biến; origin public và backend ngoài loopback phải dùng HTTPS. BFF chạy cùng origin với giao diện, không cần mở CORS backend cho browser admin.
 
-Build/chạy production local:
+Kiểm tra nhanh bằng PowerShell từ terminal khác:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:18081/actuator/health
+(Invoke-WebRequest http://localhost:3001/admin/login).StatusCode
+```
+
+Kết quả mong đợi là `UP` cho backend và HTTP `200` cho trang đăng nhập. Khi chọn cổng backend khác với `-Port`, cập nhật `BACKEND_URL` và URL health tương ứng.
+
+Build và chạy bản production trên máy local:
 
 ```powershell
 npm run build
@@ -84,9 +102,13 @@ Menu có Dashboard, Quản lý user, Quản lý địa điểm, Quản lý kho t
 
 API mới: GET `/api/v1/admin/overview?days=30` yêu cầu `admin:system:read`; GET `/api/v1/admin/knowledge?page=0&size=20` yêu cầu `admin:catalog`. Truy vấn dùng transaction repeatable-read, múi giờ Việt Nam, không trả tên chuyến hay nội dung riêng tư. RAG đối chiếu cùng model/hash với retrieval; schema chưa bật pgvector vẫn trả catalog với indexAvailable=false.
 
-Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI dùng mẫu do chưa có telemetry tổng hợp chuẩn hóa. Provider thật hiển thị Chưa đo; checkbox riêng cho phép xem trạng thái minh họa có chữ MẪU. Database được xác nhận từ chính truy vấn thống kê, không có health probe có phí chạy nền.
+Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI lấy từ telemetry của các lần tạo bản nháp chuyến đi và hiển thị trạng thái nguồn dữ liệu.
 
-Catalog và RAG đọc dữ liệu thật, duyệt/gỡ công khai có xác nhận và version; index phải xác nhận vì có thể phát sinh phí. Không tạo hồ sơ mẫu có thể bị ghi nhầm vào database. Trang này chưa bổ sung trình tạo/sửa toàn bộ trường địa điểm; thao tác hiện tại tập trung kiểm duyệt và index.
+Quản lý địa điểm cho phép tìm và lọc danh mục, thêm địa điểm, chỉnh sửa thông tin, kiểm duyệt, lưu trữ và khôi phục. Biểu mẫu hỗ trợ tải ảnh mẫu lên Cloudinary khi backend đã cấu hình dịch vụ. Thao tác cập nhật, kiểm duyệt, lưu trữ và khôi phục dùng phiên bản của địa điểm để phát hiện dữ liệu đã đổi. Kho tri thức có bước xác nhận trước khi lập chỉ mục embedding vì thao tác có thể phát sinh phí.
+
+## Kiểm tra tích hợp
+
+Dashboard đọc trạng thái kiểm tra đã lưu. Backend kiểm tra định kỳ, mặc định mỗi 30 phút, và nút **Kiểm tra ngay** yêu cầu chạy một lượt mới. Hai endpoint backend `GET /api/v1/admin/integrations/health` và `POST /api/v1/admin/integrations/health/check` yêu cầu quyền `admin:system:read`.
 
 ## MongoDB telemetry
 

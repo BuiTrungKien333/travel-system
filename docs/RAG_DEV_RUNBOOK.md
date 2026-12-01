@@ -4,7 +4,7 @@
 
 ## Chạy backend dev
 
-Từ thư mục E:/travel-system:
+Từ thư mục gốc của repo, sau khi bật Docker và tạo `.env` từ `.env.example`:
 
 ```powershell
 ./scripts/Start-Dev.ps1
@@ -12,9 +12,9 @@ Từ thư mục E:/travel-system:
 
 Script bật profile **dev**, dùng database chính `travel_db` của `travel-postgres` trên cổng cấu hình bằng POSTGRES_PORT (local hiện là 5432). HTTP mặc định **18081** để tránh đụng ứng dụng khác đang dùng 8080; chọn cổng khác bằng `-Port 18082`. Không cần bật thêm rag-demo.
 
-Docker và backend nhận cùng môi trường: `.env` ở root, sau đó các giá trị trong `backend/.env` được ưu tiên. Port HTTP của script được áp dụng cuối cùng. GEMINI_API_KEY đang có trong môi trường được sử dụng cho cả AI cũ và RAG; không đọc/copy key từ `.env.rag-demo`.
+Script nạp `.env` ở thư mục gốc, sau đó nạp `backend/.env` nếu có. Giá trị trong `backend/.env` được ưu tiên cho môi trường tiến trình. Docker Compose cũng nhận file `.env` ở thư mục gốc qua `--env-file`. Tham số `-Port` của script quyết định cổng HTTP. GEMINI_API_KEY đang có trong môi trường được sử dụng cho cả AI cũ và RAG; không đọc/copy key từ `.env.rag-demo`.
 
-Script dùng Maven wrapper, build image PostgreSQL nếu cần, khởi động riêng service postgres và chạy backend foreground. Ctrl+C dừng backend; database giữ nguyên dữ liệu. Không chạy đồng thời nhiều backend cùng cổng. Script không dừng service khác để lấy cổng.
+Script dùng Java 21 và Maven wrapper để chạy backend foreground. Nó build image PostgreSQL nếu cần, khởi động service `postgres` và chạy thêm `mongodb` khi có `MONGODB_ENABLED=true`. Ctrl+C dừng backend; database giữ nguyên dữ liệu. Không chạy đồng thời nhiều backend cùng cổng. Script không dừng service khác để lấy cổng.
 
 Để chạy dev không gọi Gemini, dùng `./scripts/Start-Dev.ps1 -WithoutAi` và gửi preferences thay cho text. Key trong file không bị sửa.
 

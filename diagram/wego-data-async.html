@@ -5238,6 +5238,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="397.5" y="220" class="t-muted" font-size="9" text-anchor="middle">Place Embeddings (RAG)</text>
         </g>
 
+        <!-- Outbox nằm trong PostgreSQL để sự kiện có thể được lưu cùng giao dịch tạo bản nháp. -->
         <g id="node-pg_outbox" data-node-id="pg_outbox" data-node-label="Outbox &amp; Receipt Tables" tabindex="0" role="button" aria-label="Focus Outbox &amp; Receipt Tables, ExecutionOutbox &amp; V19 Receipt, PostgreSQL 17 + pgvector (Flyway V1–V26 · ACID), PostgreSQL" aria-pressed="false" data-node-kind="database" data-node-sublabel="ExecutionOutbox &amp; V19 Receipt" data-node-context="PostgreSQL 17 + pgvector (Flyway V1–V26 · ACID)" data-node-brand="PostgreSQL" data-node-brand-id="postgresql" data-node-brand-status="preset" data-node-brand-source="https://wiki.postgresql.org/wiki/Logo">
           <title>Outbox &amp; Receipt Tables · ExecutionOutbox &amp; V19 Receipt · PostgreSQL 17 + pgvector (Flyway V1–V26 · ACID) · PostgreSQL</title>
           <rect x="305" y="290" width="185" height="62" rx="6" class="c-mask"/>
@@ -5255,6 +5256,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="397.5" y="335" class="t-muted" font-size="9" text-anchor="middle">ExecutionOutbox &amp; V19 Receipt</text>
         </g>
 
+        <!-- Publisher thử lại khi MongoDB chưa sẵn sàng vì sự kiện đã được giữ trong outbox. -->
         <g id="node-outbox_pub" data-node-id="outbox_pub" data-node-label="ExecutionPublisher" tabindex="0" role="button" aria-label="Focus ExecutionPublisher, @Scheduled (delay 5s), Async Workers &amp; Schedulers (Spring Boot), Spring" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="@Scheduled (delay 5s)" data-node-context="Async Workers &amp; Schedulers (Spring Boot)" data-node-brand="Spring" data-node-brand-id="spring" data-node-brand-status="preset" data-node-brand-source="https://spring.io/trademarks">
           <title>ExecutionPublisher · @Scheduled (delay 5s) · Async Workers &amp; Schedulers (Spring Boot) · Spring</title>
           <rect x="575" y="235" width="180" height="62" rx="6" class="c-mask"/>
@@ -5274,6 +5276,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
         <text data-detail="context" x="665" y="280" class="t-muted" font-size="9" text-anchor="middle">@Scheduled (delay 5s)</text>
         </g>
 
+        <!-- Receipt cho phép thử lại thao tác xóa Cloudinary sau khi thay đổi trong PostgreSQL đã được lưu. -->
         <g id="node-media_retry" data-node-id="media_retry" data-node-label="Media Cleanup Job" tabindex="0" role="button" aria-label="Focus Media Cleanup Job, Async Retry Deletion, Async Workers &amp; Schedulers (Spring Boot), Spring" aria-pressed="false" data-node-kind="messagebus" data-node-sublabel="Async Retry Deletion" data-node-context="Async Workers &amp; Schedulers (Spring Boot)" data-node-brand="Spring" data-node-brand-id="spring" data-node-brand-status="preset" data-node-brand-source="https://spring.io/trademarks">
           <title>Media Cleanup Job · Async Retry Deletion · Async Workers &amp; Schedulers (Spring Boot) · Spring</title>
           <rect x="575" y="355" width="180" height="62" rx="6" class="c-mask"/>

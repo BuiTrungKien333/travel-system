@@ -50,7 +50,16 @@ ADMIN_ORIGIN=http://localhost:3001
 
 `ADMIN_ORIGIN` phải khớp origin mở trong browser, không gồm `/admin`. Không dùng `NEXT_PUBLIC_*` cho token, mật khẩu hoặc URL cấu hình server này. Ở production cần khai báo cả hai biến; origin public và backend ngoài loopback phải dùng HTTPS. BFF chạy cùng origin với giao diện, không cần mở CORS backend cho browser admin.
 
-Build/chạy production local:
+Kiểm tra nhanh bằng PowerShell từ terminal khác:
+
+```powershell
+Invoke-RestMethod http://127.0.0.1:18081/actuator/health
+(Invoke-WebRequest http://localhost:3001/admin/login).StatusCode
+```
+
+Kết quả mong đợi là `UP` cho backend và HTTP `200` cho trang đăng nhập. Khi chọn cổng backend khác với `-Port`, cập nhật `BACKEND_URL` và URL health tương ứng.
+
+Build và chạy bản production trên máy local:
 
 ```powershell
 npm run build

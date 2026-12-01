@@ -36,7 +36,7 @@ Runtime driver dùng majority+journal write concern. Mongo standalone đủ cho 
 
 ## Chạy local
 
-Root `.env` cần MONGODB_ENABLED=true, MONGO_PORT (mặc định 27018), MONGO_ROOT_USER/PASSWORD, MONGO_APP_USER/PASSWORD, MONGODB_DATABASE và MONGODB_URI. Mẫu trong `.env.example`. Credentials URI phải URL-encode; backend dùng app user, không dùng root. Private credentials local đã được tạo trong `.env` bị gitignore, không ghi vào docs/chat/source.
+Để bật MongoDB local, đặt `MONGODB_ENABLED=true` và điền `MONGO_ROOT_PASSWORD`, `MONGO_APP_PASSWORD` trong `.env` ở thư mục gốc. `Start-Dev.ps1` tự mã hóa mật khẩu ứng dụng trong URI và mặc định dùng cổng `27018`, database `wego_telemetry`. Nếu đã có `MONGODB_URI`, script dùng URI đó. Khi chạy trực tiếp từ IDE, khai báo URI của app user. [Mẫu cấu hình](../.env.example)
 
 ```powershell
 # Từ E:/travel-system

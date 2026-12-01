@@ -1,8 +1,17 @@
--- Demo login: demo.local@example.com or demo.user02..50@example.com / DemoTravel!2026.
+-- Primary demo login: wego@travel.com / 12345678.
+-- Demo admin login: admin@travel.com / 12345678.
+-- Other demo accounts: demo.user02..50@example.com / DemoTravel!2026.
 -- IDs d31..d39 identify demo records; insert-only conflicts preserve existing edits.
 -- DEV ONLY. Run explicitly with psql --single-transaction -v ON_ERROR_STOP=1.
 -- Photos and map pins are illustrative; this script is not an automatic migration.
 SET LOCAL TIME ZONE 'Asia/Ho_Chi_Minh';
+
+-- Free the email held by the retired V3 fixture without reactivating that account.
+UPDATE users
+SET email = 'archived-v3-admin@demo.invalid', updated_at = CURRENT_TIMESTAMP
+WHERE id = 'a0000000-0000-0000-0000-000000000001'
+  AND email = 'admin@travel.com' AND role = 'ADMIN' AND deleted_at IS NOT NULL
+  AND password_hash = '$2a$10$71iAveyKYFu0t2qhxc91UuFh1HfNYqzmzAwyfWDtxN3Pv1ZuDv7Tm';
 
 -- 1. Protect existing accounts and records before inserting anything.
 DO $$
@@ -12,14 +21,29 @@ BEGIN
         FROM generate_series(1, 50) AS n
         JOIN users u ON
             u.id = ('d3100000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
-            OR lower(u.email) = CASE WHEN n = 1 THEN 'demo.local@example.com'
+            OR lower(u.email) = CASE WHEN n = 1 THEN 'wego@travel.com'
                 ELSE 'demo.user' || lpad(n::text, 2, '0') || '@example.com' END
-        WHERE u.id <> ('d3100000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
-            OR u.email <> CASE WHEN n = 1 THEN 'demo.local@example.com'
+        WHERE (u.id <> ('d3100000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid
+            OR u.email <> CASE WHEN n = 1 THEN 'wego@travel.com'
                 ELSE 'demo.user' || lpad(n::text, 2, '0') || '@example.com' END
-            OR u.role <> 'USER'
+            OR u.role <> 'USER')
+          AND NOT (
+              n = 1 AND u.id = 'd3100000-0000-0000-0000-000000000001'
+              AND u.email = 'demo.local@example.com'
+              AND u.password_hash IS NOT DISTINCT FROM '$2a$10$roUo4O//fHzK/EhC2ZXbV.MzXSMLy1jO1WcxnGVGWgBhTyPy8kKRa'
+              AND u.role = 'USER' AND u.deleted_at IS NULL
+          )
     ) THEN
         RAISE EXCEPTION 'Demo account ID/email is occupied; existing accounts will not be overwritten';
+    END IF;
+
+    IF EXISTS (
+        SELECT 1 FROM users
+        WHERE (id = 'd3100000-0000-0000-0000-000000000051' OR lower(email) = 'admin@travel.com')
+          AND (id <> 'd3100000-0000-0000-0000-000000000051' OR email <> 'admin@travel.com'
+              OR role <> 'ADMIN' OR deleted_at IS NOT NULL)
+    ) THEN
+        RAISE EXCEPTION 'Demo admin ID/email is occupied; existing accounts will not be overwritten';
     END IF;
 
     IF EXISTS (SELECT 1 FROM trips WHERE id::text LIKE 'd3300000-%' AND user_id::text NOT LIKE 'd3100000-%')
@@ -35,6 +59,14 @@ BEGIN
     END IF;
 END $$;
 
+-- Upgrade only the original, unchanged demo credentials and invalidate its old sessions.
+UPDATE users
+SET email = 'wego@travel.com', password_hash = '$2a$10$0r2SFmZsTKbKiBPAvc29lOufBshcxbe.0.5A4v7WhsgNIBYPJpcEi',
+    session_version = session_version + 1, updated_at = CURRENT_TIMESTAMP
+WHERE id = 'd3100000-0000-0000-0000-000000000001'
+  AND email = 'demo.local@example.com' AND password_hash = '$2a$10$roUo4O//fHzK/EhC2ZXbV.MzXSMLy1jO1WcxnGVGWgBhTyPy8kKRa'
+  AND role = 'USER' AND deleted_at IS NULL;
+
 -- 2. Users (50) and shared historical province codes (7).
 INSERT INTO users (id, full_name, email, password_hash, role, email_verified_at, created_at, updated_at)
 SELECT
@@ -42,14 +74,20 @@ SELECT
     CASE WHEN n = 1 THEN 'Nguyễn Minh An — Demo' ELSE
         (ARRAY['Nguyễn','Trần','Lê','Phạm','Hoàng','Huỳnh','Vũ','Đặng','Bùi','Đỗ'])[(n - 2) % 10 + 1] || ' ' ||
         (ARRAY['Minh Anh','Quốc Bảo','Thanh Hà','Gia Huy','Ngọc Linh'])[(n - 2) / 10 + 1] END,
-    CASE WHEN n = 1 THEN 'demo.local@example.com'
+    CASE WHEN n = 1 THEN 'wego@travel.com'
         ELSE 'demo.user' || lpad(n::text, 2, '0') || '@example.com' END,
-    '$2a$10$roUo4O//fHzK/EhC2ZXbV.MzXSMLy1jO1WcxnGVGWgBhTyPy8kKRa',
+    CASE WHEN n = 1 THEN '$2a$10$0r2SFmZsTKbKiBPAvc29lOufBshcxbe.0.5A4v7WhsgNIBYPJpcEi'
+        ELSE '$2a$10$roUo4O//fHzK/EhC2ZXbV.MzXSMLy1jO1WcxnGVGWgBhTyPy8kKRa' END,
     'USER',
     CURRENT_TIMESTAMP - CASE WHEN n = 1 THEN INTERVAL '59 days' ELSE INTERVAL '179 days' END,
     CURRENT_TIMESTAMP - CASE WHEN n = 1 THEN INTERVAL '60 days' ELSE INTERVAL '180 days' END,
     CURRENT_TIMESTAMP
 FROM generate_series(1, 50) AS n
+ON CONFLICT (id) DO NOTHING;
+
+INSERT INTO users (id, full_name, email, password_hash, role, email_verified_at)
+VALUES ('d3100000-0000-0000-0000-000000000051', 'WeGo Demo Admin', 'admin@travel.com',
+    '$2a$10$0r2SFmZsTKbKiBPAvc29lOufBshcxbe.0.5A4v7WhsgNIBYPJpcEi', 'ADMIN', CURRENT_TIMESTAMP)
 ON CONFLICT (id) DO NOTHING;
 
 INSERT INTO provinces (id, code, name) VALUES
@@ -285,7 +323,7 @@ ON CONFLICT (id) DO NOTHING;
 -- 9. Roll back the migration if counts, ownership or timelines are inconsistent.
 DO $$
 BEGIN
-    IF (SELECT count(*) FROM users WHERE id::text LIKE 'd3100000-%') <> 50
+    IF (SELECT count(*) FROM users WHERE id::text LIKE 'd3100000-%') <> 51
         OR (SELECT count(*) FROM places WHERE id::text LIKE 'd3200000-%') <> 50
         OR (SELECT count(*) FROM trips WHERE id::text LIKE 'd3300000-%') <> 50
         OR (SELECT count(*) FROM trip_places WHERE id::text LIKE 'd3400000-%') <> 150

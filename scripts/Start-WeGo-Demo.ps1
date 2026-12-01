@@ -2,12 +2,15 @@ param(
     [ValidateRange(1024, 65535)][int]$Port = 18081,
     [ValidateRange(1024, 65535)][int]$WebPort = 8082,
     [string]$LanIp,
-    [string]$MobileRoot = 'E:\travel-mobile-ui',
+    [string]$MobileRoot,
     [switch]$WithoutWeb,
     [switch]$WithoutAi
 )
 $ErrorActionPreference = 'Stop'
 $taskRoot = Split-Path -Parent $PSScriptRoot
+if (-not $MobileRoot) {
+    $MobileRoot = Join-Path (Split-Path -Parent $taskRoot) 'travel-mobile-ui'
+}
 if (-not $LanIp) {
     $taskNetworks = @(Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' -and $_.InterfaceAlias -notmatch 'vEthernet|Docker|WSL' })
     $taskNetwork = $taskNetworks | Sort-Object @{ Expression = { if ($_.InterfaceAlias -match 'Wi-Fi|Wireless') { 0 } else { 1 } } } | Select-Object -First 1

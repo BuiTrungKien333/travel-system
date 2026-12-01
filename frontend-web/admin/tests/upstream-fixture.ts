@@ -6,8 +6,36 @@ let mongoAvailable = true;
 const accounts: Account[] = [];
 const access = new Map<string, string>();
 const refresh = new Map<string, string>();
+const initialCatalogPlace = {
+  id: "d3200000-0000-0000-0000-000000000001",
+  name: "Bảo tàng thử nghiệm",
+  address: "Đà Nẵng",
+  category: "Museum",
+  latitude: 16.06,
+  longitude: 108.22,
+  provinceCode: "48",
+  province: "Đà Nẵng",
+  openingTime: null,
+  closingTime: null,
+  weeklyOpeningHours: null,
+  placeType: "INDOOR",
+  samplePhotoUrls: [],
+  description: "Địa điểm dùng cho kiểm thử.",
+  tags: ["HISTORY"],
+  estimatedDurationMinutes: 45,
+  sourceUrl: "https://example.com",
+  reviewedOn: "2026-11-17",
+  verificationScope: "EXISTENCE_ONLY",
+  coordinatesQuality: "UNKNOWN",
+  hoursQuality: "UNKNOWN",
+  approved: false,
+  archivedAt: null,
+  version: 1,
+};
+let catalogPlace = { ...initialCatalogPlace };
 function reset() {
   mongoAvailable = true;
+  catalogPlace = { ...initialCatalogPlace };
   accounts.length = 0;
   access.clear();
   refresh.clear();
@@ -173,6 +201,24 @@ createServer(async (req, res) => {
           }
         : null,
     });
+  if (url.pathname === "/api/v1/admin/integrations/health" && req.method === "GET")
+    return ok({
+      asOf: "2026-11-17T08:00:00Z",
+      intervalMillis: 1_800_000,
+      checking: false,
+      integrations: [
+        {
+          key: "postgres",
+          name: "PostgreSQL",
+          status: "NOT_CHECKED",
+          checkedAt: null,
+          lastSuccessAt: null,
+          durationMillis: 0,
+          detailCode: null,
+          stale: false,
+        },
+      ],
+    });
   if (url.pathname === "/api/v1/admin/overview") {
     const days = Number(url.searchParams.get("days") ?? 30);
     return ok({
@@ -198,14 +244,7 @@ createServer(async (req, res) => {
     return ok({
       content: [
         {
-          id: accounts[1].id,
-          name: "Bảo tàng thử nghiệm",
-          province: "Đà Nẵng",
-          tags: ["HISTORY"],
-          sourceUrl: "https://example.com",
-          verificationScope: "EXISTENCE_ONLY",
-          approved: false,
-          version: 1,
+          ...catalogPlace,
           indexStatus: "MISSING",
         },
       ],
@@ -215,11 +254,21 @@ createServer(async (req, res) => {
       model: "test-embedding",
       indexAvailable: true,
     });
-  if (
-    url.pathname.startsWith("/api/v1/admin/catalog/") &&
-    req.method === "PATCH"
-  )
+  if (url.pathname === "/api/v1/admin/catalog" && req.method === "GET")
+    return ok({
+      content: [catalogPlace],
+      page: 0,
+      size: 20,
+      totalElements: 1,
+    });
+  if (url.pathname === "/api/v1/admin/catalog/provinces" && req.method === "GET")
+    return ok([{ code: "48", name: "Đà Nẵng" }]);
+  if (url.pathname === `/api/v1/admin/catalog/${catalogPlace.id}` && req.method === "PATCH") {
+    if (typeof body.approved !== "boolean") return fail(400, "COMMON_003");
+    if (body.version !== catalogPlace.version) return fail(409, "ADMIN_005");
+    catalogPlace = { ...catalogPlace, approved: body.approved, version: catalogPlace.version + 1 };
     return ok(null);
+  }
   if (url.pathname === "/api/v1/admin/planning/retrieval/index")
     return ok({ updated: 1, skipped: 0, failed: 0 });
   if (url.pathname === "/api/v1/admin/users") {

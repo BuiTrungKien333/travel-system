@@ -21,17 +21,44 @@ if ($taskOccupied) {
 # Docker and Spring share the same environment; backend-local values override root defaults.
 $taskRootEnv = Join-Path $taskRoot '.env'
 if (-not (Test-Path -LiteralPath $taskRootEnv)) {
-    throw 'Create the root .env from .env.example before starting dev.'
+    Copy-Item -LiteralPath (Join-Path $taskRoot '.env.example') -Destination $taskRootEnv
 }
+$taskJwtKeys = @('JWT_SECRET_KEY', 'JWT_REFRESH_KEY')
 $taskBackendEnv = Join-Path $taskRoot 'backend/.env'
 foreach ($taskEnvPath in @($taskRootEnv, $taskBackendEnv)) {
     if (Test-Path -LiteralPath $taskEnvPath) {
         foreach ($taskLine in Get-Content -LiteralPath $taskEnvPath) {
             if ($taskLine -match '^([A-Z_]+)=(.*)$') {
+                if ($Matches[1] -in $taskJwtKeys -and [string]::IsNullOrWhiteSpace($Matches[2])) { continue }
                 [Environment]::SetEnvironmentVariable($Matches[1], $Matches[2], 'Process')
             }
         }
     }
+}
+foreach ($taskKey in $taskJwtKeys) {
+    if ([string]::IsNullOrWhiteSpace([Environment]::GetEnvironmentVariable($taskKey, 'Process'))) {
+        $taskSecret = [Convert]::ToBase64String([System.Security.Cryptography.RandomNumberGenerator]::GetBytes(32))
+        $taskConfig = [System.IO.File]::ReadAllText($taskRootEnv)
+        $taskEntry = "$taskKey=$taskSecret"
+        $taskPattern = "(?m)^${taskKey}=[^\r\n]*"
+        if ($taskConfig -match $taskPattern) {
+            $taskConfig = $taskConfig -replace $taskPattern, $taskEntry
+        } else {
+            $taskConfig = $taskConfig.TrimEnd() + [Environment]::NewLine + $taskEntry + [Environment]::NewLine
+        }
+        [System.IO.File]::WriteAllText($taskRootEnv, $taskConfig)
+        [Environment]::SetEnvironmentVariable($taskKey, $taskSecret, 'Process')
+    }
+}
+if ($env:MONGODB_ENABLED -eq 'true' -and [string]::IsNullOrWhiteSpace($env:MONGODB_URI)) {
+    if (!$env:MONGO_ROOT_PASSWORD -or !$env:MONGO_APP_PASSWORD) {
+        throw 'Set MONGO_ROOT_PASSWORD and MONGO_APP_PASSWORD in .env to enable local MongoDB.'
+    }
+    $taskMongoUser = [uri]::EscapeDataString($(if ($env:MONGO_APP_USER) { $env:MONGO_APP_USER } else { 'wego_telemetry' }))
+    $taskMongoPassword = [uri]::EscapeDataString($env:MONGO_APP_PASSWORD)
+    $taskMongoDatabase = [uri]::EscapeDataString($(if ($env:MONGODB_DATABASE) { $env:MONGODB_DATABASE } else { 'wego_telemetry' }))
+    $taskMongoPort = if ($env:MONGO_PORT) { $env:MONGO_PORT } else { '27018' }
+    $env:MONGODB_URI = "mongodb://${taskMongoUser}:${taskMongoPassword}@127.0.0.1:${taskMongoPort}/${taskMongoDatabase}?authSource=${taskMongoDatabase}&serverMonitoringMode=poll"
 }
 if ($WebUrl) {
     $taskWebOrigin = $WebUrl.GetLeftPart([System.UriPartial]::Authority)

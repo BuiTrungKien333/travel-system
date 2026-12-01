@@ -35,13 +35,15 @@ Tọa độ là điểm neo xấp xỉ phục vụ demo, không phải cổng v�
 
 ## Khởi động
 
-Yêu cầu: Docker Desktop đang chạy, Java 21, Maven. Tại `E:/travel-system`:
+Yêu cầu Docker Desktop đang chạy, Java 21 và Maven (`mvn` có trong `PATH`). Mở PowerShell tại thư mục gốc của repo, nơi có file `docker-compose.rag-demo.yml`.
 
 ```powershell
 # Optional for real semantic retrieval; do not commit the key.
 $env:GEMINI_API_KEY = '<your-key>'
 ./scripts/Start-RagDemo.ps1
 ```
+
+Để chạy thử luồng demo khi chưa có khóa Gemini, dùng `./scripts/Start-RagDemo.ps1 -WithoutAi`.
 
 Script tạo `.env.rag-demo` bị Git ignore với mật khẩu DB và khóa JWT demo riêng; không in nội dung đó, không thay `.env` hiện có. Backend mặc định `http://localhost:18080`, Swagger `/swagger-ui.html`. Dừng backend bằng Ctrl+C; giữ DB demo để lần sau dùng tiếp. Không chạy docker down với `-v` nếu muốn giữ dữ liệu.
 

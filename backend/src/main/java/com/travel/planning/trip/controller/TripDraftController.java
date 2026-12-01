@@ -11,6 +11,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.util.UUID;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/trips/{tripId}/planning/drafts")
 @Tag(name = "Planning - Drafts")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('planning:generate')")
 public class TripDraftController {
     private final TripDraftService service;
 

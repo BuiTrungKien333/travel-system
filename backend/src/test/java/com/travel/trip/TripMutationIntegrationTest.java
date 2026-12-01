@@ -192,6 +192,8 @@ class TripMutationIntegrationTest {
         body.put("version", 0);
         body.put("title", null);
         patchTrip(id, body).andExpect(status().isBadRequest());
+        patchTrip(id, Map.of("version", 0, "destination", Map.of("name", "Missing province", "provinceId", UUID.randomUUID())))
+            .andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TRIP_005"));
         assertThat(
             read(mvc.perform(get("/api/v1/trips/" + id).header("Authorization", "Bearer " + token))).path("trip")
         ).isEqualTo(trip);

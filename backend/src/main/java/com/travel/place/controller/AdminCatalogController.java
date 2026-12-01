@@ -17,6 +17,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +31,7 @@ public class AdminCatalogController {
     private final MediaService mediaService;
 
     @PostMapping(value = "/images/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('admin:catalog')")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Upload place sample image",
         description = "Admin only (admin:catalog). Uploads a validated catalog place image to Cloudinary.")

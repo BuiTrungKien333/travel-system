@@ -59,13 +59,14 @@ if (-not (Get-NetFirewallRule -DisplayName 'WeGo Demo LAN' -ErrorAction Silently
 
 ## 4. Dữ liệu mẫu
 
-Dữ liệu demo đã được nạp vào PostgreSQL dev: 50 tài khoản, 50 địa điểm, 50 chuyến đi, 50 nhật ký và 100 ảnh minh họa. UUID bắt đầu d31…d39 là vùng dữ liệu demo; script không xóa dữ liệu người dùng thật.
+Dữ liệu demo gồm 50 tài khoản USER, 1 tài khoản ADMIN, 50 địa điểm, 50 chuyến đi, 50 nhật ký và 100 ảnh minh họa.
 
-Mật khẩu các tài khoản demo: `DemoTravel!2026`.
+Tài khoản `wego@travel.com` và `admin@travel.com` dùng mật khẩu `12345678`. Các tài khoản USER mẫu còn lại dùng mật khẩu `DemoTravel!2026`.
 
 | Tài khoản | Mục đích |
 |---|---|
-| demo.local@example.com | Bộ demo chính: có chuyến đang đi, sắp đi, kế hoạch và chuyến đã hoàn thành |
+| wego@travel.com | Bộ demo chính: có chuyến đang đi, sắp đi, kế hoạch và chuyến đã hoàn thành |
+| admin@travel.com | Đăng nhập cổng quản trị trên môi trường demo local |
 | demo.user50@example.com | Người mới, chưa có chuyến đi |
 | demo.user04@example.com | Chuyến sắp khởi hành sau 3 ngày |
 | demo.user02@example.com | Chuyến đã hoàn thành và kỷ niệm |
@@ -87,7 +88,7 @@ Script nạp dữ liệu theo ID cố định và cập nhật ngày cho một s
 2. **Tạo chuyến đi (2 phút):** tạo chuyến tới Đà Nẵng, ngày bắt đầu sau 3 ngày, nhập tên và lưu. Kiểm tra danh sách chuyến đi rồi mở chi tiết. Dùng nút quay lại để kiểm tra dữ liệu vẫn còn.
 3. **Địa điểm & lịch trình (3 phút):** thêm 3 địa điểm nội bộ, chọn ngày; mở bản đồ, kéo/pinch zoom. Sửa giờ xuất phát và thời lượng ghé. Kiểm tra giờ dự kiến tiếp theo tính theo thời gian di chuyển + thời lượng tham quan. Sắp xếp, mở xem trước tối ưu rồi áp dụng. Nếu đổi ngày chuyến đi làm điểm rơi ngoài ngày hợp lệ, mở Chưa xếp lịch và chọn nhiều điểm đưa vào ngày mong muốn.
 4. **Sắp khởi hành (1 phút):** đăng nhập demo.user04@example.com để thấy Home Sắp khởi hành. Mở thời tiết, chọn ngày và xem dự báo theo giờ. Dự báo ngoài phạm vi nhà cung cấp phải hiện thông báo phù hợp thay vì số liệu bịa.
-5. **Đang trong chuyến đi (2 phút):** đăng nhập demo.local@example.com. Mở chi tiết chuyến đang đi từ Home, xem điểm tiếp theo và bản đồ, đánh dấu đã ghé. Tối ưu chỉ phần chưa ghé; điểm đã ghé giữ ở đầu. Không cần kết thúc chuyến demo ngay ở bước này.
+5. **Đang trong chuyến đi (2 phút):** đăng nhập wego@travel.com. Mở chi tiết chuyến đang đi từ Home, xem điểm tiếp theo và bản đồ, đánh dấu đã ghé. Tối ưu chỉ phần chưa ghé; điểm đã ghé giữ ở đầu. Không cần kết thúc chuyến demo ngay ở bước này.
 6. **Camera & ảnh (2 phút):** chụp một ảnh gắn vào chuyến đi hoặc upload 2–3 ảnh. Xem tiến độ, chờ đồng bộ thành công. Mở ảnh: thanh công cụ hiện sẵn; chạm để ẩn/hiện, vuốt ngang, double tap/pinch zoom, kéo xuống đóng. Thử tim đỏ, tải về thư viện và chia sẻ. Xóa một ảnh mới upload rồi xác nhận nó biến mất khỏi album.
 7. **Xem sau (1 phút):** chụp nhanh chưa gắn chuyến đi, kiểm tra ảnh vào Xem sau; đóng/mở app và kiểm tra còn ảnh. Đưa ảnh vào chuyến rồi chờ upload xong. Ảnh chưa gắn chuyến đi được giữ tại máy; không tuyên bố nó đã có trên cloud.
 8. **Hoàn thành & kỷ niệm (1 phút):** dùng một chuyến thử để Kết thúc chuyến đi, xác nhận rồi xem Home/chi tiết ở chế độ hoàn thành. Tab Kỷ niệm chuyển Ảnh/Album; chọn album, mở ảnh và thử lại trình xem dùng chung.

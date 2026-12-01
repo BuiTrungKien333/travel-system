@@ -1,0 +1,106 @@
+{
+  "name": "WeGo RAG Live",
+  "variables": [
+    {
+      "name": "baseUrl",
+      "value": "http://localhost:18081",
+      "enabled": true
+    },
+    {
+      "name": "userEmail",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "adminEmail",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "userPassword",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "adminPassword",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "userAccessToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "userRefreshToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "previousUserRefreshToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "adminAccessToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "ragProvinceId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragStartDate",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragEndDate",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragTripId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragTripTitle",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragTripVersion",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragDraftId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragDraftPlan",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragAppliedItineraryId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "ragCleanupVersion",
+      "value": "",
+      "enabled": true
+    }
+  ]
+}

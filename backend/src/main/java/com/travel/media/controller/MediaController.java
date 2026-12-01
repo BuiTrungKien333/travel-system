@@ -17,6 +17,7 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +31,7 @@ public class MediaController {
     private final MediaService mediaService;
 
     @GetMapping("/limits")
+    @PreAuthorize("hasAuthority('media:upload')")
     @Operation(summary = "Get image upload limits",
         description = "Returns allowed image MIME types, maximum file size, and maximum batch count.")
     public ApiResponse<ImageUploadPolicy.Limits> limits() {
@@ -46,6 +48,7 @@ public class MediaController {
      * POST /api/v1/media/upload?tripId=...&memoryId=...
      */
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('media:upload')")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
         summary = "Upload single image",
@@ -78,6 +81,7 @@ public class MediaController {
      * POST /api/v1/media/uploads?tripId=...&memoryId=...
      */
     @PostMapping(value = "/uploads", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    @PreAuthorize("hasAuthority('media:upload')")
     @ResponseStatus(HttpStatus.OK)
     @Operation(
         summary = "Upload multiple images",
@@ -100,6 +104,7 @@ public class MediaController {
      * DELETE /api/v1/media?id=... (alias: /delete-media)
      */
     @DeleteMapping(value = { "", "/delete-media" })
+    @PreAuthorize("hasAuthority('media:delete')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(
         summary = "Delete media item",

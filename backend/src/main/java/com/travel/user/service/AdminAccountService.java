@@ -9,8 +9,10 @@ import com.travel.user.repository.UserRepository;
 import jakarta.validation.constraints.*;
 import java.time.Instant;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
@@ -41,24 +43,15 @@ public class AdminAccountService {
         validatePage(page, size);
         String text = query == null ? "" : query.trim();
         if (text.length() > 120) throw new AppException(ErrorCode.VALIDATION_ERROR);
-        String pattern = "%" +
-        text.toLowerCase(java.util.Locale.ROOT).replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
-        String filter = " WHERE deleted_at IS NULL AND (lower(email) LIKE ? OR lower(full_name) LIKE ?)";
-        long total = jdbc.queryForObject("SELECT count(*) FROM users" + filter, Long.class, pattern, pattern);
-        var content = jdbc.query(
-            "SELECT id,full_name,email,role,locked_at,email_verified_at,session_version,created_at FROM users" + filter +
-            " ORDER BY created_at DESC,id LIMIT ? OFFSET ?",
-            (rs, n) ->
-            new Account(rs.getObject("id", UUID.class), rs.getString("full_name"), rs.getString("email"),
-                Role.valueOf(rs.getString("role")), rs.getTimestamp("locked_at") != null,
-                rs.getTimestamp("email_verified_at") != null, rs.getLong("session_version"),
-                rs.getTimestamp("created_at").toInstant()),
-            pattern,
-            pattern,
-            size,
-            (long) page * size
-        );
-        return new Page(content, page, size, total);
+        String pattern = "%" + text.toLowerCase(Locale.ROOT).replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%";
+        // JPA uses an int offset, while the API accepts any non-negative int page number.
+        if ((long) page * size > Integer.MAX_VALUE) {
+            return new Page(List.of(), page, size, users.countAdminAccounts(pattern));
+        }
+        var accounts = users.findAdminAccounts(pattern, PageRequest.of(page, size)).map(row ->
+            new Account(row.getId(), row.getFullName(), row.getEmail(), row.getRole(), row.getLockedAt() != null,
+                row.getEmailVerifiedAt() != null, row.getSessionVersion(), row.getCreatedAt()));
+        return new Page(accounts.getContent(), page, size, accounts.getTotalElements());
     }
 
     @Transactional

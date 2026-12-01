@@ -76,10 +76,20 @@ class DemoDataIntegrationTest {
 
         assertCounts();
         assertThat(count("SELECT count(*) FROM flyway_schema_history WHERE script LIKE '%seed_local_demo%'")).isZero();
-        assertThat(scalar("SELECT email FROM users WHERE id='" + DEMO_USER + "'")).isEqualTo("demo.local@example.com");
+        assertThat(scalar("SELECT email FROM users WHERE id='" + DEMO_USER + "'")).isEqualTo("wego@travel.com");
         assertThat(
-            passwords.matches("DemoTravel!2026", scalar("SELECT password_hash FROM users WHERE id='" + DEMO_USER + "'"))
+            passwords.matches("12345678", scalar("SELECT password_hash FROM users WHERE id='" + DEMO_USER + "'"))
         ).isTrue();
+        assertThat(count("""
+            SELECT count(*) FROM users WHERE id='d3100000-0000-0000-0000-000000000051'
+              AND email='admin@travel.com' AND role='ADMIN' AND email_verified_at IS NOT NULL AND deleted_at IS NULL
+            """)).isEqualTo(1);
+        assertThat(passwords.matches("12345678",
+            scalar("SELECT password_hash FROM users WHERE email='admin@travel.com'"))).isTrue();
+        assertThat(count("""
+            SELECT count(*) FROM users WHERE id='a0000000-0000-0000-0000-000000000001'
+              AND email='archived-v3-admin@demo.invalid' AND deleted_at IS NOT NULL
+            """)).isEqualTo(1);
         assertThat(
             count(
                 """
@@ -246,22 +256,54 @@ class DemoDataIntegrationTest {
     }
 
     @Test
+    void seedUpgradesOnlyOriginalDemoCredentialsAndInvalidatesOldSessions() throws Exception {
+        seed();
+        execute("""
+            UPDATE users SET email = 'demo.local@example.com', password_hash =
+              '$2a$10$roUo4O//fHzK/EhC2ZXbV.MzXSMLy1jO1WcxnGVGWgBhTyPy8kKRa', session_version = 2
+            WHERE id = 'd3100000-0000-0000-0000-000000000001'
+            """);
+
+        seed();
+        seed();
+
+        assertThat(scalar("SELECT email FROM users WHERE id='" + DEMO_USER + "'")).isEqualTo("wego@travel.com");
+        assertThat(passwords.matches("12345678",
+            scalar("SELECT password_hash FROM users WHERE id='" + DEMO_USER + "'"))).isTrue();
+        assertThat(scalar("SELECT session_version::text FROM users WHERE id='" + DEMO_USER + "'")).isEqualTo("3");
+        assertCounts();
+    }
+
+    @Test
     void occupiedDemoEmailRollsBackWithoutTakingOverExistingUser() throws Exception {
         execute(
             """
             INSERT INTO users (id,full_name,email,password_hash,role)
             VALUES ('aab00000-0000-0000-0000-000000000002','Existing User',
-              'demo.local@example.com','preserve-this-hash','USER')
+              'wego@travel.com','preserve-this-hash','USER')
             """
         );
 
         assertThatThrownBy(this::seed).isInstanceOf(SQLException.class);
 
-        assertThat(scalar("SELECT id::text FROM users WHERE email='demo.local@example.com'")).isEqualTo(
+        assertThat(scalar("SELECT id::text FROM users WHERE email='wego@travel.com'")).isEqualTo(
             "aab00000-0000-0000-0000-000000000002"
         );
         assertThat(count("SELECT count(*) FROM users WHERE id='" + DEMO_USER + "'")).isZero();
         assertThat(count("SELECT count(*) FROM trips WHERE id::text LIKE 'd3300000-%'")).isZero();
+    }
+
+    @Test
+    void occupiedAdminEmailDoesNotElevateAnExistingUser() throws Exception {
+        execute("""
+            INSERT INTO users (full_name, email, password_hash, role)
+            VALUES ('Existing User', 'ADMIN@travel.com', 'preserve-this-hash', 'USER')
+            """);
+
+        assertThatThrownBy(this::seed).isInstanceOf(SQLException.class).hasMessageContaining("Demo admin ID/email");
+        assertThat(scalar("SELECT role FROM users WHERE email='ADMIN@travel.com'")).isEqualTo("USER");
+        assertThat(scalar("SELECT password_hash FROM users WHERE email='ADMIN@travel.com'")).isEqualTo("preserve-this-hash");
+        assertThat(count("SELECT count(*) FROM users WHERE id='" + DEMO_USER + "'")).isZero();
     }
 
     @Test
@@ -304,7 +346,8 @@ class DemoDataIntegrationTest {
             "d3800000-"
             ).entrySet()) {
             long expected = switch (entry.getKey()) {
-                case "users", "places", "trips", "memories" -> 50;
+                case "users" -> 51;
+                case "places", "trips", "memories" -> 50;
                 case "trip_places" -> 150;
                 case "itineraries" -> 38;
                 case "itinerary_items" -> 114;

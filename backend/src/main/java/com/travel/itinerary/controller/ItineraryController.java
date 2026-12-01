@@ -18,6 +18,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.*;
 @RequiredArgsConstructor
 @Tag(name = "Itineraries")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('itinerary:manage')")
 public class ItineraryController {
     private final ItineraryService service;
     private final DayScheduleService daySchedules;

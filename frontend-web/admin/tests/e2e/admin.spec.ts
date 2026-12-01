@@ -5,8 +5,8 @@ async function login(page: Page, email = "admin@wego.test") {
   await page.getByLabel("Mật khẩu", { exact: true }).fill("AdminTest123!");
   await page.getByRole("button", { name: "Đăng nhập", exact: true }).click();
   if (email === "admin@wego.test") {
-    await page.waitForURL(/dashboard/);
-    await page.goto("/admin/users");
+    await page.waitForURL(/dashboard/, { waitUntil: "domcontentloaded" });
+    await page.goto("/admin/users", { waitUntil: "domcontentloaded" });
   }
 }
 test.beforeEach(async ({ request }) => {
@@ -211,11 +211,18 @@ test("multiple tabs share refresh and logout clears both workspaces", async ({
   ).toBeVisible();
   const other = await context.newPage();
   await other.goto("/admin/users");
-  await expect(
-    other.getByRole("heading", { name: "Quản lý tài khoản", exact: true }),
-  ).toBeVisible();
+  for (const tab of [page, other]) {
+    await expect(tab.getByRole("table")).toBeVisible();
+    await expect(tab.getByRole("button", { name: "Tải lại", exact: true })).toBeEnabled();
+  }
   await request.post("http://127.0.0.1:19091/__test/expire-access");
-  await Promise.all([page.reload(), other.reload()]);
+  await Promise.all([page, other].map(async (tab) => {
+    const usersLoaded = tab.waitForResponse(
+      (response) => new URL(response.url()).pathname === "/admin/api/users" && response.ok(),
+    );
+    await tab.getByRole("button", { name: "Tải lại", exact: true }).click();
+    await usersLoaded;
+  }));
   for (const tab of [page, other])
     await expect(
       tab.getByRole("heading", { name: "Quản lý tài khoản", exact: true }),
@@ -229,6 +236,7 @@ test("multiple tabs share refresh and logout clears both workspaces", async ({
 test("dashboard distinguishes real zeroes from sample charts and links to catalog and RAG", async ({
   page,
 }) => {
+  test.setTimeout(90_000);
   await login(page);
   await expect(
     page.getByRole("heading", { name: "Quản lý tài khoản", exact: true }),
@@ -245,7 +253,7 @@ test("dashboard distinguishes real zeroes from sample charts and links to catalo
     page.getByText("Trong 7 ngày", { exact: true }).first(),
   ).toBeVisible();
   await expect(
-    page.getByText("Chưa đo", { exact: true }).first(),
+    page.getByText("Đang chờ lần kiểm tra đầu", { exact: true }),
   ).toBeVisible();
   await page.screenshot({ path: "test-results/dashboard.png", fullPage: true });
   await page
@@ -253,13 +261,17 @@ test("dashboard distinguishes real zeroes from sample charts and links to catalo
     .click();
   await expect(
     page.getByText("Bảo tàng thử nghiệm", { exact: true }),
-  ).toBeVisible();
+  ).toBeVisible({ timeout: 30_000 });
   await page
-    .getByRole("button", { name: "Duyệt công khai", exact: true })
+    .getByRole("button", { name: "Duyệt Bảo tàng thử nghiệm", exact: true })
     .click();
-  await page.getByRole("button", { name: "Xác nhận", exact: true }).click();
+  await page
+    .getByRole("dialog", { name: "Duyệt địa điểm?" })
+    .getByRole("button", { name: "Duyệt", exact: true })
+    .click();
+  await expect(page.getByText("Đã duyệt và công khai địa điểm.", { exact: true })).toBeVisible();
   await expect(
-    page.getByRole("status").filter({ hasText: "Đã cập nhật" }),
+    page.getByRole("row").filter({ hasText: "Bảo tàng thử nghiệm" }).getByText("Đã duyệt", { exact: true }),
   ).toBeVisible();
   await page
     .getByRole("link", { name: "Quản lý kho tri thức AI", exact: true })

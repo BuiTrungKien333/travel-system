@@ -10,6 +10,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -17,6 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/trips/{tripId}/weather")
 @Tag(name = "Weather")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('trip:read')")
 public class TripWeatherController {
     private final TripWeatherService service;
 

@@ -567,6 +567,15 @@ class HomeDashboardIntegrationTest {
     }
 
     @Test
+    void weatherEndpointReturnsNoDatesForOwnedLegacyTrip() throws Exception {
+        UUID id = trip(owner, null, null, "PLANNING", 0);
+
+        mvc.perform(get("/api/v1/trips/{id}/weather", id).header("Authorization", "Bearer " + token))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.unavailableReason").value("NO_DATES"));
+    }
+
+    @Test
     void weatherLocationUsesSavedPlaceAndNeverLeaksForeignPrivatePlace() throws Exception {
         UUID trip = trip(owner, TODAY, TODAY, "ACTIVE", 1),
         province = province(),

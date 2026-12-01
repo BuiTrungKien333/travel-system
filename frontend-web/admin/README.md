@@ -17,11 +17,16 @@ Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp th
 
 ## Chạy local
 
-Backend phải chứa endpoint mới `GET /api/v1/admin/session`, bên cạnh `/admin/users` và `PATCH /admin/users/{id}`. Nếu dùng JAR cũ, cần đóng gói và khởi động lại backend.
+Build JAR từ mã nguồn hiện tại để backend có các API quản trị cần thiết, gồm `GET /api/v1/admin/session`.
 
 ```powershell
 # Terminal 1, từ thư mục gốc của repo
-./scripts/Start-Dev.ps1 -UsePackagedJar
+Push-Location .\backend
+try {
+    .\mvnw.cmd -DskipTests package
+    if ($LASTEXITCODE -ne 0) { throw 'Backend build failed.' }
+} finally { Pop-Location }
+.\scripts\Start-Dev.ps1 -UsePackagedJar
 
 # Terminal 2, cũng từ thư mục gốc của repo
 Set-Location .\frontend-web\admin

@@ -2,13 +2,11 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import Image from "next/image";
-import { ArrowRight, Eye, EyeOff, MapPin } from "lucide-react";
+import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { loginSchema } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Brand, Button } from "@/components/ui";
 import { useSignIn } from "./api";
-import haLong from "./login-ha-long.webp";
 
 export function LoginForm({ notice }: { notice?: string }) {
   const login = useSignIn();
@@ -23,20 +21,30 @@ export function LoginForm({ notice }: { notice?: string }) {
   });
 
   return (
-    <main className="login-page min-h-dvh lg:grid lg:grid-cols-[1fr_1.05fr]">
-      <section className="flex min-h-dvh flex-col px-6 py-8 sm:px-12 lg:px-16 xl:px-[5.5rem]">
-        <div className="mx-auto w-full max-w-sm lg:mx-0">
+    <main className="login-page">
+      <div className="login-waves" aria-hidden="true">
+        <div className="login-wave login-wave-back" />
+        <div className="login-wave login-wave-front" />
+      </div>
+      <div className="login-layout">
+        <header className="login-brand">
           <Brand />
-        </div>
-        <div className="my-auto py-12">
-          <div className="login-card mx-auto w-full max-w-sm">
-            <div className="mb-9">
-              <h1 className="login-heading text-[2rem] leading-tight tracking-tight sm:text-[2.5rem]">
-                Đăng nhập quản trị
-              </h1>
-              <p className="mt-3 text-sm leading-6 text-muted">
-                Sử dụng tài khoản quản trị viên đã được cấp quyền.
-              </p>
+        </header>
+        <div className="login-content">
+          <div className="login-intro">
+            <p className="login-intro-title">
+              Quản trị
+              <br />
+              <span>hành trình.</span>
+            </p>
+            <p className="login-intro-description">
+              Quản lý tài khoản và danh mục địa điểm của WeGo.
+            </p>
+          </div>
+          <section className="login-card" aria-labelledby="login-title">
+            <div className="login-card-heading">
+              <h1 id="login-title">Đăng nhập quản trị</h1>
+              <p>Sử dụng tài khoản quản trị viên đã được cấp quyền.</p>
             </div>
             {notice === "expired" ? (
               <Banner error>
@@ -62,17 +70,24 @@ export function LoginForm({ notice }: { notice?: string }) {
                 <label htmlFor="email" className="label">
                   Email quản trị
                 </label>
-                <input
-                  id="email"
-                  type="email"
-                  autoComplete="username"
-                  autoFocus
-                  className="input"
-                placeholder="name@example.com"
-                  aria-invalid={!!errors.email}
-                  aria-describedby={errors.email ? "email-error" : undefined}
-                  {...register("email")}
-                />
+                <div className="login-field">
+                  <Mail
+                    className="login-field-icon"
+                    size={18}
+                    aria-hidden="true"
+                  />
+                  <input
+                    id="email"
+                    type="email"
+                    autoComplete="username"
+                    autoFocus
+                    className="input"
+                    placeholder="name@example.com"
+                    aria-invalid={!!errors.email}
+                    aria-describedby={errors.email ? "email-error" : undefined}
+                    {...register("email")}
+                  />
+                </div>
                 {errors.email ? (
                   <p id="email-error" className="field-error">
                     {errors.email.message}
@@ -83,12 +98,17 @@ export function LoginForm({ notice }: { notice?: string }) {
                 <label htmlFor="password" className="label">
                   Mật khẩu
                 </label>
-                <div className="relative">
+                <div className="login-field">
+                  <LockKeyhole
+                    className="login-field-icon"
+                    size={18}
+                    aria-hidden="true"
+                  />
                   <input
                     id="password"
                     type={visible ? "text" : "password"}
                     autoComplete="current-password"
-                    className="input pr-12"
+                    className="input login-password"
                     placeholder="Nhập mật khẩu của bạn"
                     aria-invalid={!!errors.password}
                     aria-describedby={
@@ -98,7 +118,7 @@ export function LoginForm({ notice }: { notice?: string }) {
                   />
                   <button
                     type="button"
-                    className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-lg text-muted hover:bg-canvas"
+                    className="login-password-toggle"
                     aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
                     aria-pressed={visible}
                     onClick={() => setVisible(!visible)}
@@ -118,28 +138,19 @@ export function LoginForm({ notice }: { notice?: string }) {
               <Button
                 type="submit"
                 busy={login.isPending}
-                className="w-full justify-between py-3.5"
+                className="login-submit"
               >
                 Đăng nhập
-                <ArrowRight size={17} aria-hidden="true" />
+                <ArrowRight
+                  className="login-submit-arrow"
+                  size={17}
+                  aria-hidden="true"
+                />
               </Button>
             </form>
-          </div>
+          </section>
         </div>
-      </section>
-      <figure className="login-photo relative m-4 hidden overflow-hidden lg:block xl:m-6">
-        <Image
-          src={haLong}
-          alt=""
-          fill
-          sizes="(min-width: 1024px) 52vw, 1px"
-          className="object-cover object-center"
-        />
-        <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-2.5 px-8 pb-8 pt-20 text-sm font-medium text-white xl:px-10 xl:pb-10">
-          <MapPin size={17} aria-hidden="true" />
-          Vịnh Hạ Long, Quảng Ninh
-        </figcaption>
-      </figure>
+      </div>
     </main>
   );
 }

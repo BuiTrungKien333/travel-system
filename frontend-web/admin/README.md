@@ -104,7 +104,7 @@ API mới: GET `/api/v1/admin/overview?days=30` yêu cầu `admin:system:read`; 
 
 Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI dùng mẫu do chưa có telemetry tổng hợp chuẩn hóa. Provider thật hiển thị Chưa đo; checkbox riêng cho phép xem trạng thái minh họa có chữ MẪU. Database được xác nhận từ chính truy vấn thống kê, không có health probe có phí chạy nền.
 
-Catalog và RAG đọc dữ liệu thật, duyệt/gỡ công khai có xác nhận và version; index phải xác nhận vì có thể phát sinh phí. Không tạo hồ sơ mẫu có thể bị ghi nhầm vào database. Trang này chưa bổ sung trình tạo/sửa toàn bộ trường địa điểm; thao tác hiện tại tập trung kiểm duyệt và index.
+Quản lý địa điểm cho phép tìm và lọc danh mục, thêm địa điểm, chỉnh sửa thông tin, kiểm duyệt, lưu trữ và khôi phục. Biểu mẫu hỗ trợ tải ảnh mẫu lên Cloudinary khi backend đã cấu hình dịch vụ. Thao tác cập nhật, kiểm duyệt, lưu trữ và khôi phục dùng phiên bản của địa điểm để phát hiện dữ liệu đã đổi. Kho tri thức có bước xác nhận trước khi lập chỉ mục embedding vì thao tác có thể phát sinh phí.
 
 ## MongoDB telemetry
 

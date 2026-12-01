@@ -26,7 +26,12 @@ All routes are authenticated and scoped to the trip owner.
 
 The optimize operation starts each day at the first saved arrival time, or `08:00` when no stop has an arrival time. It uses the existing Held-Karp and multi-day audit pipeline and returns both the proposal and the itinerary `sourceUpdatedAt` timestamp. Apply sends that timestamp as `expectedUpdatedAt`; if another save happened after optimization, the API returns `409 TRIP_008` instead of overwriting the newer schedule. A valid proposal must contain the same set of places on their original planned dates; apply updates order, arrival, duration, and route-leg metrics while preserving each stop's note.
 
-For apply, send `sourceUpdatedAt` as `expectedUpdatedAt` and pass the returned `proposal` unchanged unless the user edits it.
+For a preview-and-apply workflow:
+
+1. Read the saved schedule with `GET /itinerary`.
+2. Call `POST /itinerary/optimize` and show the returned proposal for review.
+3. On confirmation, send the proposal to `POST /itinerary/apply-optimization` with `expectedUpdatedAt` set to the optimization response's `sourceUpdatedAt`.
+4. On `409 TRIP_008`, reload the saved schedule and generate a fresh proposal before retrying.
 
 ## Save request example
 

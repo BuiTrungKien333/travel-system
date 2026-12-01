@@ -8,14 +8,13 @@ Cập nhật 17/11/2026: bản nháp ưu tiên ma trận đường ô tô Mapbox
 
 ## Chạy và gọi API
 
-Backend bật profile `rag-demo`, dùng database demo và model đang cấu hình qua `RAG_INTENT_MODEL`. Không đổi cấu hình model hiện có trong bước triển khai này. Nếu backend đang chạy bản cũ, Ctrl+C rồi chạy lại:
+Mở PowerShell tại thư mục gốc của repo. Script khởi động backend với profile `rag-demo` và database demo riêng. Để khởi động lại backend đang chạy trong terminal, dừng phiên cũ bằng `Ctrl+C` trước:
 
 ```powershell
-cd E:/travel-system
 ./scripts/Start-RagDemo.ps1
 ```
 
-API public, Postman chọn Bearer Token (`{{accessToken}}`), Body raw JSON:
+Trong Postman, chọn **Authorization → Bearer Token** và dùng `{{accessToken}}` của tài khoản `USER` hoặc `ADMIN`. Chọn **Body → raw → JSON** rồi gửi request sau:
 
 ```text
 POST http://localhost:18080/api/v1/public/planning/generate-draft

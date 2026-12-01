@@ -2,7 +2,14 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Eye, EyeOff, ArrowRight, ShieldCheck } from "lucide-react";
+import {
+  ArrowRight,
+  Compass,
+  Eye,
+  EyeOff,
+  MapPin,
+  ShieldCheck,
+} from "lucide-react";
 import { loginSchema } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Brand, Button } from "@/components/ui";
@@ -21,140 +28,131 @@ export function LoginForm({ notice }: { notice?: string }) {
   });
 
   return (
-    <main className="grid min-h-dvh lg:grid-cols-[1fr_1.05fr]">
-      <section className="login-art relative hidden overflow-hidden bg-ink p-12 text-white lg:flex lg:flex-col lg:justify-between xl:p-16">
+    <main className="min-h-dvh bg-[#f2f6f5] lg:grid lg:grid-cols-[1.1fr_1fr] lg:p-4 xl:p-6">
+      <aside className="login-art relative hidden min-h-[650px] flex-col justify-between overflow-hidden p-10 text-white lg:flex xl:p-14">
         <Brand light />
-        <div className="relative z-10 max-w-lg pb-16">
-          <div className="mb-6 inline-flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-4 py-2 text-xs text-teal-100">
-            <ShieldCheck size={15} /> WEGO MANAGEMENT CONSOLE
-          </div>
-          <h1 className="text-5xl font-semibold leading-[1.18] tracking-tight xl:text-6xl">
-            Quản trị tập trung.
-            <br />
-            <span className="text-teal-500">Vận hành rõ ràng.</span>
-          </h1>
-          <p className="mt-6 max-w-sm text-base leading-7 text-white/65">
-            Một không gian riêng để quản lý quyền truy cập và giữ hệ thống vận
-            hành có kiểm soát.
+        <div className="login-map" aria-hidden="true">
+          <span className="login-map-route" />
+          <span className="login-map-start" />
+          <span className="login-map-pin">
+            <MapPin size={27} strokeWidth={1.7} />
+          </span>
+          <Compass className="login-map-compass" size={38} strokeWidth={1.25} />
+        </div>
+        <div className="relative max-w-md">
+          <p className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
+            Trung tâm vận hành WeGo
+          </p>
+          <p className="mt-4 max-w-xs text-base leading-7 text-[#c1d9d6]">
+            Quản lý tài khoản, địa điểm và kho tri thức AI của WeGo.
           </p>
         </div>
-        <p className="relative z-10 text-xs text-white/40">
-          WeGo · Administration
-        </p>
-      </section>
-      <section className="flex min-h-dvh flex-col px-6 py-8 sm:px-12 lg:px-16">
-        <div className="lg:hidden">
+      </aside>
+      <section className="flex min-h-dvh flex-col px-5 py-7 sm:px-10 lg:min-h-0">
+        <div className="mx-auto w-full max-w-md lg:hidden">
           <Brand />
         </div>
-        <div className="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-12">
-          <div className="mb-8">
-            <p className="eyebrow">CHÀO MỪNG TRỞ LẠI</p>
-            <h2 className="mt-3 text-3xl font-semibold tracking-tight text-ink">
-              Đăng nhập quản trị
-            </h2>
-            <p className="mt-3 text-sm leading-6 text-muted">
-              Sử dụng tài khoản quản trị viên đã được cấp quyền.
-            </p>
-          </div>
-          {notice === "expired" ? (
-            <Banner error>
-              Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.
-            </Banner>
-          ) : notice === "logout-incomplete" ? (
-            <Banner error>
-              Đã đóng phiên trên trình duyệt. Chưa xác nhận được việc thu hồi
-              phiên ở backend.
-            </Banner>
-          ) : null}
-          <form
-            className="mt-5 space-y-5"
-            onSubmit={handleSubmit(async (values) => {
-              try {
-                await login.mutateAsync(values);
-              } catch {
-                /* Mutation state renders the failure below. */
-              }
-            })}
-          >
-            <div>
-              <label htmlFor="email" className="label">
-                Email quản trị
-              </label>
-              <input
-                id="email"
-                type="email"
-                autoComplete="username"
-                autoFocus
-                className="input"
-                placeholder="admin@your-company.vn"
-                aria-invalid={!!errors.email}
-                aria-describedby={errors.email ? "email-error" : undefined}
-                {...register("email")}
-              />
-              {errors.email ? (
-                <p id="email-error" className="field-error">
-                  {errors.email.message}
-                </p>
-              ) : null}
-            </div>
-            <div>
-              <label htmlFor="password" className="label">
-                Mật khẩu
-              </label>
-              <div className="relative">
-                <input
-                  id="password"
-                  type={visible ? "text" : "password"}
-                  autoComplete="current-password"
-                  className="input pr-12"
-                  placeholder="Nhập mật khẩu của bạn"
-                  aria-invalid={!!errors.password}
-                  aria-describedby={
-                    errors.password ? "password-error" : undefined
-                  }
-                  {...register("password")}
-                />
-                <button
-                  type="button"
-                  className="absolute right-1 top-1 grid size-10 place-items-center rounded-lg text-muted hover:bg-canvas"
-                  aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
-                  aria-pressed={visible}
-                  onClick={() => setVisible(!visible)}
-                >
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
+        <div className="my-auto py-8">
+          <div className="login-card mx-auto w-full max-w-md bg-white p-6 sm:p-9">
+            <div className="mb-7">
+              <div className="mb-5 grid size-12 place-items-center rounded-full bg-[#e3f2ee] text-[#1b665e]">
+                <ShieldCheck size={24} aria-hidden="true" />
               </div>
-              {errors.password ? (
-                <p id="password-error" className="field-error">
-                  {errors.password.message}
-                </p>
-              ) : null}
+              <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2rem]">
+                Đăng nhập quản trị
+              </h1>
+              <p className="mt-3 text-sm leading-6 text-muted">
+                Sử dụng tài khoản quản trị viên đã được cấp quyền.
+              </p>
             </div>
-            {login.isError ? (
-              <Banner error>{errorMessage(login.error)}</Banner>
+            {notice === "expired" ? (
+              <Banner error>
+                Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.
+              </Banner>
+            ) : notice === "logout-incomplete" ? (
+              <Banner error>
+                Đã đóng phiên trên trình duyệt. Chưa xác nhận được việc thu hồi
+                phiên ở backend.
+              </Banner>
             ) : null}
-            <Button
-              type="submit"
-              busy={login.isPending}
-              className="w-full justify-between py-3.5"
+            <form
+              className="mt-5 space-y-5"
+              onSubmit={handleSubmit(async (values) => {
+                try {
+                  await login.mutateAsync(values);
+                } catch {
+                  /* Mutation state renders the failure below. */
+                }
+              })}
             >
-              Đăng nhập
-              <ArrowRight size={17} aria-hidden="true" />
-            </Button>
-          </form>
-          <p className="mt-8 flex items-start gap-2 border-t border-line pt-6 text-xs leading-5 text-muted">
-            <ShieldCheck
-              size={16}
-              className="mt-0.5 shrink-0"
-              aria-hidden="true"
-            />
-            Khu vực giới hạn quyền truy cập. Tài khoản người dùng và khách không
-            thể đăng nhập tại đây.
-          </p>
+              <div>
+                <label htmlFor="email" className="label">
+                  Email quản trị
+                </label>
+                <input
+                  id="email"
+                  type="email"
+                  autoComplete="username"
+                  autoFocus
+                  className="input"
+                  placeholder="admin@your-company.vn"
+                  aria-invalid={!!errors.email}
+                  aria-describedby={errors.email ? "email-error" : undefined}
+                  {...register("email")}
+                />
+                {errors.email ? (
+                  <p id="email-error" className="field-error">
+                    {errors.email.message}
+                  </p>
+                ) : null}
+              </div>
+              <div>
+                <label htmlFor="password" className="label">
+                  Mật khẩu
+                </label>
+                <div className="relative">
+                  <input
+                    id="password"
+                    type={visible ? "text" : "password"}
+                    autoComplete="current-password"
+                    className="input pr-12"
+                    placeholder="Nhập mật khẩu của bạn"
+                    aria-invalid={!!errors.password}
+                    aria-describedby={
+                      errors.password ? "password-error" : undefined
+                    }
+                    {...register("password")}
+                  />
+                  <button
+                    type="button"
+                    className="absolute right-0.5 top-0.5 grid size-11 place-items-center rounded-lg text-muted hover:bg-canvas"
+                    aria-label={visible ? "Ẩn mật khẩu" : "Hiện mật khẩu"}
+                    aria-pressed={visible}
+                    onClick={() => setVisible(!visible)}
+                  >
+                    {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+                  </button>
+                </div>
+                {errors.password ? (
+                  <p id="password-error" className="field-error">
+                    {errors.password.message}
+                  </p>
+                ) : null}
+              </div>
+              {login.isError ? (
+                <Banner error>{errorMessage(login.error)}</Banner>
+              ) : null}
+              <Button
+                type="submit"
+                busy={login.isPending}
+                className="w-full justify-between py-3.5"
+              >
+                Đăng nhập
+                <ArrowRight size={17} aria-hidden="true" />
+              </Button>
+            </form>
+          </div>
         </div>
-        <p className="text-center text-xs text-muted">
-          WeGo Admin · Quyền truy cập được xác thực bởi hệ thống
-        </p>
       </section>
     </main>
   );

@@ -97,16 +97,91 @@ select {
 .shadow-2xl {
   box-shadow: none;
 }
-.login-art::after {
+.login-art {
+  isolation: isolate;
+  border-radius: 1.5rem;
+  background: linear-gradient(150deg, #0b3137 15%, #165751 100%);
+}
+.login-map {
+  position: absolute;
+  z-index: -1;
+  inset: 18% 8% 25%;
+  background-image:
+    radial-gradient(ellipse at center, #38847845, transparent 66%),
+    radial-gradient(circle, #b5e3d03d 1px, transparent 1.5px);
+  background-size:
+    auto,
+    20px 20px;
+  border-radius: 1.25rem;
+}
+.login-map::before,
+.login-map::after {
   content: "";
   position: absolute;
-  width: 800px;
-  height: 800px;
-  right: -420px;
-  bottom: -350px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  inset: 18% 12%;
+  border: 1px solid #a1d6bd40;
+  border-radius: 48% 52% 45% 55%;
+  transform: rotate(-24deg);
+}
+.login-map::after {
+  inset: 25% 20%;
+  box-shadow:
+    0 0 0 22px #c2eed319,
+    0 0 0 44px #c2eed30e;
+}
+.login-map-route {
+  position: absolute;
+  inset: 31% 28% 30% 22%;
+  border: 2px dashed #c9ef9a;
+  border-top-color: transparent;
+  border-right-color: transparent;
+  border-radius: 48%;
+  transform: rotate(-24deg);
+}
+.login-map-start,
+.login-map-pin {
+  position: absolute;
+  display: grid;
+  place-items: center;
   border-radius: 50%;
-  box-shadow: 0 0 0 65px rgba(255, 255, 255, 0.018);
+  color: #153b37;
+  background: #d7f3a9;
+}
+.login-map-start {
+  top: 41%;
+  left: 22%;
+  width: 12px;
+  height: 12px;
+  box-shadow: 0 0 0 6px #d7f3a934;
+}
+.login-map-pin {
+  right: 24%;
+  bottom: 30%;
+  width: 52px;
+  height: 52px;
+  box-shadow: 0 0 0 9px #d7f3a927;
+}
+.login-map-compass {
+  position: absolute;
+  top: 12%;
+  right: 9%;
+  color: #b8dfd8;
+}
+.login-card {
+  border: 1px solid #dbe6e3;
+  border-radius: 1.5rem;
+  box-shadow: 0 20px 55px #123e3812;
+}
+.login-card .input {
+  min-height: 3.125rem;
+  border-radius: 0.75rem;
+}
+.login-card .input[aria-invalid="true"] {
+  border-color: #b91c1c;
+}
+.login-card .button {
+  min-height: 3.125rem;
+  border-radius: 0.75rem;
 }
 @media (prefers-reduced-motion: reduce) {
   *,

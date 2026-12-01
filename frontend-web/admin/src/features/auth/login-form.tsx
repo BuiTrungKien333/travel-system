@@ -2,7 +2,16 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowRight, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
+import {
+  ArrowRight,
+  Database,
+  Eye,
+  EyeOff,
+  LockKeyhole,
+  Mail,
+  MapPin,
+  UsersRound,
+} from "lucide-react";
 import { loginSchema } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Brand, Button } from "@/components/ui";
@@ -37,9 +46,23 @@ export function LoginForm({ notice }: { notice?: string }) {
               <br />
               <span>hành trình.</span>
             </p>
-            <p className="login-intro-description">
-              Quản lý tài khoản và danh mục địa điểm của WeGo.
-            </p>
+            <ul
+              className="login-feature-list"
+              aria-label="Tính năng WeGo Admin"
+            >
+              <li className="login-feature">
+                <UsersRound size={16} aria-hidden="true" />
+                Tài khoản
+              </li>
+              <li className="login-feature">
+                <MapPin size={16} aria-hidden="true" />
+                Địa điểm
+              </li>
+              <li className="login-feature">
+                <Database size={16} aria-hidden="true" />
+                Kho tri thức AI
+              </li>
+            </ul>
           </div>
           <section className="login-card" aria-labelledby="login-title">
             <div className="login-card-heading">

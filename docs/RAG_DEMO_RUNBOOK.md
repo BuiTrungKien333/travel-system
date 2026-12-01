@@ -35,15 +35,24 @@ Tọa độ là điểm neo xấp xỉ phục vụ demo, không phải cổng v�
 
 ## Khởi động
 
-Yêu cầu: Docker Desktop đang chạy, Java 21, Maven. Tại `E:/travel-system`:
+Mở Docker Desktop và kiểm tra Java 21 cùng Maven (`mvn`) đã có trong `PATH`. Chạy các lệnh dưới đây từ thư mục gốc của repo, nơi có `docker-compose.rag-demo.yml`.
+
+Để thử phương án dự phòng khi chưa cấu hình Gemini:
 
 ```powershell
-# Optional for real semantic retrieval; do not commit the key.
+./scripts/Start-RagDemo.ps1 -WithoutAi
+```
+
+Để thử truy xuất ngữ nghĩa với Gemini, đặt khóa API trong phiên PowerShell hiện tại rồi chạy demo:
+
+```powershell
 $env:GEMINI_API_KEY = '<your-key>'
 ./scripts/Start-RagDemo.ps1
 ```
 
-Script tạo `.env.rag-demo` bị Git ignore với mật khẩu DB và khóa JWT demo riêng; không in nội dung đó, không thay `.env` hiện có. Backend mặc định `http://localhost:18080`, Swagger `/swagger-ui.html`. Dừng backend bằng Ctrl+C; giữ DB demo để lần sau dùng tiếp. Không chạy docker down với `-v` nếu muốn giữ dữ liệu.
+Script ghi mật khẩu database và khóa JWT riêng của demo vào `.env.rag-demo`. Git bỏ qua file này. Backend chạy mặc định tại `http://localhost:18080` và Swagger ở `/swagger-ui.html`.
+
+Dùng `Ctrl+C` để dừng backend. Để giữ dữ liệu demo cho lần chạy sau, tránh dùng `docker compose down -v` vì tùy chọn `-v` xóa volume của dự án Compose.
 
 Trong Postman chọn Authorization → Bearer Token; catalog/search dùng `{{accessToken}}`, index dùng `{{adminAccessToken}}`. Các API nghiệp vụ khác vẫn giữ xác thực. Nếu backend đang chạy bản cũ, dừng bằng Ctrl+C và chạy lại script để nạp các đường dẫn public mới.
 

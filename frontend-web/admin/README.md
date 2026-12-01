@@ -20,13 +20,13 @@ Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp th
 Backend phải chứa endpoint mới `GET /api/v1/admin/session`, bên cạnh `/admin/users` và `PATCH /admin/users/{id}`. Nếu dùng JAR cũ, cần đóng gói và khởi động lại backend.
 
 ```powershell
-# Terminal 1, từ E:/travel-system — cần root .env của dự án
+# Terminal 1, từ thư mục gốc của repo
 ./scripts/Start-Dev.ps1 -UsePackagedJar
 
-# Terminal 2
-cd E:/travel-system/frontend-web/admin
+# Terminal 2, cũng từ thư mục gốc của repo
+Set-Location .\frontend-web\admin
 npm ci
-Copy-Item .env.example .env.local  # Chỉ khi chưa có .env.local
+if (-not (Test-Path .env.local)) { Copy-Item .env.example .env.local }
 npm run dev
 ```
 

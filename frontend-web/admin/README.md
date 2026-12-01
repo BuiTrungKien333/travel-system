@@ -13,7 +13,7 @@
 - Trang tài khoản: tìm tên/email, phân trang, xem role/trạng thái/xác minh email, khóa/mở khóa, đổi role và hộp xác nhận. Không tự thay đổi quyền/khóa mình. Email chưa xác minh không được chọn ADMIN.
 - Mutation không retry khi lỗi mạng/403/409. Version conflict không tự ghi đè; phải đóng hộp thoại, tải lại và xác nhận dữ liệu mới.
 
-Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp theo; dữ liệu mẫu cho biểu đồ và provider luôn có nhãn, không được dùng cho thao tác ghi.
+Dashboard và hai trang catalog/RAG đã được bổ sung ở đợt tiếp theo; dữ liệu mẫu cho biểu đồ luôn có nhãn, không được dùng cho thao tác ghi.
 
 ## Chạy local
 
@@ -102,9 +102,13 @@ Menu có Dashboard, Quản lý user, Quản lý địa điểm, Quản lý kho t
 
 API mới: GET `/api/v1/admin/overview?days=30` yêu cầu `admin:system:read`; GET `/api/v1/admin/knowledge?page=0&size=20` yêu cầu `admin:catalog`. Truy vấn dùng transaction repeatable-read, múi giờ Việt Nam, không trả tên chuyến hay nội dung riêng tư. RAG đối chiếu cùng model/hash với retrieval; schema chưa bật pgvector vẫn trả catalog với indexAvailable=false.
 
-Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI lấy từ telemetry của các lần tạo bản nháp chuyến đi và hiển thị trạng thái nguồn dữ liệu. Provider thật hiển thị Chưa đo; checkbox riêng cho phép xem trạng thái minh họa có chữ MẪU. Database được xác nhận từ chính truy vấn thống kê, không có health probe có phí chạy nền.
+Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI lấy từ telemetry của các lần tạo bản nháp chuyến đi và hiển thị trạng thái nguồn dữ liệu.
 
 Quản lý địa điểm cho phép tìm và lọc danh mục, thêm địa điểm, chỉnh sửa thông tin, kiểm duyệt, lưu trữ và khôi phục. Biểu mẫu hỗ trợ tải ảnh mẫu lên Cloudinary khi backend đã cấu hình dịch vụ. Thao tác cập nhật, kiểm duyệt, lưu trữ và khôi phục dùng phiên bản của địa điểm để phát hiện dữ liệu đã đổi. Kho tri thức có bước xác nhận trước khi lập chỉ mục embedding vì thao tác có thể phát sinh phí.
+
+## Kiểm tra tích hợp
+
+Dashboard đọc trạng thái kiểm tra đã lưu. Backend kiểm tra định kỳ, mặc định mỗi 30 phút, và nút **Kiểm tra ngay** yêu cầu chạy một lượt mới. Hai endpoint backend `GET /api/v1/admin/integrations/health` và `POST /api/v1/admin/integrations/health/check` yêu cầu quyền `admin:system:read`.
 
 ## MongoDB telemetry
 

@@ -250,8 +250,6 @@ npm --prefix frontend-web/admin run test:e2e
 
 ## 📬 Author & Contact
 
-- **Author:** Bùi Trung Kiên — [GitHub (@BuiTrungKien333)](https://github.com/BuiTrungKien333)
-- **Email:** [buitrungkien2005qng@gmail.com](mailto:buitrungkien2005qng@gmail.com)
-- **Zalo / Phone:** 0363 392 352
+- **Author:** Các thành viên N10 môn Lập trình WWW (Java)
 - **University:** Industrial University of Ho Chi Minh City (IUH)
 - **Related Repository:** [WeGo Mobile & Expo Web App](https://github.com/BuiTrungKien333/travel-mobile-ui)

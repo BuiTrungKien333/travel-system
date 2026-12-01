@@ -6,8 +6,9 @@ Core áp dụng cho cả `dev` và `rag-demo`. Tài liệu này dùng môi trư�
 
 ## 1. Chạy bình thường: nhập câu tự nhiên
 
+Mở PowerShell tại thư mục gốc của repo. Dùng cấu hình Gemini của môi trường demo khi thử luồng nhập câu tự nhiên.
+
 ```powershell
-cd E:/travel-system
 ./scripts/Start-RagDemo.ps1
 ```
 
@@ -59,7 +60,7 @@ Cung cấp đúng một trong `text` không rỗng hoặc `preferences`; gửi c
 
 Tags: MUSEUM, HISTORY, CULTURE, ART, LOCAL, MARKET, SHOPPING, BEACH, SCENERY, RELAX, OUTDOOR, PARK, ARCHITECTURE, TEMPLE. Không nhận tag ngoài danh sách. Tên điểm vẫn được resolve từ DB, giữ điểm bắt buộc và áp dụng loại trừ như luồng text.
 
-INTENT sẽ là USER_PROVIDED, model của analysis là null và evidence rỗng. Các bước embedding/phân bổ/chủ đề **vẫn có thể dùng AI** nếu khả dụng; dùng preferences không đồng nghĩa toàn luồng không có AI.
+Khi gửi `preferences`, bước `INTENT` ghi `USER_PROVIDED`, với model của phần phân tích là `null` và evidence rỗng. Embedding, phân bổ địa điểm và chủ đề vẫn có thể dùng AI nếu provider khả dụng. Để kiểm tra fallback cho toàn luồng, dùng `-WithoutAi` theo mục 3.
 
 ## 3. Demo fallback ổn định, không cần gọi Gemini
 

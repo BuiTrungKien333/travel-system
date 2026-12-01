@@ -4,19 +4,19 @@
 
 ## Chạy backend dev
 
-Từ thư mục E:/travel-system:
+Mở PowerShell tại thư mục gốc của repo và chạy:
 
 ```powershell
 ./scripts/Start-Dev.ps1
 ```
 
-Script bật profile **dev**, dùng database chính `travel_db` của `travel-postgres` trên cổng cấu hình bằng POSTGRES_PORT (local hiện là 5432). HTTP mặc định **18081** để tránh đụng ứng dụng khác đang dùng 8080; chọn cổng khác bằng `-Port 18082`. Không cần bật thêm rag-demo.
+Script chạy backend với profile **dev** và khởi động PostgreSQL có pgvector bằng Docker Compose. Backend mặc định nghe ở cổng **18081**. Nếu cổng đang bận, chạy lại với `-Port 18082` và dùng cổng mới trong các request. Cổng PostgreSQL do `POSTGRES_PORT` quyết định.
 
-Docker và backend nhận cùng môi trường: `.env` ở root, sau đó các giá trị trong `backend/.env` được ưu tiên. Port HTTP của script được áp dụng cuối cùng. GEMINI_API_KEY đang có trong môi trường được sử dụng cho cả AI cũ và RAG; không đọc/copy key từ `.env.rag-demo`.
+Script đọc `.env` ở thư mục gốc trước, rồi áp dụng cấu hình trong `backend/.env` nếu có. Cổng HTTP lấy từ tham số `-Port`. Cấu hình Gemini cho dev dùng `GEMINI_API_KEY` trong môi trường đang chạy.
 
-Script dùng Maven wrapper, build image PostgreSQL nếu cần, khởi động riêng service postgres và chạy backend foreground. Ctrl+C dừng backend; database giữ nguyên dữ liệu. Không chạy đồng thời nhiều backend cùng cổng. Script không dừng service khác để lấy cổng.
+Giữ terminal mở để backend tiếp tục chạy. Dùng `Ctrl+C` để dừng backend. MongoDB là dịch vụ tùy chọn, được khởi động khi đặt `MONGODB_ENABLED=true`.
 
-Để chạy dev không gọi Gemini, dùng `./scripts/Start-Dev.ps1 -WithoutAi` và gửi preferences thay cho text. Key trong file không bị sửa.
+Để thử luồng RAG khi chưa cấu hình Gemini, chạy `./scripts/Start-Dev.ps1 -WithoutAi` rồi gửi trường `preferences` thay cho `text`.
 
 Nếu chạy bằng IDE/Maven trực tiếp: dùng profile dev (cũng là profile mặc định) và khởi động service postgres từ compose. Cổng mặc định dev và SERVER_PORT trong backend/.env.example là 18081; backend/.env local cũng dùng 18081. application-dev.yaml tự đọc file môi trường ở root/backend trong các working directory thông dụng. Nếu Run Configuration của IntelliJ có SERVER_PORT=8080 hoặc --server.port=8080 thì xóa/đổi giá trị override đó thành 18081. Chạy một backend dev trên cổng này tại một thời điểm. Khi vừa đổi tên RagDemoProperties thành RagProperties, clean output cũ trước khi chạy lại.
 

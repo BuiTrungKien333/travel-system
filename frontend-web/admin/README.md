@@ -102,7 +102,7 @@ Menu có Dashboard, Quản lý user, Quản lý địa điểm, Quản lý kho t
 
 API mới: GET `/api/v1/admin/overview?days=30` yêu cầu `admin:system:read`; GET `/api/v1/admin/knowledge?page=0&size=20` yêu cầu `admin:catalog`. Truy vấn dùng transaction repeatable-read, múi giờ Việt Nam, không trả tên chuyến hay nội dung riêng tư. RAG đối chiếu cùng model/hash với retrieval; schema chưa bật pgvector vẫn trả catalog với indexAvailable=false.
 
-Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI dùng mẫu do chưa có telemetry tổng hợp chuẩn hóa. Provider thật hiển thị Chưa đo; checkbox riêng cho phép xem trạng thái minh họa có chữ MẪU. Database được xác nhận từ chính truy vấn thống kê, không có health probe có phí chạy nền.
+Dữ liệu mẫu: chỉ các biểu đồ rỗng dùng mẫu có badge rõ ràng. Các thẻ số lượng và chuỗi thời gian giữ dữ liệu thật, kể cả 0. Kết quả AI lấy từ telemetry của các lần tạo bản nháp chuyến đi và hiển thị trạng thái nguồn dữ liệu. Provider thật hiển thị Chưa đo; checkbox riêng cho phép xem trạng thái minh họa có chữ MẪU. Database được xác nhận từ chính truy vấn thống kê, không có health probe có phí chạy nền.
 
 Quản lý địa điểm cho phép tìm và lọc danh mục, thêm địa điểm, chỉnh sửa thông tin, kiểm duyệt, lưu trữ và khôi phục. Biểu mẫu hỗ trợ tải ảnh mẫu lên Cloudinary khi backend đã cấu hình dịch vụ. Thao tác cập nhật, kiểm duyệt, lưu trữ và khôi phục dùng phiên bản của địa điểm để phát hiện dữ liệu đã đổi. Kho tri thức có bước xác nhận trước khi lập chỉ mục embedding vì thao tác có thể phát sinh phí.
 

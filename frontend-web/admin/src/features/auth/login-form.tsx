@@ -2,18 +2,13 @@
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {
-  ArrowRight,
-  Compass,
-  Eye,
-  EyeOff,
-  MapPin,
-  ShieldCheck,
-} from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Eye, EyeOff, MapPin } from "lucide-react";
 import { loginSchema } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Brand, Button } from "@/components/ui";
 import { useSignIn } from "./api";
+import haLong from "./login-ha-long.webp";
 
 export function LoginForm({ notice }: { notice?: string }) {
   const login = useSignIn();
@@ -28,37 +23,15 @@ export function LoginForm({ notice }: { notice?: string }) {
   });
 
   return (
-    <main className="min-h-dvh bg-[#f2f6f5] lg:grid lg:grid-cols-[1.1fr_1fr] lg:p-4 xl:p-6">
-      <aside className="login-art relative hidden min-h-[650px] flex-col justify-between overflow-hidden p-10 text-white lg:flex xl:p-14">
-        <Brand light />
-        <div className="login-map" aria-hidden="true">
-          <span className="login-map-route" />
-          <span className="login-map-start" />
-          <span className="login-map-pin">
-            <MapPin size={27} strokeWidth={1.7} />
-          </span>
-          <Compass className="login-map-compass" size={38} strokeWidth={1.25} />
-        </div>
-        <div className="relative max-w-md">
-          <p className="text-4xl font-semibold leading-tight tracking-tight xl:text-5xl">
-            Trung tâm vận hành WeGo
-          </p>
-          <p className="mt-4 max-w-xs text-base leading-7 text-[#c1d9d6]">
-            Quản lý tài khoản, địa điểm và kho tri thức AI của WeGo.
-          </p>
-        </div>
-      </aside>
-      <section className="flex min-h-dvh flex-col px-5 py-7 sm:px-10 lg:min-h-0">
-        <div className="mx-auto w-full max-w-md lg:hidden">
+    <main className="login-page min-h-dvh lg:grid lg:grid-cols-[1fr_1.05fr]">
+      <section className="flex min-h-dvh flex-col px-6 py-8 sm:px-12 lg:px-16 xl:px-[5.5rem]">
+        <div className="mx-auto w-full max-w-sm lg:mx-0">
           <Brand />
         </div>
-        <div className="my-auto py-8">
-          <div className="login-card mx-auto w-full max-w-md bg-white p-6 sm:p-9">
-            <div className="mb-7">
-              <div className="mb-5 grid size-12 place-items-center rounded-full bg-[#e3f2ee] text-[#1b665e]">
-                <ShieldCheck size={24} aria-hidden="true" />
-              </div>
-              <h1 className="text-[1.75rem] font-semibold leading-tight tracking-tight text-ink sm:text-[2rem]">
+        <div className="my-auto py-12">
+          <div className="login-card mx-auto w-full max-w-sm">
+            <div className="mb-9">
+              <h1 className="login-heading text-[2rem] leading-tight tracking-tight sm:text-[2.5rem]">
                 Đăng nhập quản trị
               </h1>
               <p className="mt-3 text-sm leading-6 text-muted">
@@ -76,7 +49,7 @@ export function LoginForm({ notice }: { notice?: string }) {
               </Banner>
             ) : null}
             <form
-              className="mt-5 space-y-5"
+              className="mt-5 space-y-6"
               onSubmit={handleSubmit(async (values) => {
                 try {
                   await login.mutateAsync(values);
@@ -95,7 +68,7 @@ export function LoginForm({ notice }: { notice?: string }) {
                   autoComplete="username"
                   autoFocus
                   className="input"
-                  placeholder="admin@your-company.vn"
+                placeholder="name@example.com"
                   aria-invalid={!!errors.email}
                   aria-describedby={errors.email ? "email-error" : undefined}
                   {...register("email")}
@@ -154,6 +127,19 @@ export function LoginForm({ notice }: { notice?: string }) {
           </div>
         </div>
       </section>
+      <figure className="login-photo relative m-4 hidden overflow-hidden lg:block xl:m-6">
+        <Image
+          src={haLong}
+          alt=""
+          fill
+          sizes="(min-width: 1024px) 52vw, 1px"
+          className="object-cover object-center"
+        />
+        <figcaption className="absolute inset-x-0 bottom-0 flex items-center gap-2.5 px-8 pb-8 pt-20 text-sm font-medium text-white xl:px-10 xl:pb-10">
+          <MapPin size={17} aria-hidden="true" />
+          Vịnh Hạ Long, Quảng Ninh
+        </figcaption>
+      </figure>
     </main>
   );
 }

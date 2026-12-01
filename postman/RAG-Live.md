@@ -1,10 +1,10 @@
 # WeGo — Live AI RAG Collection (Gemini)
 
-End-to-end API collection verifying the live **Catalog → Embedding & Indexing → Hybrid Search → Intent Extraction → Draft Preview & Apply** pipeline against a real backend.
+Use this collection to verify the live RAG workflow against a running backend. It starts with the approved catalog, builds the embedding index, tests hybrid search and intent extraction, then previews and applies a trip draft.
 
 ## Prerequisites
 
-1. Start PostgreSQL (`pgvector`) and Backend with profile `dev` (`.\scripts\Start-Dev.ps1`) or `rag-demo` (`.\scripts\Start-RagDemo.ps1`).
+1. From the repository root, start the backend and its PostgreSQL database with `pgvector`. Use `./scripts/Start-Dev.ps1` for `dev` (port `18081`) or `./scripts/Start-RagDemo.ps1` for `rag-demo` (port `18080`).
 2. Set backend environment variables:
    - `GEMINI_API_KEY`, `MAPBOX_ACCESS_TOKEN`
    - `WEATHER_PROVIDER=open-meteo`
@@ -15,7 +15,7 @@ End-to-end API collection verifying the live **Catalog → Embedding & Indexing 
 
 - **Postman:** Import [WeGo.RAG-live.postman_collection.json](./WeGo.RAG-live.postman_collection.json) and [WeGo.RAG-live.postman_environment.json](./WeGo.RAG-live.postman_environment.json).
 - **Bruno:** Import the same collection JSON and [WeGo.RAG-live.bruno_environment.json](./WeGo.RAG-live.bruno_environment.json).
-- Fill `baseUrl`, `adminEmail`, `adminPassword`, `userEmail`, `userPassword` in your local environment, set request timeout `>= 75s`, and execute groups `01` → `05`:
+- Set `baseUrl` to the address of the backend you started, without `/api/v1`. Fill in `adminEmail`, `adminPassword`, `userEmail`, and `userPassword` in your local environment. Set the request timeout to at least 75 seconds, then run groups `01` through `05` in order.
 
 | Group | Covered Flow |
 | :--- | :--- |

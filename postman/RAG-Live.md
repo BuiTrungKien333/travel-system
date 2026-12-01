@@ -30,3 +30,24 @@ Use this collection to verify the live RAG workflow against a running backend. I
 - `retrievalMode=HYBRID`, `semanticMatch=true`, `indexStatus=CURRENT` confirm live vector retrieval.
 - `metadata.routeSource=MAPBOX_DRIVING` and `weather.provider=open-meteo` confirm live routing and weather.
 - Inspect `executionReport.stages` and `fallbackReason` if any provider assertion fails.
+
+## Diagnose the first failing group
+
+Run the groups in order in the same selected environment. Requests in later groups reuse values captured from earlier responses, including the access tokens, province ID, trip ID, and draft ID.
+
+| First failure | What to inspect | Where to resume |
+| :--- | :--- | :--- |
+| Health check fails | Compare the port in `baseUrl` with the port printed by the startup script. | Start again at group `01`. |
+| Login or catalog fails | Check that the accounts belong to the database for the running profile. Confirm the destination lookup finds province code `48`. | Rerun group `01` to populate session and province variables. |
+| Index reports failed items | Read `updated`, `skipped`, and `failed` in the index response. Check the embedding configuration and backend logs before running search. | Repeat the index step in group `02`. |
+| Search returns matches but the hybrid assertion fails | Inspect `retrievalMode` and `fallbackReason`, and check whether at least one match has `semanticMatch=true`. | Rerun the hybrid search in group `02` after checking the index. |
+| Draft succeeds but a provider assertion fails | Check route metadata, weather provider, and the source and reason recorded in `executionReport.stages`. | Rerun the affected draft request in group `04`. |
+
+## Record and clean up a run
+
+1. Record the backend profile, port, and the first failing request name, if any.
+2. For an index or retrieval issue, record the index counts and the retrieval mode returned by the failing request.
+3. For a draft issue, record the reported route source and the execution stage that fell back. Copy only the response fields needed to reproduce the issue.
+4. If group `04` created a trip, keep its `ragTripId` in the selected environment and run group `05`. The cleanup reads the current trip version, submits the delete, and checks that a later read returns `404`.
+
+Keep tokens and account passwords out of shared screenshots and exported run summaries.

@@ -4,16 +4,15 @@ Bản bàn giao: Android APK cài trực tiếp + web dự phòng. Backend chạ
 
 ## 1. Khởi động nhanh mỗi ngày
 
-1. Đánh thức laptop, cắm sạc, mở Docker Desktop và chờ Docker sẵn sàng.
+1. Mở Docker Desktop trên laptop và chờ Docker sẵn sàng.
 2. Kết nối laptop và điện thoại vào cùng Wi-Fi. Tắt VPN nếu VPN làm thay đổi tuyến mạng.
-3. Mở PowerShell, chạy:
+3. Mở PowerShell tại thư mục gốc của repo, nơi có thư mục `scripts`, rồi chạy:
 
 ```powershell
-cd E:\travel-system
 powershell -ExecutionPolicy Bypass -File .\scripts\Start-WeGo-Demo.ps1
 ```
 
-Script tự tìm IP Wi-Fi, chạy PostgreSQL, khởi động backend từ JAR đã build và web dự phòng. Nếu backend WeGo cũ còn chạy, script khởi động lại với IP mới để cập nhật CORS và đường dẫn email. Không ghi đè file .env và không in secret. Chờ dòng Started TravelApplication trước khi kết nối app. Giữ cửa sổ này mở; Ctrl+C để dừng backend.
+Script tìm IP Wi-Fi, chạy PostgreSQL, mở backend từ JAR đã build và khởi động web dự phòng. Nếu backend WeGo đang chạy trên cổng đã chọn, script khởi động lại backend với IP hiện tại để cập nhật CORS và đường dẫn email. Chờ log hiện `Started TravelApplication` rồi kết nối app. Giữ cửa sổ PowerShell mở trong lúc demo và dùng `Ctrl+C` khi cần dừng backend.
 
 Nếu chọn nhầm card mạng:
 
@@ -71,10 +70,9 @@ Tài khoản `wego@travel.com` và `admin@travel.com` dùng mật khẩu `123456
 | demo.user04@example.com | Chuyến sắp khởi hành sau 3 ngày |
 | demo.user02@example.com | Chuyến đã hoàn thành và kỷ niệm |
 
-Trước buổi báo cáo, trong **PowerShell thứ hai**:
+Trước buổi báo cáo, giữ backend đang chạy và mở **PowerShell thứ hai** tại thư mục gốc của repo:
 
 ```powershell
-cd E:\travel-system
 powershell -ExecutionPolicy Bypass -File .\scripts\Prepare-WeGo-Demo.ps1
 ```
 

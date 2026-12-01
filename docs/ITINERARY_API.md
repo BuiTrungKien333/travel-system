@@ -26,9 +26,16 @@ All routes are authenticated and scoped to the trip owner.
 
 The optimize operation starts each day at the first saved arrival time, or `08:00` when no stop has an arrival time. It uses the existing Held-Karp and multi-day audit pipeline and returns both the proposal and the itinerary `sourceUpdatedAt` timestamp. Apply sends that timestamp as `expectedUpdatedAt`; if another save happened after optimization, the API returns `409 TRIP_008` instead of overwriting the newer schedule. A valid proposal must contain the same set of places on their original planned dates; apply updates order, arrival, duration, and route-leg metrics while preserving each stop's note.
 
-For apply, send `sourceUpdatedAt` as `expectedUpdatedAt` and pass the returned `proposal` unchanged unless the user edits it.
+For a preview-and-apply workflow:
+
+1. Read the saved schedule with `GET /itinerary`.
+2. Call `POST /itinerary/optimize` and show the returned proposal for review.
+3. On confirmation, send the proposal to `POST /itinerary/apply-optimization` with `expectedUpdatedAt` set to the optimization response's `sourceUpdatedAt`.
+4. On `409 TRIP_008`, reload the saved schedule and generate a fresh proposal before retrying.
 
 ## Save request example
+
+Send this body to `PUT /api/v1/trips/{tripId}/itinerary` as the trip owner. Replace the example `placeId` with an ID already linked to the trip. When editing an existing schedule, include every day and stop you want to keep because the request replaces the schedule.
 
 ```json
 {
@@ -48,3 +55,12 @@ For apply, send `sourceUpdatedAt` as `expectedUpdatedAt` and pass the returned `
   ]
 }
 ```
+
+## Verify the schedule before applying a proposal
+
+1. Save a schedule with at least one linked place and fetch it again. Check the saved date, stop order, duration, and note.
+2. Request an optimization. Keep `proposal` and `sourceUpdatedAt` from the same response.
+3. Fetch the itinerary again before applying. The stored schedule should still match what you saved.
+4. Apply the proposal with `expectedUpdatedAt` set to the captured timestamp. Fetch the itinerary and check for `FINAL`, the proposed order, and the original notes.
+
+To exercise the conflict case, request another proposal, save a schedule edit, then submit the older proposal. Expect HTTP `409` with `TRIP_008`. Fetch the itinerary again to confirm your later edit is still present.

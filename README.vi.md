@@ -4,7 +4,7 @@
 
 ### Nền tảng Lập kế hoạch Du lịch, Tối ưu Lộ trình & Quản lý Hành trình tích hợp AI
 
-**Lên kế hoạch du lịch thông minh tại Việt Nam với tối ưu lộ trình Held–Karp, RAG kết hợp trên catalog đã duyệt, dự báo thời tiết theo giờ, dẫn đường GPS trực tiếp và nhật ký hành trình bền vững.**
+**WeGo giúp bạn lên lịch du lịch tại Việt Nam, sắp xếp thứ tự ghé thăm, xem dự báo thời tiết theo giờ, dẫn đường bằng GPS và lưu lại nhật ký chuyến đi. Gợi ý AI dựa trên danh mục địa điểm đã duyệt.**
 
 [![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)](https://openjdk.org/)
 [![Spring Boot](https://img.shields.io/badge/Spring%20Boot-4.1.0-6DB33F?style=flat-square&logo=springboot&logoColor=white)](https://spring.io/projects/spring-boot)
@@ -24,11 +24,11 @@
 ## 🚀 Chạy nhanh
 
 ### Yêu cầu môi trường
-- **Windows:** Git, **Java 21**, **PowerShell 7** và **Docker Desktop** đang chạy.
-- **Node.js** (chỉ cần khi khởi chạy giao diện Expo Web / Mobile hoặc Next.js Admin).
+- Cài Git, Java 21 và PowerShell 7 trên Windows. Mở Docker Desktop trước khi chạy backend.
+- Cài thêm Node.js nếu muốn chạy WeGo Admin hoặc ứng dụng Mobile / Expo Web.
 
 ### 1. Clone repo, sinh khóa bí mật local và chạy Backend
-Chạy trong PowerShell tại thư mục làm việc:
+Mở PowerShell, tải mã nguồn rồi chạy backend từ thư mục `travel-system`:
 
 ```powershell
 git clone https://github.com/BuiTrungKien333/travel-system.git
@@ -37,9 +37,9 @@ cd travel-system
 .\scripts\Start-Dev.ps1 -WithoutAi
 ```
 
-> **Mẹo:** Để bật đầy đủ AI RAG & Copilot với Gemini thật, cấu hình `GEMINI_API_KEY` trong `.env` và chạy không có cờ `-WithoutAi`. Xem thêm hướng dẫn chạy RAG thực tế tại [postman/RAG-Live.md](./postman/RAG-Live.md).
+Lần chạy đầu, script tạo `.env` và sinh khóa JWT. PostgreSQL dùng cấu hình local mặc định. Nếu cần MongoDB để theo dõi các lượt chạy AI, xem [các biến cấu hình tùy chọn](./.env.example).
 
-Script tự tạo `.env` và sinh khóa JWT ở lần chạy đầu. PostgreSQL dùng cấu hình local mặc định. MongoDB telemetry có thể bật khi cần. [Cấu hình tùy chọn](./.env.example)
+Để thử RAG và Copilot với Gemini, điền `GEMINI_API_KEY` vào `.env` rồi chạy lại script sau khi bỏ cờ `-WithoutAi`. Các bước kiểm tra có trong [hướng dẫn RAG Live](./postman/RAG-Live.md).
 
 ### 2. Nạp dữ liệu demo
 Khi [Health Check](http://localhost:18081/actuator/health) trả về `UP`, giữ terminal backend mở và chạy lệnh sau ở terminal thứ hai tại thư mục gốc của repo:
@@ -77,7 +77,7 @@ Khi [Health Check](http://localhost:18081/actuator/health) trả về `UP`, gi�
 
 ## ⚡ Điểm nhấn kỹ thuật
 
-WeGo vượt xa mô hình CRUD thông thường nhờ triển khai các thuật toán tối ưu, cơ chế truy xuất AI chịu lỗi và các mẫu thiết kế đảm bảo tính nhất quán dữ liệu:
+Các kỹ thuật dưới đây phục vụ ba việc chính của WeGo: sắp xếp lịch trình, truy xuất địa điểm và giữ dữ liệu nhất quán khi có thao tác đồng thời.
 
 | Lĩnh vực | Hiện thực kỹ thuật |
 | :--- | :--- |

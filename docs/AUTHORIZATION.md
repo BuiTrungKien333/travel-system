@@ -1,12 +1,13 @@
 # Phân quyền Guest, User, Admin
 
-Triển khai ngày 17/11/2026 cho backend và ứng dụng mobile. Các policy nằm trong `SecurityConfig`; endpoint mới không thuộc policy sẽ bị từ chối. Tất cả kiểm tra ownership hiện có vẫn giữ nguyên cho cả USER và ADMIN.
+Backend và ứng dụng mobile sử dụng mô hình phân quyền triển khai ngày 17/11/2026. `SecurityConfig` quy định vai trò và quyền cần có cho từng endpoint. Endpoint chưa được khai báo sẽ bị từ chối theo mặc định. Khi truy cập dữ liệu cá nhân, backend còn kiểm tra quyền sở hữu đối với cả USER và ADMIN.
 
 ## Vai trò và dữ liệu
 
-- Guest chưa đăng nhập khám phá tỉnh thành, địa điểm INTERNAL đã duyệt và thời tiết công khai. Không tạo tài khoản/JWT giả cho chế độ khách. Tài khoản có role GUEST nếu tồn tại cũng chỉ dùng dữ liệu công khai, đọc `/users/me`, refresh và logout phiên của chính mình.
-- USER dùng workspace, thao tác chuyến đi, lịch trình, AI, kỷ niệm và media của chính mình.
-- ADMIN có quyền người dùng với dữ liệu của chính mình, thêm quyền quản trị tài khoản, duyệt catalog, index AI và xem vận hành. Không có quyền bỏ qua ownership để đọc chuyến đi/ảnh/kỷ niệm người khác.
+- **Khách chưa đăng nhập** có thể xem tỉnh thành, địa điểm `INTERNAL` đã duyệt và thời tiết công khai. Chế độ này không tạo tài khoản hay JWT.
+- **Tài khoản có vai trò `GUEST`** dùng được dữ liệu công khai, đọc `/users/me`, làm mới phiên và đăng xuất phiên của mình.
+- **`USER`** có thể quản lý chuyến đi, lịch trình, kỷ niệm và media của mình, đồng thời dùng các tính năng AI trong workspace.
+- **`ADMIN`** có các quyền của `USER` trên dữ liệu của mình và có thêm quyền quản trị tài khoản, duyệt danh mục, lập chỉ mục AI và xem thông tin vận hành. Backend vẫn kiểm tra quyền sở hữu khi đọc chuyến đi, ảnh và kỷ niệm.
 - Không có chia sẻ chuyến đi công khai hoặc cộng tác nhiều người trong phiên bản này.
 
 ## Ma trận API hiện tại

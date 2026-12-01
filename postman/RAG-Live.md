@@ -1,10 +1,10 @@
 # WeGo — Live AI RAG Collection (Gemini)
 
-End-to-end API collection verifying the live **Catalog → Embedding & Indexing → Hybrid Search → Intent Extraction → Draft Preview & Apply** pipeline against a real backend.
+Use this collection to verify the live RAG workflow against a running backend. It starts with the approved catalog, builds the embedding index, tests hybrid search and intent extraction, then previews and applies a trip draft.
 
 ## Prerequisites
 
-1. Start PostgreSQL (`pgvector`) and Backend with profile `dev` (`.\scripts\Start-Dev.ps1`) or `rag-demo` (`.\scripts\Start-RagDemo.ps1`).
+1. From the repository root, start the backend and its PostgreSQL database with `pgvector`. Use `./scripts/Start-Dev.ps1` for `dev` (port `18081`) or `./scripts/Start-RagDemo.ps1` for `rag-demo` (port `18080`).
 2. Set backend environment variables:
    - `GEMINI_API_KEY`, `MAPBOX_ACCESS_TOKEN`
    - `WEATHER_PROVIDER=open-meteo`
@@ -15,7 +15,7 @@ End-to-end API collection verifying the live **Catalog → Embedding & Indexing 
 
 - **Postman:** Import [WeGo.RAG-live.postman_collection.json](./WeGo.RAG-live.postman_collection.json) and [WeGo.RAG-live.postman_environment.json](./WeGo.RAG-live.postman_environment.json).
 - **Bruno:** Import the same collection JSON and [WeGo.RAG-live.bruno_environment.json](./WeGo.RAG-live.bruno_environment.json).
-- Fill `baseUrl`, `adminEmail`, `adminPassword`, `userEmail`, `userPassword` in your local environment, set request timeout `>= 75s`, and execute groups `01` → `05`:
+- Set `baseUrl` to the address of the backend you started, without `/api/v1`. Fill in `adminEmail`, `adminPassword`, `userEmail`, and `userPassword` in your local environment. Set the request timeout to at least 75 seconds, then run groups `01` through `05` in order.
 
 | Group | Covered Flow |
 | :--- | :--- |
@@ -30,3 +30,24 @@ End-to-end API collection verifying the live **Catalog → Embedding & Indexing 
 - `retrievalMode=HYBRID`, `semanticMatch=true`, `indexStatus=CURRENT` confirm live vector retrieval.
 - `metadata.routeSource=MAPBOX_DRIVING` and `weather.provider=open-meteo` confirm live routing and weather.
 - Inspect `executionReport.stages` and `fallbackReason` if any provider assertion fails.
+
+## Diagnose the first failing group
+
+Run the groups in order in the same selected environment. Requests in later groups reuse values captured from earlier responses, including the access tokens, province ID, trip ID, and draft ID.
+
+| First failure | What to inspect | Where to resume |
+| :--- | :--- | :--- |
+| Health check fails | Compare the port in `baseUrl` with the port printed by the startup script. | Start again at group `01`. |
+| Login or catalog fails | Check that the accounts belong to the database for the running profile. Confirm the destination lookup finds province code `48`. | Rerun group `01` to populate session and province variables. |
+| Index reports failed items | Read `updated`, `skipped`, and `failed` in the index response. Check the embedding configuration and backend logs before running search. | Repeat the index step in group `02`. |
+| Search returns matches but the hybrid assertion fails | Inspect `retrievalMode` and `fallbackReason`, and check whether at least one match has `semanticMatch=true`. | Rerun the hybrid search in group `02` after checking the index. |
+| Draft succeeds but a provider assertion fails | Check route metadata, weather provider, and the source and reason recorded in `executionReport.stages`. | Rerun the affected draft request in group `04`. |
+
+## Record and clean up a run
+
+1. Record the backend profile, port, and the first failing request name, if any.
+2. For an index or retrieval issue, record the index counts and the retrieval mode returned by the failing request.
+3. For a draft issue, record the reported route source and the execution stage that fell back. Copy only the response fields needed to reproduce the issue.
+4. If group `04` created a trip, keep its `ragTripId` in the selected environment and run group `05`. The cleanup reads the current trip version, submits the delete, and checks that a later read returns `404`.
+
+Keep tokens and account passwords out of shared screenshots and exported run summaries.

@@ -12,18 +12,16 @@ Hai API trên trang này chỉ trích xuất và truy xuất, không tạo lịc
 
 ## Chạy
 
-Tại PowerShell trong `E:/travel-system`:
+Mở PowerShell tại thư mục gốc của repo và chạy:
 
 ```powershell
 $env:GEMINI_API_KEY = '<your-key>'
-# Optional; default is gemini-3.8-flash. Use a model enabled for your API key.
-$env:RAG_INTENT_MODEL = 'gemini-3.8-flash'
 ./scripts/Start-RagDemo.ps1
 ```
 
 Nếu đã lưu các biến này trong `.env.rag-demo`, script cũng đọc file đó; giá trị trong file được script nạp vào process. Không đưa API key vào request Postman. Nếu backend cũ vẫn chạy thì Ctrl+C và khởi động lại; script không tự dừng tiến trình khác.
 
-Generation và embedding là hai model khác nhau. Intent dùng `RAG_INTENT_MODEL`, vector dùng `RAG_EMBEDDING_MODEL` (mặc định gemini-embedding-001, 768 chiều). Không cần re-index khi chỉ đổi intent model. Chưa có vector thì chạy `/index` như hướng dẫn cũ.
+Nếu muốn đổi model phân tích yêu cầu, đặt `RAG_INTENT_MODEL` trước khi chạy script. Chọn model mà khóa Gemini của bạn có quyền sử dụng. Embedding dùng cấu hình riêng qua `RAG_EMBEDDING_MODEL` (mặc định `gemini-embedding-001`, 768 chiều). Nếu chỉ đổi model phân tích yêu cầu, tiếp tục dùng index hiện có. Nếu danh mục chưa có vector, chạy bước lập chỉ mục trong [hướng dẫn demo RAG](./RAG_DEMO_RUNBOOK.md).
 
 ## 1. Chỉ phân tích yêu cầu
 

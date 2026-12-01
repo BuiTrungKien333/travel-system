@@ -10,7 +10,7 @@
 
 .console-sidebar {
   min-width: 0;
-  padding: 1.125rem var(--console-gutter);
+  padding: 1rem var(--console-gutter);
   background:
     radial-gradient(ellipse at 15% 0, #246a6c, transparent 65%),
     linear-gradient(160deg, #16464d, #10343b);
@@ -25,7 +25,7 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.375rem;
-  margin-top: 1.25rem;
+  margin-top: 0.875rem;
 }
 
 .console-nav-link {
@@ -57,6 +57,7 @@
 .console-nav-link[aria-current="page"] {
   border-color: #a6efe34d;
   background-color: #d2f7ec26;
+  box-shadow: inset 3px 0 #86dfd1;
   color: #fff;
 }
 
@@ -148,6 +149,8 @@
 }
 
 .console-page-header {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-width: 0;
   flex-wrap: wrap;
@@ -155,12 +158,29 @@
   justify-content: space-between;
   gap: 1.125rem 1.5rem;
   padding: clamp(1.125rem, 2.8vw, 2rem);
+  overflow: hidden;
   border: 1px solid #d2e8e3;
   border-radius: 1.125rem;
   background:
-    radial-gradient(ellipse at 98% 0, #bdeae280, transparent 58%),
-    linear-gradient(120deg, #fff 20%, #eaf8f4);
+    linear-gradient(120deg, #fff 22%, #e1f6f0);
   box-shadow: 0 10px 30px -24px #205a5670;
+}
+
+.console-page-header::before {
+  position: absolute;
+  z-index: -1;
+  inset-block-start: -9rem;
+  inset-inline-end: -5rem;
+  width: clamp(15rem, 34vw, 29rem);
+  height: 19rem;
+  border: 1px solid #6ab8ad38;
+  border-radius: 50%;
+  box-shadow:
+    0 0 0 1.5rem #9cdbce33,
+    0 0 0 3.25rem #b1e5da33;
+  transform: rotate(-19deg);
+  content: "";
+  pointer-events: none;
 }
 
 .console-page-heading {
@@ -179,7 +199,7 @@
   place-items: center;
   border: 1px solid #cce9e2;
   border-radius: 0.85rem;
-  background-color: #e0f4ef;
+  background: linear-gradient(150deg, #f2fdf9, #d9f2ec);
   color: var(--console-teal);
 }
 
@@ -254,39 +274,76 @@
   color: var(--console-teal);
 }
 
+.console-metrics {
+  display: grid;
+  gap: 0.875rem;
+}
+
 .console-metric {
-  padding: 1.125rem;
+  --metric-tint: #e7f6f2;
+  --metric-ink: var(--console-teal);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 0.625rem;
+  row-gap: 0.375rem;
+  padding: clamp(0.875rem, 1.5vw, 1.25rem);
+}
+
+.console-metric:nth-child(4n + 2) {
+  --metric-tint: #edf4fa;
+  --metric-ink: #315879;
+}
+
+.console-metric:nth-child(4n + 3) {
+  --metric-tint: #ecf5e9;
+  --metric-ink: #386349;
+}
+
+.console-metric:nth-child(4n + 4) {
+  --metric-tint: #f3f0f8;
+  --metric-ink: #655580;
 }
 
 .console-metric-heading {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 0.5rem;
-  color: #47666b;
+  align-self: center;
+  color: #365d61;
   font-size: 0.875rem;
   font-weight: 600;
+  line-height: 1.4;
 }
 
 .console-metric-icon {
   display: grid;
-  width: 2.25rem;
-  height: 2.25rem;
-  flex-shrink: 0;
+  width: clamp(1.875rem, 3vw, 2.375rem);
+  aspect-ratio: 1;
   place-items: center;
   border-radius: 0.75rem;
-  background-color: #e7f6f2;
-  color: var(--console-teal);
+  background-color: var(--metric-tint);
+  color: var(--metric-ink);
 }
 
 .console-metric-value {
-  margin-block: 0.625rem 0.375rem;
+  grid-column: 1 / -1;
+  padding-top: 0.25rem;
   color: var(--console-ink);
-  font-size: 2rem;
+  font-size: clamp(1.625rem, 3vw, 2.125rem);
   font-variant-numeric: tabular-nums;
   font-weight: 700;
   letter-spacing: -0.04em;
   line-height: 1.2;
+}
+
+.console-metric-note {
+  grid-column: 1 / -1;
+  color: #536e72;
+  font-size: 0.75rem;
+  line-height: 1.45;
+}
+
+@media (min-width: 22.5rem) {
+  .console-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 @media (min-width: 40rem) {
@@ -323,6 +380,8 @@
     grid-template-columns: minmax(0, 1fr);
     gap: 0.5rem;
     margin-top: 2.5rem;
+    padding-top: 1.125rem;
+    border-top: 1px solid #b9eee020;
   }
 
   .console-nav-link {
@@ -332,5 +391,12 @@
 
   .console-nav-link[aria-current="page"] .console-nav-arrow {
     display: block;
+  }
+}
+
+@media (min-width: 80rem) {
+  .console-metrics {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 1rem;
   }
 }

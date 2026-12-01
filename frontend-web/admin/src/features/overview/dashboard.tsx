@@ -170,22 +170,20 @@ export function Dashboard() {
         })}{" "}
         · Múi giờ Việt Nam
       </p>
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="console-metrics">
         {cards.map((c) => (
           <div
             key={c.title}
             className="console-surface console-metric"
           >
-            <div className="console-metric-heading">
-              {c.title}
-              <span className="console-metric-icon" aria-hidden="true">
-                <c.icon size={18} />
-              </span>
-            </div>
+            <h2 className="console-metric-heading">{c.title}</h2>
+            <span className="console-metric-icon" aria-hidden="true">
+              <c.icon size={18} />
+            </span>
             <p className="console-metric-value">
               {(c.value ?? 0).toLocaleString("vi-VN")}
             </p>
-            <p className="text-xs text-muted">{c.note}</p>
+            <p className="console-metric-note">{c.note}</p>
           </div>
         ))}
       </div>

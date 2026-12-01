@@ -16,7 +16,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Profile("!test")
 @RequestMapping("/api/v1/admin/integrations/health")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') and hasAuthority('admin:system:read')")
+@PreAuthorize("hasAuthority('admin:system:read')")
 @Tag(name = "Admin - Overview & Health")
 @SecurityRequirement(name = "bearerAuth")
 public class AdminIntegrationHealthController {

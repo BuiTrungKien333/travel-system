@@ -4,7 +4,9 @@ import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travel.common.exception.AppException;
 import com.travel.common.exception.ErrorCode;
+import com.travel.place.entity.Province;
 import com.travel.place.enums.PlaceType;
+import com.travel.place.repository.ProvinceRepository;
 import com.travel.security.util.SecurityUtils;
 import jakarta.validation.constraints.*;
 import java.net.URI;
@@ -27,6 +29,7 @@ public class AdminCatalogService {
     private static final java.util.regex.Pattern TAG = java.util.regex.Pattern.compile("[A-Z][A-Z0-9_]{1,29}");
 
     private final JdbcTemplate jdbc;
+    private final ProvinceRepository provinceRepository;
     private final ObjectMapper objectMapper;
 
     public record ProvinceOption(String code, String name) {}
@@ -65,8 +68,8 @@ public class AdminCatalogService {
 
     @Transactional(readOnly = true)
     public List<ProvinceOption> provinces() {
-        return jdbc.query("SELECT code,name FROM provinces WHERE code ~ '^[0-9]{2}$' ORDER BY name,code",
-            (rs, row) -> new ProvinceOption(rs.getString("code"), rs.getString("name")));
+        return provinceRepository.findOfficialProvinces().stream()
+            .map(province -> new ProvinceOption(province.getCode(), province.getName())).toList();
     }
 
     @Transactional(readOnly = true)
@@ -284,10 +287,9 @@ public class AdminCatalogService {
     }
 
     private UUID provinceId(String code) {
-        List<UUID> ids = jdbc.query("SELECT id FROM provinces WHERE code=? AND code ~ '^[0-9]{2}$'",
-            (rs, row) -> rs.getObject("id", UUID.class), code);
-        if (ids.isEmpty()) throw new AppException(ErrorCode.PROVINCE_NOT_FOUND);
-        return ids.getFirst();
+        if (code == null || !code.matches("[0-9]{2}")) throw new AppException(ErrorCode.PROVINCE_NOT_FOUND);
+        return provinceRepository.findByCode(code).map(Province::getId)
+            .orElseThrow(() -> new AppException(ErrorCode.PROVINCE_NOT_FOUND));
     }
 
     private void ensureUniqueName(String name, UUID provinceId, UUID exceptId) {

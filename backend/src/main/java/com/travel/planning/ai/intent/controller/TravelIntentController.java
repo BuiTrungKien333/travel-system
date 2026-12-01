@@ -13,6 +13,7 @@ import jakarta.validation.constraints.Min;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -23,6 +24,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/v1/public/planning/retrieval")
 @Tag(name = "Planning - Retrieval & Intent")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('planning:generate')")
 public class TravelIntentController {
     private final TravelIntentService service;
 

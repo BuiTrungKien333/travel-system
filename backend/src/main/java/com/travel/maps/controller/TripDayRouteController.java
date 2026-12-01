@@ -12,6 +12,7 @@ import java.time.LocalDate;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -19,6 +20,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/trips/{tripId}/itinerary/days/{date}/route")
 @Tag(name = "Itineraries")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('itinerary:manage')")
 public class TripDayRouteController {
     private final TripDayRoutingService service;
 

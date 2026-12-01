@@ -1,0 +1,745 @@
+{
+  "info": {
+    "name": "WeGo — TSP · Tối ưu lộ trình",
+    "description": "Ví dụ tối ưu thứ tự điểm ghé bằng Held-Karp trên khoảng cách Haversine. Thử khứ hồi, một chiều, điểm neo, giới hạn và lỗi. Có thể dùng environment WeGo Local.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{tspAccessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:18081"
+    },
+    {
+      "key": "userEmail",
+      "value": ""
+    },
+    {
+      "key": "userPassword",
+      "value": ""
+    },
+    {
+      "key": "tspAccessToken",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 — Xác thực",
+      "item": [
+        {
+          "name": "Đăng nhập USER",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Điền tài khoản USER đã xác minh trong WeGo Local hoặc trong biến collection.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{tspLoginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.unset(\"tspAccessToken\");",
+                  "pm.variables.set(\"tspLoginBody\", JSON.stringify({",
+                  "  email: pm.variables.get(\"userEmail\"),",
+                  "  password: pm.variables.get(\"userPassword\")",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "pm.test(\"Lưu access token của USER\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(response.data.user.role).to.equal(\"USER\");",
+                  "  pm.expect(response.data.accessToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.collectionVariables.set(\"tspAccessToken\", response.data.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Từ chối khi thiếu token",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Kiểm tra endpoint vẫn yêu cầu đăng nhập dù URL có /public/.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", function () { pm.response.to.have.status(401); });",
+                  "pm.test(\"Mã lỗi AUTH_001\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"AUTH_001\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Tối ưu lộ trình",
+      "item": [
+        {
+          "name": "Khứ hồi ở Đà Nẵng, cố định xuất phát bằng ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Bỏ roundTrip để thử mặc định khứ hồi. Đi từ Chợ Hàn và quay về Chợ Hàn.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"startPlaceId\": \"a1000000-0000-4000-8000-000000000002\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "const response = pm.response.json();",
+                  "const result = response.data;",
+                  "const roundTrip = input.roundTrip !== false;",
+                  "const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);",
+                  "pm.test(\"Kết quả đi qua đủ các điểm và đúng kiểu hành trình\", function () {",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(result.roundTrip).to.equal(roundTrip);",
+                  "  pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);",
+                  "  const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;",
+                  "  pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(",
+                  "    input.locations.map(function (location) { return location.name; })",
+                  "  );",
+                  "  stops.forEach(function (stop) { pm.expect(stop.id).to.be.a(\"string\").and.not.empty; });",
+                  "  if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);",
+                  "});",
+                  "pm.test(\"Các chặng liền nhau và cộng đúng quãng đường, thời gian\", function () {",
+                  "  pm.expect(result.legs).to.have.lengthOf(expectedLegs);",
+                  "  let meters = 0;",
+                  "  let seconds = 0;",
+                  "  result.legs.forEach(function (leg, index) {",
+                  "    pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);",
+                  "    pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);",
+                  "    pm.expect(leg.distanceMeters).to.be.at.least(0);",
+                  "    pm.expect(leg.durationSeconds).to.be.at.least(0);",
+                  "    meters += leg.distanceMeters;",
+                  "    seconds += leg.durationSeconds;",
+                  "  });",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(seconds);",
+                  "  pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);",
+                  "  pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));",
+                  "});",
+                  "",
+                  "pm.test(\"Xuất phát và quay lại Chợ Hàn\", function () {",
+                  "  pm.expect(result.orderedPlaces[0].id).to.equal(input.startPlaceId);",
+                  "  pm.expect(result.totalDistanceMeters).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Một chiều, cố định hai đầu bằng index",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Bốn điểm trên xích đạo, cố ý truyền sai thứ tự. Index bắt đầu từ 0. Kết quả tối ưu là A → B → C → D.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"A\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"D\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"C\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"B\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    }\n  ],\n  \"roundTrip\": false,\n  \"startIndex\": 0,\n  \"endIndex\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "const response = pm.response.json();",
+                  "const result = response.data;",
+                  "const roundTrip = input.roundTrip !== false;",
+                  "const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);",
+                  "pm.test(\"Kết quả đi qua đủ các điểm và đúng kiểu hành trình\", function () {",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(result.roundTrip).to.equal(roundTrip);",
+                  "  pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);",
+                  "  const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;",
+                  "  pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(",
+                  "    input.locations.map(function (location) { return location.name; })",
+                  "  );",
+                  "  stops.forEach(function (stop) { pm.expect(stop.id).to.be.a(\"string\").and.not.empty; });",
+                  "  if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);",
+                  "});",
+                  "pm.test(\"Các chặng liền nhau và cộng đúng quãng đường, thời gian\", function () {",
+                  "  pm.expect(result.legs).to.have.lengthOf(expectedLegs);",
+                  "  let meters = 0;",
+                  "  let seconds = 0;",
+                  "  result.legs.forEach(function (leg, index) {",
+                  "    pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);",
+                  "    pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);",
+                  "    pm.expect(leg.distanceMeters).to.be.at.least(0);",
+                  "    pm.expect(leg.durationSeconds).to.be.at.least(0);",
+                  "    meters += leg.distanceMeters;",
+                  "    seconds += leg.durationSeconds;",
+                  "  });",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(seconds);",
+                  "  pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);",
+                  "  pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));",
+                  "});",
+                  "",
+                  "pm.test(\"Đúng lộ trình tối ưu A → B → C → D\", function () {",
+                  "  pm.expect(result.orderedPlaces.map(function (stop) { return stop.name; })).to.deep.equal([\"A\", \"B\", \"C\", \"D\"]);",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(3335.85, 0.02);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Một chiều, chỉ cố định điểm đến",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/planning/tsp/optimize",
+            "description": "Thuật toán tự chọn điểm xuất phát. Gọi qua đường dẫn /api/v1/planning/tsp/optimize.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"roundTrip\": false,\n  \"endPlaceId\": \"a1000000-0000-4000-8000-000000000003\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "const response = pm.response.json();",
+                  "const result = response.data;",
+                  "const roundTrip = input.roundTrip !== false;",
+                  "const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);",
+                  "pm.test(\"Kết quả đi qua đủ các điểm và đúng kiểu hành trình\", function () {",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(result.roundTrip).to.equal(roundTrip);",
+                  "  pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);",
+                  "  const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;",
+                  "  pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(",
+                  "    input.locations.map(function (location) { return location.name; })",
+                  "  );",
+                  "  stops.forEach(function (stop) { pm.expect(stop.id).to.be.a(\"string\").and.not.empty; });",
+                  "  if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);",
+                  "});",
+                  "pm.test(\"Các chặng liền nhau và cộng đúng quãng đường, thời gian\", function () {",
+                  "  pm.expect(result.legs).to.have.lengthOf(expectedLegs);",
+                  "  let meters = 0;",
+                  "  let seconds = 0;",
+                  "  result.legs.forEach(function (leg, index) {",
+                  "    pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);",
+                  "    pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);",
+                  "    pm.expect(leg.distanceMeters).to.be.at.least(0);",
+                  "    pm.expect(leg.durationSeconds).to.be.at.least(0);",
+                  "    meters += leg.distanceMeters;",
+                  "    seconds += leg.durationSeconds;",
+                  "  });",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(seconds);",
+                  "  pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);",
+                  "  pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));",
+                  "});",
+                  "",
+                  "pm.test(\"Kết thúc tại biển Mỹ Khê\", function () {",
+                  "  pm.expect(result.orderedPlaces[result.orderedPlaces.length - 1].id).to.equal(input.endPlaceId);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Một địa điểm, API tự cấp ID",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Một điểm có thể bỏ id. Hành trình một chiều có 0 chặng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    }\n  ],\n  \"roundTrip\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "const response = pm.response.json();",
+                  "const result = response.data;",
+                  "const roundTrip = input.roundTrip !== false;",
+                  "const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);",
+                  "pm.test(\"Kết quả đi qua đủ các điểm và đúng kiểu hành trình\", function () {",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(result.roundTrip).to.equal(roundTrip);",
+                  "  pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);",
+                  "  const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;",
+                  "  pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(",
+                  "    input.locations.map(function (location) { return location.name; })",
+                  "  );",
+                  "  stops.forEach(function (stop) { pm.expect(stop.id).to.be.a(\"string\").and.not.empty; });",
+                  "  if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);",
+                  "});",
+                  "pm.test(\"Các chặng liền nhau và cộng đúng quãng đường, thời gian\", function () {",
+                  "  pm.expect(result.legs).to.have.lengthOf(expectedLegs);",
+                  "  let meters = 0;",
+                  "  let seconds = 0;",
+                  "  result.legs.forEach(function (leg, index) {",
+                  "    pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);",
+                  "    pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);",
+                  "    pm.expect(leg.distanceMeters).to.be.at.least(0);",
+                  "    pm.expect(leg.durationSeconds).to.be.at.least(0);",
+                  "    meters += leg.distanceMeters;",
+                  "    seconds += leg.durationSeconds;",
+                  "  });",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(seconds);",
+                  "  pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);",
+                  "  pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));",
+                  "});",
+                  "",
+                  "pm.test(\"Một điểm có quãng đường và thời gian bằng 0\", function () {",
+                  "  pm.expect(result.totalDistanceMeters).to.equal(0);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "16 điểm hợp lệ",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Mức tối đa mà endpoint chấp nhận. Trả đủ 16 điểm và 15 chặng.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm 1\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Điểm 2\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Điểm 3\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Điểm 4\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000005\",\n      \"name\": \"Điểm 5\",\n      \"latitude\": 0,\n      \"longitude\": 0.04\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000006\",\n      \"name\": \"Điểm 6\",\n      \"latitude\": 0,\n      \"longitude\": 0.05\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000007\",\n      \"name\": \"Điểm 7\",\n      \"latitude\": 0,\n      \"longitude\": 0.06\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000008\",\n      \"name\": \"Điểm 8\",\n      \"latitude\": 0,\n      \"longitude\": 0.07\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000009\",\n      \"name\": \"Điểm 9\",\n      \"latitude\": 0,\n      \"longitude\": 0.08\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000010\",\n      \"name\": \"Điểm 10\",\n      \"latitude\": 0,\n      \"longitude\": 0.09\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000011\",\n      \"name\": \"Điểm 11\",\n      \"latitude\": 0,\n      \"longitude\": 0.1\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000012\",\n      \"name\": \"Điểm 12\",\n      \"latitude\": 0,\n      \"longitude\": 0.11\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000013\",\n      \"name\": \"Điểm 13\",\n      \"latitude\": 0,\n      \"longitude\": 0.12\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000014\",\n      \"name\": \"Điểm 14\",\n      \"latitude\": 0,\n      \"longitude\": 0.13\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000015\",\n      \"name\": \"Điểm 15\",\n      \"latitude\": 0,\n      \"longitude\": 0.14\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000016\",\n      \"name\": \"Điểm 16\",\n      \"latitude\": 0,\n      \"longitude\": 0.15\n    }\n  ],\n  \"roundTrip\": false,\n  \"startIndex\": 0,\n  \"endIndex\": 15\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () { pm.response.to.have.status(200); });",
+                  "",
+                  "const input = JSON.parse(pm.request.body.raw);",
+                  "const response = pm.response.json();",
+                  "const result = response.data;",
+                  "const roundTrip = input.roundTrip !== false;",
+                  "const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);",
+                  "pm.test(\"Kết quả đi qua đủ các điểm và đúng kiểu hành trình\", function () {",
+                  "  pm.expect(response.success).to.equal(true);",
+                  "  pm.expect(result.roundTrip).to.equal(roundTrip);",
+                  "  pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);",
+                  "  const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;",
+                  "  pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(",
+                  "    input.locations.map(function (location) { return location.name; })",
+                  "  );",
+                  "  stops.forEach(function (stop) { pm.expect(stop.id).to.be.a(\"string\").and.not.empty; });",
+                  "  if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);",
+                  "});",
+                  "pm.test(\"Các chặng liền nhau và cộng đúng quãng đường, thời gian\", function () {",
+                  "  pm.expect(result.legs).to.have.lengthOf(expectedLegs);",
+                  "  let meters = 0;",
+                  "  let seconds = 0;",
+                  "  result.legs.forEach(function (leg, index) {",
+                  "    pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);",
+                  "    pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);",
+                  "    pm.expect(leg.distanceMeters).to.be.at.least(0);",
+                  "    pm.expect(leg.durationSeconds).to.be.at.least(0);",
+                  "    meters += leg.distanceMeters;",
+                  "    seconds += leg.durationSeconds;",
+                  "  });",
+                  "  pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);",
+                  "  pm.expect(result.totalDurationSeconds).to.equal(seconds);",
+                  "  pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);",
+                  "  pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Kiểm tra đầu vào",
+      "item": [
+        {
+          "name": "Danh sách điểm rỗng",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Danh sách phải có ít nhất một địa điểm.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": []\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi COMMON_003\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"COMMON_003\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "17 điểm vượt giới hạn",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Lớp validation chặn danh sách vượt 16 điểm.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm 1\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Điểm 2\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Điểm 3\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Điểm 4\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000005\",\n      \"name\": \"Điểm 5\",\n      \"latitude\": 0,\n      \"longitude\": 0.04\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000006\",\n      \"name\": \"Điểm 6\",\n      \"latitude\": 0,\n      \"longitude\": 0.05\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000007\",\n      \"name\": \"Điểm 7\",\n      \"latitude\": 0,\n      \"longitude\": 0.06\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000008\",\n      \"name\": \"Điểm 8\",\n      \"latitude\": 0,\n      \"longitude\": 0.07\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000009\",\n      \"name\": \"Điểm 9\",\n      \"latitude\": 0,\n      \"longitude\": 0.08\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000010\",\n      \"name\": \"Điểm 10\",\n      \"latitude\": 0,\n      \"longitude\": 0.09\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000011\",\n      \"name\": \"Điểm 11\",\n      \"latitude\": 0,\n      \"longitude\": 0.1\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000012\",\n      \"name\": \"Điểm 12\",\n      \"latitude\": 0,\n      \"longitude\": 0.11\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000013\",\n      \"name\": \"Điểm 13\",\n      \"latitude\": 0,\n      \"longitude\": 0.12\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000014\",\n      \"name\": \"Điểm 14\",\n      \"latitude\": 0,\n      \"longitude\": 0.13\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000015\",\n      \"name\": \"Điểm 15\",\n      \"latitude\": 0,\n      \"longitude\": 0.14\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000016\",\n      \"name\": \"Điểm 16\",\n      \"latitude\": 0,\n      \"longitude\": 0.15\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000017\",\n      \"name\": \"Điểm 17\",\n      \"latitude\": 0,\n      \"longitude\": 0.16\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi COMMON_003\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"COMMON_003\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tọa độ ngoài phạm vi",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Vĩ độ thuộc [-90, 90] và kinh độ thuộc [-180, 180].",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm sai tọa độ\",\n      \"latitude\": 91,\n      \"longitude\": 181\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi COMMON_003\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"COMMON_003\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thiếu tên địa điểm",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Mỗi địa điểm phải có tên.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi COMMON_003\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"COMMON_003\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Chỉ số xuất phát ngoài danh sách",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "Với 4 điểm, chỉ số hợp lệ là 0–3.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"startIndex\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi PLANNING_002\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"PLANNING_002\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "ID điểm kết thúc không có trong danh sách",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "description": "ID điểm kết thúc phải thuộc locations.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"roundTrip\": false,\n  \"endPlaceId\": \"a1000000-0000-4000-8000-000000000099\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () { pm.response.to.have.status(400); });",
+                  "pm.test(\"Mã lỗi PLANNING_002\", function () {",
+                  "  const response = pm.response.json();",
+                  "  pm.expect(response.success).to.equal(false);",
+                  "  pm.expect(response.code).to.equal(\"PLANNING_002\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

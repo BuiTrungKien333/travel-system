@@ -11,6 +11,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.*;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/public/planning/retrieval")
 @Tag(name = "Planning - Retrieval & Intent")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('planning:generate')")
 public class PlaceRetrievalController {
     private final PlaceRetrievalService service;
 

@@ -7,6 +7,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/public/planning/retrieval")
 @Tag(name = "Planning - Retrieval & Intent")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('admin:ai:index')")
 public class PlaceIndexController {
     private final PlaceRetrievalService service;
 

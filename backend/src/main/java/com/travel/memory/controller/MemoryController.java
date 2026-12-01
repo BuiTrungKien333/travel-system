@@ -23,6 +23,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -35,6 +36,7 @@ public class MemoryController {
     private final MemoryService memoryService;
 
     @PatchMapping("/{id}")
+    @PreAuthorize("hasAuthority('memory:update')")
     @Operation(summary = "Update memory note",
         description = "Owner only. Updates the note of an existing memory using optimistic version checking.")
     public ApiResponse<MemoryResponse> updateNote(
@@ -49,6 +51,7 @@ public class MemoryController {
      * POST /api/v1/journal/memories
      */
     @PostMapping
+    @PreAuthorize("hasAuthority('memory:create')")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(
         summary = "Create new memory",
@@ -67,6 +70,7 @@ public class MemoryController {
      * GET /api/v1/journal/memories/detail?id=...
      */
     @GetMapping("/detail")
+    @PreAuthorize("hasAuthority('memory:read')")
     @Operation(summary = "Get memory details",
         description = "Retrieves detailed information of a specific memory by its ID query parameter")
     public ApiResponse<MemoryResponse> getMemoryById(@RequestParam("memoryId") UUID id) {
@@ -80,6 +84,7 @@ public class MemoryController {
      * Optionally filter by trip: GET /api/v1/journal/memories?tripId=...
      */
     @GetMapping
+    @PreAuthorize("hasAuthority('memory:read')")
     @Operation(summary = "List memories",
         description = "Retrieves a paginated list of memories for the authenticated user, optionally filtered by tripId")
     public ApiResponse<Page<MemoryResponse>> getMemories(
@@ -108,6 +113,7 @@ public class MemoryController {
      * DELETE /api/v1/journal/memories?id=... (alias: /delete-memory)
      */
     @DeleteMapping(value = { "", "/delete-memory" })
+    @PreAuthorize("hasAuthority('memory:delete')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Delete memory",
         description = "Archives an owned memory immediately. Its stored images are cleaned up asynchronously with retries.")

@@ -103,23 +103,15 @@ public class SecurityConfig {
 
                         // 3. Admin & System endpoints
                         .requestMatchers("/actuator/**").access(admin("admin:system:read"))
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/v1/admin/ai/executions",
-                                "/api/v1/admin/overview",
-                                "/api/v1/admin/integrations/health"
-                        ).access(admin("admin:system:read"))
-                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/integrations/health/check")
-                        .access(admin("admin:system:read"))
-                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/knowledge").access(admin("admin:catalog"))
-                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/session").hasRole("ADMIN")
-                        .requestMatchers("/api/v1/admin/users/**").access(admin("admin:users"))
-                        .requestMatchers("/api/v1/admin/catalog/**").access(admin("admin:catalog"))
-                        .requestMatchers(HttpMethod.POST,
-                                "/api/v1/admin/planning/retrieval/index",
-                                "/api/v1/admin/planning/retrieval/search",
-                                "/api/v1/public/planning/retrieval/index"
-                        ).access(admin("admin:ai:index"))
-                        .requestMatchers("/api/v1/admin/**").denyAll()
+                        .requestMatchers(HttpMethod.GET, "/api/v1/admin/ai/executions",
+                                "/api/v1/admin/integrations/health", "/api/v1/admin/{page:overview|knowledge|session}")
+                        .hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/admin/integrations/health/check",
+                                "/api/v1/admin/planning/retrieval/{action:index|search}",
+                                "/api/v1/public/planning/retrieval/index").hasRole("ADMIN")
+                        .requestMatchers("/api/v1/admin/{area:users|catalog}", "/api/v1/admin/{area:users|catalog}/*",
+                                "/api/v1/admin/catalog/*/restore",
+                                "/api/v1/admin/catalog/images/upload").hasRole("ADMIN")
 
                         // 4. User Profile & Dashboard
                         .requestMatchers(HttpMethod.GET, "/api/v1/users/me").authenticated()
@@ -127,27 +119,28 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/v1/home/dashboard").access(member("trip:read"))
 
                         // 5. Trips & Itinerary
-                        .requestMatchers("/api/v1/trips/*/planning/drafts/**").access(member("planning:generate"))
-                        .requestMatchers("/api/v1/trips/*/itinerary/**").access(member("itinerary:manage"))
-                        .requestMatchers(HttpMethod.GET, "/api/v1/trips", "/api/v1/trips/**").access(member("trip:read"))
-                        .requestMatchers(HttpMethod.POST, "/api/v1/trips").access(member("trip:create"))
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/trips/*").access(member("trip:delete"))
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/trips/*/places/*").access(member("trip:update"))
-                        .requestMatchers(HttpMethod.POST, "/api/v1/trips/**").access(member("trip:update"))
-                        .requestMatchers(HttpMethod.PUT, "/api/v1/trips/**").access(member("trip:update"))
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/trips/**").access(member("trip:update"))
+                        .requestMatchers("/api/v1/trips/*/planning/drafts", "/api/v1/trips/*/planning/drafts/*",
+                                "/api/v1/trips/*/planning/drafts/*/apply", "/api/v1/trips/*/itinerary",
+                                "/api/v1/trips/*/itinerary/{action:optimize|apply-optimization}",
+                                "/api/v1/trips/*/itinerary/days/*", "/api/v1/trips/*/itinerary/days/*/{action:schedule|route}",
+                                "/api/v1/trips/*/itinerary/days/*/route/optimize")
+                        .hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/v1/trips", "/api/v1/trips/*",
+                                "/api/v1/trips/*/{section:places|weather}").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/v1/trips", "/api/v1/trips/*/places/batch",
+                                "/api/v1/trips/*/{action:complete|date-change-preview|places}")
+                        .hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/trips/*").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PUT, "/api/v1/trips/*/places/*").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.DELETE, "/api/v1/trips/*", "/api/v1/trips/*/places/*")
+                        .hasAnyRole("USER", "ADMIN")
 
                         // 6. Journal & Media
-                        .requestMatchers(HttpMethod.GET, "/api/v1/journal/memories/**").access(member("memory:read"))
-                        .requestMatchers(HttpMethod.POST, "/api/v1/journal/memories").access(member("memory:create"))
-                        .requestMatchers(HttpMethod.PATCH, "/api/v1/journal/memories/*").access(member("memory:update"))
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/journal/memories", "/api/v1/journal/memories/delete-memory")
-                        .access(member("memory:delete"))
-                        .requestMatchers(HttpMethod.GET, "/api/v1/media/limits").access(member("media:upload"))
-                        .requestMatchers(HttpMethod.POST, "/api/v1/media/upload", "/api/v1/media/uploads")
-                        .access(member("media:upload"))
-                        .requestMatchers(HttpMethod.DELETE, "/api/v1/media", "/api/v1/media/delete-media")
-                        .access(member("media:delete"))
+                        .requestMatchers("/api/v1/journal/memories", "/api/v1/journal/memories/{action:detail|delete-memory}",
+                                "/api/v1/media", "/api/v1/media/{action:limits|upload|uploads|delete-media}")
+                        .hasAnyRole("USER", "ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/v1/journal/memories/*")
+                        .hasAnyRole("USER", "ADMIN")
 
                         // 7. Maps, Places & AI Planning
                         .requestMatchers(HttpMethod.GET, "/api/v1/places/search", "/api/v1/places/addresses")
@@ -155,8 +148,13 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/v1/routes", "/api/v1/navigation/routes")
                         .access(member("maps:use"))
                         .requestMatchers(HttpMethod.GET, "/api/v1/places/*").access(member("place:read"))
-                        .requestMatchers("/api/v1/planning/**", "/api/v1/public/planning/**")
-                        .access(member("planning:generate"))
+                        .requestMatchers("/api/v1/public/planning/generate-draft",
+                                "/api/v1/public/planning/retrieval/{action:catalog|search|intent|search-from-text}",
+                                "/api/v1/planning/tsp/optimize", "/api/v1/public/planning/tsp/optimize",
+                                "/api/v1/planning/rules/evaluate", "/api/v1/public/planning/rules/evaluate",
+                                "/api/v1/planning/itinerary/{action:optimize-and-audit|optimize-and-audit-multiday|apply-recommendation}",
+                                "/api/v1/public/planning/itinerary/{action:optimize-and-audit|optimize-and-audit-multiday|apply-recommendation}")
+                        .hasAnyRole("USER", "ADMIN")
 
                         // 8. Chặn tất cả các route không khai báo (Fail-closed)
                         .anyRequest().denyAll()

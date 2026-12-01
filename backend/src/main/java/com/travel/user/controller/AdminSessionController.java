@@ -11,7 +11,6 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -25,7 +24,6 @@ public class AdminSessionController {
     public record Session(UUID id, String fullName, String email, String role, Set<String> permissions) {}
 
     @GetMapping
-    @PreAuthorize("hasRole('ADMIN')")
     @Operation(summary = "Get current admin session and permissions",
         description = "Admin only. Returns the authenticated administrator profile, role, and granted authority set.")
     public ApiResponse<Session> current() {

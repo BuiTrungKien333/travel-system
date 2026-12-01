@@ -3,6 +3,7 @@ package com.travel.planning.retrieval;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.when;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -74,6 +75,20 @@ class RagDevIntegrationTest {
     @BeforeEach
     void setup() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply(springSecurity()).build();
+    }
+
+    @Test
+    void ragRoutesRequirePlanningOrIndexPermission() throws Exception {
+        var member = user("member").roles("USER");
+        var admin = user("admin").roles("ADMIN");
+        mvc.perform(get("/api/v1/public/planning/retrieval/catalog").with(member))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_002"));
+        mvc.perform(get("/api/v1/trips/" + UUID.randomUUID() + "/planning/drafts/latest").with(member))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_002"));
+        mvc.perform(post("/api/v1/admin/planning/retrieval/index").with(admin))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_002"));
+        mvc.perform(post("/api/v1/public/planning/retrieval/index").with(admin))
+            .andExpect(status().isForbidden()).andExpect(jsonPath("$.code").value("AUTH_002"));
     }
 
     @Test

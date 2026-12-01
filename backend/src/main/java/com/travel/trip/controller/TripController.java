@@ -23,6 +23,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
@@ -45,6 +46,7 @@ public class TripController {
     private final TripService tripPlacesService;
 
     @PostMapping
+    @PreAuthorize("hasAuthority('trip:create')")
     @Operation(summary = "Create a trip; replaying the same clientRequestId does not duplicate it")
     public ResponseEntity<ApiResponse<TripResponses.Read>> create(@Valid @RequestBody CreateTripRequest request) {
         var result = tripCrudService.create(request);
@@ -59,6 +61,7 @@ public class TripController {
     }
 
     @GetMapping
+    @PreAuthorize("hasAuthority('trip:read')")
     @Operation(summary = "List the current user's trips with pagination and filters")
     public ApiResponse<TripResponses.Page<TripResponses.Summary>> list(
         @RequestParam(defaultValue = "0") int page,
@@ -71,12 +74,14 @@ public class TripController {
     }
 
     @GetMapping("/{tripId}")
+    @PreAuthorize("hasAuthority('trip:read')")
     @Operation(summary = "Get a private trip and its current context")
     public ApiResponse<TripResponses.Read> get(@PathVariable UUID tripId) {
         return ApiResponse.success(tripCrudService.get(tripId));
     }
 
     @PatchMapping("/{tripId}")
+    @PreAuthorize("hasAuthority('trip:update')")
     @Operation(summary = "Update a trip using its current version")
     public ApiResponse<TripResponses.Read> update(
         @PathVariable UUID tripId,
@@ -86,6 +91,7 @@ public class TripController {
     }
 
     @PostMapping("/{tripId}/date-change-preview")
+    @PreAuthorize("hasAuthority('trip:update')")
     @Operation(summary = "Preview the impact of changing trip dates")
     public ApiResponse<TripResponses.DateImpact> preview(
         @PathVariable UUID tripId,
@@ -95,6 +101,7 @@ public class TripController {
     }
 
     @PostMapping("/{tripId}/complete")
+    @PreAuthorize("hasAuthority('trip:update')")
     @Operation(
         summary = "End an ongoing trip explicitly without changing its dates or visit history",
         description = "Owner only; requires the current version. Repeating completion is idempotent. Visiting all places never completes a trip automatically."
@@ -107,6 +114,7 @@ public class TripController {
     }
 
     @DeleteMapping("/{tripId}")
+    @PreAuthorize("hasAuthority('trip:delete')")
     @Operation(summary = "Delete a trip using its current version")
     public ResponseEntity<Void> delete(@PathVariable UUID tripId, @RequestParam long version) {
         tripCrudService.delete(tripId, version);
@@ -114,6 +122,7 @@ public class TripController {
     }
 
     @PostMapping("/{tripId}/places")
+    @PreAuthorize("hasAuthority('trip:update')")
     @ResponseStatus(HttpStatus.CREATED)
     @Operation(summary = "Add an existing or manually entered place to a trip")
     public ApiResponse<TripPlaceResponse> addPlace(
@@ -124,12 +133,14 @@ public class TripController {
     }
 
     @GetMapping("/{tripId}/places")
+    @PreAuthorize("hasAuthority('trip:read')")
     @Operation(summary = "List trip places in planned order")
     public ApiResponse<List<TripPlaceResponse>> listPlaces(@PathVariable UUID tripId) {
         return ApiResponse.success(tripPlacesService.listPlaces(SecurityUtils.getCurrentUserId(), tripId));
     }
 
     @PostMapping("/{tripId}/places/batch")
+    @PreAuthorize("hasAuthority('trip:update')")
     @Operation(summary = "Add up to 50 stored places atomically; retries preserve existing links")
     public ApiResponse<List<TripPlaceResponse>> addPlaces(
         @PathVariable UUID tripId,
@@ -139,6 +150,7 @@ public class TripController {
     }
 
     @PutMapping("/{tripId}/places/{placeId}")
+    @PreAuthorize("hasAuthority('trip:update')")
     @Operation(summary = "Update trip-specific place metadata",
         description = "Does not modify the shared Place. Omitted/null fields are preserved")
     public ApiResponse<TripPlaceResponse> updatePlace(
@@ -152,6 +164,7 @@ public class TripController {
     }
 
     @DeleteMapping("/{tripId}/places/{placeId}")
+    @PreAuthorize("hasAuthority('trip:update')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a place from a trip",
         description = "Deletes only the link; preserves the shared Place and all memories")

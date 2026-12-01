@@ -3,6 +3,7 @@ package com.travel.maps.repository;
 import com.travel.itinerary.dto.DaySettings;
 import com.travel.itinerary.dto.DaySettings.TravelMode;
 import com.travel.maps.dto.RoutePoint;
+import com.travel.trip.repository.TripRepository;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.List;
@@ -16,6 +17,7 @@ import org.springframework.stereotype.Repository;
 @RequiredArgsConstructor
 public class TripRouteRepository {
     private final JdbcTemplate jdbc;
+    private final TripRepository trips;
 
     public record Dates(LocalDate start, LocalDate end, String status) {}
 
@@ -32,16 +34,8 @@ public class TripRouteRepository {
     }
 
     public Optional<Dates> ownedDates(UUID tripId, UUID owner) {
-        return jdbc.query(
-                """
-                SELECT start_date, end_date, status FROM trips WHERE id = ? AND user_id = ? AND deleted_at IS NULL
-                """,
-            (row, index) ->
-            new Dates(row.getObject(1, LocalDate.class), row.getObject(2, LocalDate.class), row.getString(3)),
-            tripId,
-            owner
-        )
-            .stream().findFirst();
+        return trips.findOwnedTripSummary(tripId, owner)
+            .map(row -> new Dates(row.getStartDate(), row.getEndDate(), row.getStatus()));
     }
 
     public List<Waypoint> orderedPoints(UUID tripId, UUID owner, LocalDate date) {

@@ -13,7 +13,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/api/v1/admin/ai/executions")
 @RequiredArgsConstructor
-@PreAuthorize("hasRole('ADMIN') and hasAuthority('admin:system:read')")
+@PreAuthorize("hasAuthority('admin:system:read')")
 @Tag(name = "Admin - Overview & Health")
 @SecurityRequirement(name = "bearerAuth")
 public class TelemetryController {

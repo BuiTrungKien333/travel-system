@@ -1,0 +1,1366 @@
+{
+  "info": {
+    "name": "WeGo — RAG Live với Gemini",
+    "description": "Collection riêng để demo catalog, index, hybrid search, intent và draft dùng provider thật. Các assertion về nguồn dữ liệu sẽ thất bại nếu backend rơi vào fallback.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "01 — Phiên và catalog RAG",
+      "item": [
+        {
+          "name": "Kiểm tra backend RAG",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/actuator/health",
+            "description": "Chạy backend local với dev hoặc rag-demo."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"Backend UP\", function () {",
+                  "  pm.expect(pm.response.json().status).to.equal(\"UP\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập ADMIN",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Dùng tài khoản test đã xác minh email. Lưu token cho đúng vai trò.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{loginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"adminAccessToken\", \"\");",
+                  "pm.variables.set(\"loginBody\", JSON.stringify({",
+                  "  email: pm.environment.get(\"adminEmail\") || \"\",",
+                  "  password: pm.environment.get(\"adminPassword\") || \"\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Kiểm tra nội dung và dữ liệu dùng cho bước sau\", function () {",
+                  "  var session = pm.response.json().data;",
+                  "  pm.expect(session.user.role).to.equal(\"ADMIN\");",
+                  "  pm.expect(session.tokenType).to.equal(\"Bearer\");",
+                  "  pm.expect(session.accessToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(session.refreshToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.environment.set(\"adminAccessToken\", session.accessToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đăng nhập USER",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/auth/login",
+            "description": "Dùng tài khoản test đã xác minh email. Lưu token cho đúng vai trò.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{loginBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"userAccessToken\", \"\");",
+                  "pm.environment.set(\"userRefreshToken\", \"\");",
+                  "pm.environment.set(\"previousUserRefreshToken\", \"\");",
+                  "pm.variables.set(\"loginBody\", JSON.stringify({",
+                  "  email: pm.environment.get(\"userEmail\") || \"\",",
+                  "  password: pm.environment.get(\"userPassword\") || \"\"",
+                  "}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Kiểm tra nội dung và dữ liệu dùng cho bước sau\", function () {",
+                  "  var session = pm.response.json().data;",
+                  "  pm.expect(session.user.role).to.equal(\"USER\");",
+                  "  pm.expect(session.tokenType).to.equal(\"Bearer\");",
+                  "  pm.expect(session.accessToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(session.refreshToken).to.be.a(\"string\").and.not.empty;",
+                  "  pm.environment.set(\"userAccessToken\", session.accessToken);",
+                  "  pm.environment.set(\"userRefreshToken\", session.refreshToken);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Lấy tỉnh Đà Nẵng",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20",
+            "description": "Lấy ID tỉnh từ catalog thật và ngày demo trong cửa sổ dự báo."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function dateInVietnam(days) {",
+                  "  return new Date(Date.now() + (days * 24 + 7) * 3600000).toISOString().slice(0, 10);",
+                  "}",
+                  "pm.environment.set(\"ragStartDate\", dateInVietnam(3));",
+                  "pm.environment.set(\"ragEndDate\", dateInVietnam(4));",
+                  "pm.environment.set(\"ragProvinceId\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Tỉnh mã 48\", function () {",
+                  "  var province = pm.response.json().data.content.find(function (item) { return item.code === \"48\"; });",
+                  "  pm.expect(province, \"Cần tỉnh 48\").to.be.an(\"object\");",
+                  "  pm.environment.set(\"ragProvinceId\", province.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc catalog ứng viên RAG",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/catalog",
+            "description": "Chỉ có hồ sơ đủ điều kiện. Đọc mô tả, tag và nguồn tham khảo của địa điểm."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Có dữ liệu thật cho bài demo\", function () {",
+                  "  var items = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an(\"array\").and.not.empty;",
+                  "  var museum = items.find(function (item) { return item.name === \"Bảo tàng Điêu khắc Chăm\"; });",
+                  "  pm.expect(museum, \"Cần hồ sơ Bảo tàng Điêu khắc Chăm đã duyệt\").to.be.an(\"object\");",
+                  "  pm.expect(museum.sourceUrl).to.match(/^https?:\\/\\//);",
+                  "  pm.expect(museum.tags).to.include(\"MUSEUM\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "USER không thể lập index",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/index",
+            "description": "Kiểm tra quyền trước khi chạy bằng ADMIN."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 403\", function () {",
+                  "  pm.response.to.have.status(403);",
+                  "});",
+                  "",
+                  "pm.test(\"Mã lỗi AUTH_002\", function () {",
+                  "  pm.expect(pm.response.json().code).to.equal(\"AUTH_002\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "02 — Index và tìm kiếm hybrid",
+      "item": [
+        {
+          "name": "Lập index bằng Gemini embedding",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/index",
+            "description": "Gọi Gemini thật cho hồ sơ đã duyệt còn thiếu hoặc cũ. Có thể cập nhật toàn bộ catalog đủ điều kiện."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Index hoàn tất, không hồ sơ lỗi\", function () {",
+                  "  var index = pm.response.json().data;",
+                  "  pm.expect(index.failed, JSON.stringify(index)).to.equal(0);",
+                  "  pm.expect(index.updated + index.skipped).to.be.above(0);",
+                  "  pm.expect(index.model).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra index hiện hành của Đà Nẵng",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/admin/knowledge?provinceCode=48&indexStatus=CURRENT&page=0&size=100",
+            "description": "Xem các hồ sơ có embedding phù hợp với model và dữ liệu hiện tại."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Có ít nhất một hồ sơ CURRENT\", function () {",
+                  "  var data = pm.response.json().data;",
+                  "  pm.expect(data.indexAvailable).to.equal(true);",
+                  "  pm.expect(data.content).to.be.an(\"array\").and.not.empty;",
+                  "  data.content.forEach(function (row) { pm.expect(row.indexStatus).to.equal(\"CURRENT\"); pm.expect(row.approved).to.equal(true); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm kiếm hybrid theo từ khóa",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/search",
+            "description": "Tìm bảo tàng, lịch sử và nghệ thuật tại Đà Nẵng, loại tag BEACH.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positiveQuery\": \"bảo tàng lịch sử nghệ thuật\",\n  \"excludedTags\": [\n    \"BEACH\"\n  ],\n  \"provinceCode\": \"48\",\n  \"limit\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini embedding và pgvector trả kết quả hybrid\", function () {",
+                  "  var result = pm.response.json().data;",
+                  "  pm.expect(result.retrievalMode, result.fallbackReason || \"Cần Gemini embedding và index hiện hành\").to.equal(\"HYBRID\");",
+                  "  pm.expect(result.embeddingModel).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(result.matches).to.be.an(\"array\").and.not.empty;",
+                  "  pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);",
+                  "  result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include(\"BEACH\"); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Kiểm tra alias lập index trên dev/rag-demo",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/index",
+            "description": "Alias tương thích của dev và rag-demo. Dùng quyền ADMIN. Hồ sơ vừa lập index ở bước trước được tái sử dụng."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Index hoàn tất, không hồ sơ lỗi\", function () {",
+                  "  var index = pm.response.json().data;",
+                  "  pm.expect(index.failed, JSON.stringify(index)).to.equal(0);",
+                  "  pm.expect(index.updated + index.skipped).to.be.above(0);",
+                  "  pm.expect(index.model).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Index không lặp embedding cho hồ sơ hiện hành\", function () {",
+                  "  pm.expect(pm.response.json().data.skipped).to.be.above(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Thử truy vấn RAG bằng quyền ADMIN",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/search",
+            "description": "Dùng endpoint của màn Thử truy vấn RAG trong giao diện quản trị.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"positiveQuery\": \"bảo tàng lịch sử nghệ thuật\",\n  \"excludedTags\": [\n    \"BEACH\"\n  ],\n  \"provinceCode\": \"48\",\n  \"limit\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini embedding và pgvector trả kết quả hybrid\", function () {",
+                  "  var result = pm.response.json().data;",
+                  "  pm.expect(result.retrievalMode, result.fallbackReason || \"Cần Gemini embedding và index hiện hành\").to.equal(\"HYBRID\");",
+                  "  pm.expect(result.embeddingModel).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(result.matches).to.be.an(\"array\").and.not.empty;",
+                  "  pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);",
+                  "  result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include(\"BEACH\"); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "03 — Gemini phân tích nhu cầu tự nhiên",
+      "item": [
+        {
+          "name": "Phân tích intent bằng Gemini",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/intent",
+            "description": "Trích xuất điểm đến, số ngày, giờ đi, sở thích và điều muốn tránh.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Intent Đà Nẵng 2 ngày\", function () {",
+                  "  var data = pm.response.json().data;",
+                  "  pm.expect(data.status, JSON.stringify(data.questions)).to.equal(\"READY_FOR_RETRIEVAL\");",
+                  "  pm.expect(data.provinceCode).to.equal(\"48\");",
+                  "  pm.expect(data.intent.numberOfDays).to.equal(2);",
+                  "  pm.expect(data.intent.excludedTags).to.include(\"BEACH\");",
+                  "  pm.expect(data.model).to.be.a(\"string\").and.not.empty;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tìm địa điểm từ câu tự nhiên",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/search-from-text",
+            "description": "Kết hợp Gemini intent và retrieval hybrid, kèm điều kiện loại trừ.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\",\n  \"limit\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Phân tích đúng tỉnh và trả ứng viên\", function () {",
+                  "  var data = pm.response.json().data;",
+                  "  pm.expect(data.status).to.equal(\"CANDIDATES_FOUND\");",
+                  "  pm.expect(data.analysis.provinceCode).to.equal(\"48\");",
+                  "  pm.expect(data.analysis.intent.numberOfDays).to.equal(2);",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini embedding thật\", function () {",
+                  "  var result = pm.response.json().data.candidates;",
+                  "  pm.expect(result.retrievalMode, result.fallbackReason || \"Cần Gemini embedding và index hiện hành\").to.equal(\"HYBRID\");",
+                  "  pm.expect(result.embeddingModel).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(result.matches).to.be.an(\"array\").and.not.empty;",
+                  "  pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);",
+                  "  result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include(\"BEACH\"); });",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Từ chối nội dung rỗng",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/intent",
+            "description": "Dữ liệu đầu vào rỗng bị validation từ chối.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \" \"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 400\", function () {",
+                  "  pm.response.to.have.status(400);",
+                  "});",
+                  "",
+                  "pm.test(\"Mã lỗi COMMON_003\", function () {",
+                  "  pm.expect(pm.response.json().code).to.equal(\"COMMON_003\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "04 — Bản nháp AI và lưu vào chuyến đi",
+      "item": [
+        {
+          "name": "Tạo bản nháp xem trước từ câu tự nhiên",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/public/planning/generate-draft",
+            "description": "Gemini đọc intent và phân bổ địa điểm, pgvector truy xuất, Mapbox tính thời gian đi đường, Open-Meteo dự báo tại điểm xuất phát.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\",\n  \"startDate\": \"{{ragStartDate}}\",\n  \"origin\": {\n    \"name\": \"Điểm xuất phát demo Đà Nẵng\",\n    \"latitude\": 16.065,\n    \"longitude\": 108.223\n  },\n  \"roundTrip\": true,\n  \"restMinutes\": 45\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Có lịch nháp thực sự dùng được\", function () {",
+                  "  var proposal = pm.response.json().data;",
+                  "  pm.expect(proposal.status, JSON.stringify(proposal.issues)).to.equal(\"READY_WITH_WARNINGS\");",
+                  "  pm.expect(proposal.days).to.have.lengthOf(2);",
+                  "  pm.expect(proposal.days.some(function (day) { return day.stops.length > 0; })).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini phân tích ý định thật\", function () {",
+                  "  var stage = pm.response.json().data.executionReport.stages.find(function (row) { return row.stage === \"INTENT\"; });",
+                  "  pm.expect(stage.source, JSON.stringify(stage)).to.equal(\"AI\");",
+                  "  pm.expect(stage.model).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini embedding trả kết quả hybrid\", function () {",
+                  "  var result = pm.response.json().data.candidates;",
+                  "  pm.expect(result.retrievalMode, result.fallbackReason || \"Cần Gemini embedding và index hiện hành\").to.equal(\"HYBRID\");",
+                  "  pm.expect(result.embeddingModel).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(result.matches).to.be.an(\"array\").and.not.empty;",
+                  "  pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);",
+                  "  result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include(\"BEACH\"); });",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini phân bổ địa điểm\", function () {",
+                  "  var stage = pm.response.json().data.executionReport.stages.find(function (row) { return row.stage === \"ALLOCATION\"; });",
+                  "  pm.expect(stage.source, JSON.stringify(stage)).to.equal(\"AI\");",
+                  "  pm.expect(stage.model).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Tuyến đường ô tô thật từ Mapbox\", function () {",
+                  "  var proposal = pm.response.json().data;",
+                  "  pm.expect(proposal.metadata.routeSource, proposal.metadata.routeFallbackReason || \"Cần cấu hình Mapbox\").to.equal(\"MAPBOX_DRIVING\");",
+                  "  pm.expect(proposal.metadata.routeStatus).to.equal(\"AVAILABLE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Dữ liệu dự báo từ Open-Meteo\", function () {",
+                  "  var proposal = pm.response.json().data;",
+                  "  var stage = proposal.executionReport.stages.find(function (row) { return row.stage === \"WEATHER\"; });",
+                  "  pm.expect(proposal.weather.provider, JSON.stringify(stage)).to.equal(\"open-meteo\");",
+                  "  pm.expect(proposal.weather.days).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo chuyến RAG Live để lưu bản nháp",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/trips",
+            "description": "Tạo chuyến riêng để kiểm tra áp dụng và dọn sau buổi demo.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{ragTripBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function uuid() {",
+                  "  return \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\".replace(/[xy]/g, function (letter) {",
+                  "    var digit = Math.floor(Math.random() * 16);",
+                  "    return (letter === \"x\" ? digit : (digit & 3) | 8).toString(16);",
+                  "  });",
+                  "}",
+                  "[\"ragTripId\", \"ragTripVersion\", \"ragTripTitle\", \"ragDraftId\", \"ragDraftPlan\", \"ragAppliedItineraryId\", \"ragCleanupVersion\"].forEach(function (key) { pm.environment.set(key, \"\"); });",
+                  "var requestId = uuid();",
+                  "var title = \"RAG Live QA \" + requestId.slice(0, 8);",
+                  "pm.environment.set(\"ragTripTitle\", title);",
+                  "pm.variables.set(\"ragTripBody\", JSON.stringify({clientRequestId:requestId,title:title,destination:{name:\"Đà Nẵng\",provinceId:pm.environment.get(\"ragProvinceId\")},startDate:pm.environment.get(\"ragStartDate\"),endDate:pm.environment.get(\"ragEndDate\")}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 201\", function () {",
+                  "  pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Lưu ID chuyến và version\", function () {",
+                  "  var result = pm.response.json().data.trip;",
+                  "  pm.expect(result.title).to.equal(pm.environment.get(\"ragTripTitle\"));",
+                  "  pm.expect(result.dayCount).to.equal(2);",
+                  "  pm.environment.set(\"ragTripId\", result.id);",
+                  "  pm.environment.set(\"ragTripVersion\", String(result.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Tạo bản nháp gắn chuyến bằng biểu mẫu",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts",
+            "description": "Dùng nhu cầu có cấu trúc và vẫn yêu cầu Gemini embedding, phân bổ thật.",
+            "body": {
+              "mode": "raw",
+              "raw": "{{ragDraftBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "function uuid() {",
+                  "  return \"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx\".replace(/[xy]/g, function (letter) {",
+                  "    var digit = Math.floor(Math.random() * 16);",
+                  "    return (letter === \"x\" ? digit : (digit & 3) | 8).toString(16);",
+                  "  });",
+                  "}",
+                  "var input = {",
+                  "  \"origin\": {",
+                  "    \"name\": \"Điểm xuất phát demo Đà Nẵng\",",
+                  "    \"latitude\": 16.065,",
+                  "    \"longitude\": 108.223",
+                  "  },",
+                  "  \"roundTrip\": true,",
+                  "  \"restMinutes\": 45,",
+                  "  \"preferences\": {",
+                  "    \"destination\": \"Đà Nẵng\",",
+                  "    \"numberOfDays\": 2,",
+                  "    \"interests\": [",
+                  "      \"MUSEUM\",",
+                  "      \"HISTORY\",",
+                  "      \"ART\",",
+                  "      \"LOCAL\"",
+                  "    ],",
+                  "    \"excludedTags\": [",
+                  "      \"BEACH\"",
+                  "    ],",
+                  "    \"dailyStartTime\": \"08:00\",",
+                  "    \"dailyEndTime\": \"17:00\",",
+                  "    \"travelPace\": \"RELAXED\",",
+                  "    \"mustVisitNames\": [",
+                  "      \"Bảo tàng Điêu khắc Chăm\"",
+                  "    ],",
+                  "    \"excludedPlaceNames\": []",
+                  "  }",
+                  "};",
+                  "input.startDate = pm.environment.get(\"ragStartDate\");",
+                  "pm.variables.set(\"ragDraftBody\", JSON.stringify({clientRequestId:uuid(),expectedTripVersion:Number(pm.environment.get(\"ragTripVersion\")),input:input}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Bản nháp có thể áp dụng và lưu ID\", function () {",
+                  "  var result = pm.response.json().data;",
+                  "  pm.expect(result.tripId).to.equal(pm.environment.get(\"ragTripId\"));",
+                  "  pm.expect(result.canApply, JSON.stringify(result.proposal.issues)).to.equal(true);",
+                  "  pm.environment.set(\"ragDraftId\", result.id);",
+                  "  var plan = result.proposal.days.map(function (day) { return {date:day.date, ids:day.stops.map(function (stop) { return stop.place.placeId; })}; });",
+                  "  pm.environment.set(\"ragDraftPlan\", JSON.stringify(plan));",
+                  "});",
+                  "",
+                  "pm.test(\"Có lịch nháp thực sự dùng được\", function () {",
+                  "  var proposal = pm.response.json().data.proposal;",
+                  "  pm.expect(proposal.status, JSON.stringify(proposal.issues)).to.equal(\"READY_WITH_WARNINGS\");",
+                  "  pm.expect(proposal.days).to.have.lengthOf(2);",
+                  "  pm.expect(proposal.days.some(function (day) { return day.stops.length > 0; })).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Intent lấy từ dữ liệu biểu mẫu\", function () {",
+                  "  var stage = pm.response.json().data.proposal.executionReport.stages.find(function (row) { return row.stage === \"INTENT\"; });",
+                  "  pm.expect(stage.source, JSON.stringify(stage)).to.equal(\"USER_PROVIDED\");",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini embedding trả kết quả hybrid\", function () {",
+                  "  var result = pm.response.json().data.proposal.candidates;",
+                  "  pm.expect(result.retrievalMode, result.fallbackReason || \"Cần Gemini embedding và index hiện hành\").to.equal(\"HYBRID\");",
+                  "  pm.expect(result.embeddingModel).to.be.a(\"string\").and.not.empty;",
+                  "  pm.expect(result.matches).to.be.an(\"array\").and.not.empty;",
+                  "  pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);",
+                  "  result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include(\"BEACH\"); });",
+                  "});",
+                  "",
+                  "pm.test(\"Gemini phân bổ địa điểm\", function () {",
+                  "  var stage = pm.response.json().data.proposal.executionReport.stages.find(function (row) { return row.stage === \"ALLOCATION\"; });",
+                  "  pm.expect(stage.source, JSON.stringify(stage)).to.equal(\"AI\");",
+                  "  pm.expect(stage.model).to.be.a(\"string\").and.not.empty;",
+                  "});",
+                  "",
+                  "pm.test(\"Tuyến đường ô tô thật từ Mapbox\", function () {",
+                  "  var proposal = pm.response.json().data.proposal;",
+                  "  pm.expect(proposal.metadata.routeSource, proposal.metadata.routeFallbackReason || \"Cần cấu hình Mapbox\").to.equal(\"MAPBOX_DRIVING\");",
+                  "  pm.expect(proposal.metadata.routeStatus).to.equal(\"AVAILABLE\");",
+                  "});",
+                  "",
+                  "pm.test(\"Dữ liệu dự báo từ Open-Meteo\", function () {",
+                  "  var proposal = pm.response.json().data.proposal;",
+                  "  var stage = proposal.executionReport.stages.find(function (row) { return row.stage === \"WEATHER\"; });",
+                  "  pm.expect(proposal.weather.provider, JSON.stringify(stage)).to.equal(\"open-meteo\");",
+                  "  pm.expect(proposal.weather.days).to.have.lengthOf(2);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mở lại draft mới nhất của chuyến",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/latest",
+            "description": "Kiểm tra draft đọc lại được từ dữ liệu backend."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Đọc đúng ID bản nháp\", function () {",
+                  "  pm.expect(pm.response.json().data.id).to.equal(pm.environment.get(\"ragDraftId\"));",
+                  "  pm.expect(pm.response.json().data.applied).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Mở bản nháp theo ID",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/{{ragDraftId}}",
+            "description": "Xác nhận có thể mở trực tiếp bản nháp vừa tạo theo ID đã lưu."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Đọc đúng ID bản nháp\", function () {",
+                  "  pm.expect(pm.response.json().data.id).to.equal(pm.environment.get(\"ragDraftId\"));",
+                  "  pm.expect(pm.response.json().data.applied).to.equal(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Áp dụng bản nháp vào lịch trình",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/{{ragDraftId}}/apply",
+            "description": "Kiểm tra ngày và thứ tự các điểm đã lưu khớp bản nháp."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Lịch được áp dụng đúng\", function () {",
+                  "  var saved = pm.response.json().data;",
+                  "  var actual = saved.days.map(function (day) { return {date: day.date, ids: day.stops.map(function (stop) { return stop.placeId; })}; });",
+                  "  pm.expect(actual).to.deep.equal(JSON.parse(pm.environment.get(\"ragDraftPlan\")));",
+                  "  pm.environment.set(\"ragAppliedItineraryId\", saved.id);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc lịch trình đã áp dụng",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/itinerary",
+            "description": "Đọc lại trực tiếp từ API lịch trình."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Lịch đã lưu có đúng ID\", function () {",
+                  "  var saved = pm.response.json().data;",
+                  "  var actual = saved.days.map(function (day) { return {date: day.date, ids: day.stops.map(function (stop) { return stop.placeId; })}; });",
+                  "  pm.expect(actual).to.deep.equal(JSON.parse(pm.environment.get(\"ragDraftPlan\")));",
+                  "  pm.expect(saved.id).to.equal(pm.environment.get(\"ragAppliedItineraryId\"));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "05 — Dọn chuyến thử nghiệm",
+      "item": [
+        {
+          "name": "Xác nhận đúng chuyến test cần xóa",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}",
+            "description": "Dọn đúng chuyến do collection tạo."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.environment.set(\"ragCleanupVersion\", \"\");"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", function () {",
+                  "  pm.response.to.have.status(200);",
+                  "});",
+                  "",
+                  "pm.test(\"API báo thành công\", function () {",
+                  "  pm.expect(pm.response.json().success).to.equal(true);",
+                  "});",
+                  "",
+                  "pm.test(\"Khớp ID và tên test\", function () {",
+                  "  var data = pm.response.json().data.trip;",
+                  "  pm.expect(data.id).to.equal(pm.environment.get(\"ragTripId\"));",
+                  "  pm.expect(data.title).to.equal(pm.environment.get(\"ragTripTitle\"));",
+                  "  pm.expect(data.title).to.match(/^RAG Live QA /);",
+                  "  pm.environment.set(\"ragCleanupVersion\", String(data.version));",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Xóa mềm chuyến RAG Live",
+          "request": {
+            "method": "DELETE",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}?version={{ragCleanupVersion}}",
+            "description": "Chỉ xóa chuyến test đã kiểm tra ở bước trước."
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (!pm.environment.get(\"ragTripId\") || !pm.environment.get(\"ragCleanupVersion\")) pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 204\", function () {",
+                  "  pm.response.to.have.status(204);",
+                  "});",
+                  "",
+                  "pm.test(\"Phản hồi rỗng\", function () {",
+                  "  pm.expect(pm.response.text()).to.equal(\"\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Đọc lại chuyến test đã xóa",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{userAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}",
+            "description": "Trả 404 sau khi dọn dữ liệu trình bày."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 404\", function () {",
+                  "  pm.response.to.have.status(404);",
+                  "});",
+                  "",
+                  "pm.test(\"Mã lỗi TRIP_001\", function () {",
+                  "  pm.expect(pm.response.json().code).to.equal(\"TRIP_001\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

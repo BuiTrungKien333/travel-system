@@ -15,6 +15,7 @@ import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import java.util.List;
 import org.springframework.context.annotation.Profile;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api/v1/admin/planning/retrieval")
 @Tag(name = "Planning - Retrieval & Intent")
 @SecurityRequirement(name = "bearerAuth")
+@PreAuthorize("hasAuthority('admin:ai:index')")
 public class PlaceAdminIndexController {
     private final PlaceRetrievalService service;
 

@@ -165,8 +165,39 @@ class TripCrudIntegrationTest {
     }
 
     @Test
+    void createOnlyAcceptsInternalPlacesAndPrivatePlacesOwnedByTheCaller() throws Exception {
+        var other = users.saveAndFlush(User.builder().email(UUID.randomUUID() + "@example.com")
+            .fullName("Another trip tester").passwordHash("unused-test-hash").build());
+        UUID province = UUID.randomUUID(), internal = UUID.randomUUID();
+        UUID owned = UUID.randomUUID(), foreign = UUID.randomUUID();
+        jdbc.update("INSERT INTO provinces(id,code,name) VALUES (?,?,?)", province,
+            "T" + province.toString().substring(0, 8), "Trip test province");
+        jdbc.update("""
+            INSERT INTO places(id,name,latitude,longitude,source,owner_id) VALUES
+              (?,'Internal place',16,108,'INTERNAL',NULL),
+              (?,'Owned place',16,108,'USER',?),
+              (?,'Foreign place',16,108,'USER',?)
+            """, internal, owned, owner, foreign, other.getId());
+        var body = request();
+        body.put("destination", Map.of("name", "Trip test province", "provinceId", province));
+        body.put("initialPlaceIds", List.of(internal, owned, foreign));
+
+        create(body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TRIP_005"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM trips WHERE user_id=?", Long.class, owner)).isZero();
+
+        body.put("initialPlaceIds", List.of(internal, owned));
+        var trip = data(create(body).andExpect(status().isCreated())).path("trip");
+        assertThat(trip.at("/destination/provinceId").asText()).isEqualTo(province.toString());
+        assertThat(jdbc.queryForList("SELECT place_id FROM trip_places WHERE trip_id=?", UUID.class,
+            UUID.fromString(trip.path("id").asText()))).containsExactlyInAnyOrder(internal, owned);
+    }
+
+    @Test
     void validationAndReferencesNeverPartiallyCreate() throws Exception {
         var body = request();
+        body.put("destination", Map.of("name", "Missing province", "provinceId", UUID.randomUUID()));
+        create(body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TRIP_005"));
+        body = request();
         body.put("initialPlaceIds", List.of(UUID.randomUUID()));
         create(body).andExpect(status().isBadRequest()).andExpect(jsonPath("$.code").value("TRIP_005"));
         body = request();

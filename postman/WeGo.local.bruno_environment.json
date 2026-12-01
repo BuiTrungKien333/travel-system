@@ -1,0 +1,171 @@
+{
+  "name": "WeGo Local",
+  "variables": [
+    {
+      "name": "baseUrl",
+      "value": "http://localhost:18081",
+      "enabled": true
+    },
+    {
+      "name": "missingResourceId",
+      "value": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+      "enabled": true
+    },
+    {
+      "name": "userEmail",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "adminEmail",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "provinceId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "placeId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "userTripId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "userPassword",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "adminPassword",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "userAccessToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "adminAccessToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "userRefreshToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "previousUserRefreshToken",
+      "value": "",
+      "enabled": true,
+      "secret": true
+    },
+    {
+      "name": "g02ProvinceId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02TripRequest",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02TripId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02TripVersion",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02StartDate",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02DraftRequest",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02DraftId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02Plan",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02ItineraryId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02ReplacementId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02ReplacementPlan",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02ConflictId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g02CleanupVersion",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03PlaceId",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03Version",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03OriginalVersion",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03Marker",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03PlacePayload",
+      "value": "",
+      "enabled": true
+    },
+    {
+      "name": "g03RunProviderChecks",
+      "value": "false",
+      "enabled": true
+    }
+  ]
+}

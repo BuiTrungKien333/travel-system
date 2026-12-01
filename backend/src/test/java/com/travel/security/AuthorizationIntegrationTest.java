@@ -1,6 +1,7 @@
 package com.travel.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -24,6 +25,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.*;
@@ -101,6 +104,79 @@ class AuthorizationIntegrationTest {
     }
 
     @Test
+    void journalAndMediaRequireOperationPermissionsForBothMemberRoles() throws Exception {
+        String journal = "/api/v1/journal/memories";
+        String media = "/api/v1/media";
+        String id = UUID.randomUUID().toString();
+        var file = new MockMultipartFile("file", "image.png", "image/png", new byte[] { 1 });
+        var files = new MockMultipartFile("files", "image.png", "image/png", new byte[] { 1 });
+
+        for (String role : List.of("USER", "ADMIN")) {
+            var requests = List.of(
+                get(journal),
+                get(journal + "/detail").param("memoryId", id),
+                post(journal).contentType(MediaType.APPLICATION_JSON).content("{}"),
+                patch(journal + "/" + id).contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"version\":0,\"note\":\"Updated\"}"),
+                delete(journal).param("id", id),
+                delete(journal + "/delete-memory").param("id", id),
+                get(media + "/limits"),
+                multipart(media + "/upload").file(file),
+                multipart(media + "/uploads").file(files).param("tripId", id).param("memoryId", id),
+                delete(media).param("id", id),
+                delete(media + "/delete-media").param("id", id)
+            );
+            for (var request : requests) {
+                mvc.perform(request.with(user("role-only").roles(role))).andExpect(status().isForbidden())
+                    .andExpect(jsonPath("$.code").value("AUTH_002"));
+            }
+        }
+    }
+
+    @Test
+    void journalAndMediaRejectUnknownPathsAndUnsupportedMethods() throws Exception {
+        mvc.perform(get("/api/v1/journal/memories/unmapped").header("Authorization", "Bearer " + memberToken))
+            .andExpect(status().isForbidden());
+        mvc.perform(get("/api/v1/media/unmapped").header("Authorization", "Bearer " + memberToken))
+            .andExpect(status().isForbidden());
+        mvc.perform(put("/api/v1/media/limits").header("Authorization", "Bearer " + memberToken))
+            .andExpect(status().isMethodNotAllowed()).andExpect(jsonPath("$.code").value("COMMON_007"));
+    }
+
+    @Test
+    void migratedOperationsStillRequireTheirOwnPermissions() throws Exception {
+        String trip = "/api/v1/trips/" + UUID.randomUUID();
+        String dayRoute = trip + "/itinerary/days/2026-12-01/route";
+        var readOnly = user("reader").authorities(
+            new SimpleGrantedAuthority("ROLE_USER"),
+            new SimpleGrantedAuthority("trip:read")
+        );
+        for (var request : List.of(
+            get(trip + "/itinerary"),
+            get(dayRoute),
+            post(dayRoute + "/optimize"),
+            delete(trip).param("version", "0"),
+            delete(trip + "/places/" + UUID.randomUUID())
+        )) {
+            mvc.perform(request.with(readOnly)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AUTH_002"));
+        }
+
+        for (var request : List.of(
+            get("/api/v1/admin/overview"),
+            get("/api/v1/admin/knowledge"),
+            get("/api/v1/admin/ai/executions"),
+            get("/api/v1/admin/users"),
+            get("/api/v1/admin/catalog"),
+            multipart("/api/v1/admin/catalog/images/upload")
+                .file(new MockMultipartFile("file", "image.png", "image/png", new byte[] { 1 }))
+        )) {
+            mvc.perform(request.with(user("role-only-admin").roles("ADMIN"))).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.code").value("AUTH_002"));
+        }
+    }
+
+    @Test
     void dashboardAndKnowledgeAreAdminOnlyAndReturnRealAggregates() throws Exception {
         mvc.perform(get("/api/v1/admin/overview")).andExpect(status().isUnauthorized());
         mvc.perform(get("/api/v1/admin/overview").header("Authorization", "Bearer " + memberToken)).andExpect(
@@ -122,6 +198,117 @@ class AuthorizationIntegrationTest {
     }
 
     @Test
+    void adminCatalogProvinceOptionsOnlyExposeOfficialCodes() throws Exception {
+        UUID legacyId = province();
+        String legacyCode = "R" + legacyId.toString().substring(0, 8);
+        var result = mvc.perform(get("/api/v1/admin/catalog/provinces").header("Authorization", "Bearer " + adminToken))
+            .andExpect(status().isOk()).andReturn().getResponse();
+        var options = json.readTree(result.getContentAsByteArray()).path("data");
+
+        assertThat(options).anySatisfy(option -> assertThat(option.path("code").asText()).isEqualTo("48"));
+        assertThat(options).noneSatisfy(option -> assertThat(option.path("code").asText()).isEqualTo(legacyCode));
+        assertThat(options).allSatisfy(option -> assertThat(option.path("code").asText()).matches("[0-9]{2}"));
+    }
+
+    @Test
+    void adminCanCreateCatalogPlaceOnlyForAnExistingProvinceCode() throws Exception {
+        String payload = """
+            {"name":"Catalog test %s","address":"Test address","latitude":16.06,"longitude":108.22,
+             "provinceCode":"%s","placeType":"OUTDOOR","samplePhotoUrls":[],"description":"Test description",
+             "tags":["HISTORY"],"estimatedDurationMinutes":30,"sourceUrl":"https://example.com",
+             "reviewedOn":"2026-01-01","verificationScope":"EXISTENCE_ONLY",
+             "coordinatesQuality":"UNKNOWN","hoursQuality":"UNKNOWN"}
+            """;
+        String nameSuffix = UUID.randomUUID().toString();
+        mvc.perform(post("/api/v1/admin/catalog").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(payload.formatted(nameSuffix, "00")))
+            .andExpect(status().isNotFound()).andExpect(jsonPath("$.code").value("PLACE_002"));
+        mvc.perform(post("/api/v1/admin/catalog").header("Authorization", "Bearer " + adminToken)
+                .contentType(MediaType.APPLICATION_JSON).content(payload.formatted(nameSuffix, "48")))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.provinceCode").value("48"));
+    }
+
+    @Test
+    void adminOverviewCountsUndeletedUsersAndGroupsUndeletedTripsByStatus() throws Exception {
+        var request = get("/api/v1/admin/overview").param("days", "7").header("Authorization", "Bearer " + adminToken);
+        var before = json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray())
+            .path("data");
+        var recentUser = account(Role.USER);
+        var olderUser = account(Role.USER);
+        jdbc.update("UPDATE users SET created_at=now()-interval '30 days' WHERE id=?", olderUser.getId());
+        var deletedUser = account(Role.USER);
+        jdbc.update("UPDATE users SET deleted_at=now() WHERE id=?", deletedUser.getId());
+        jdbc.update("""
+            INSERT INTO trips(user_id,name,status,created_at,deleted_at) VALUES
+              (?,?, 'COMPLETED', now()-interval '10 minutes', NULL),
+              (?,?, 'COMPLETED', now()-interval '30 days', NULL),
+              (?,?, 'COMPLETED', now(), now())
+            """, recentUser.getId(), "Recent trip", olderUser.getId(), "Older trip", deletedUser.getId(), "Deleted trip");
+        long completedBefore = 0;
+        for (var status : before.path("tripStatuses")) {
+            if ("COMPLETED".equals(status.path("name").asText())) completedBefore = status.path("value").asLong();
+        }
+
+        var response = mvc.perform(request).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.users").value(before.path("users").asInt() + 2))
+            .andExpect(jsonPath("$.data.newUsers").value(before.path("newUsers").asInt() + 1))
+            .andExpect(jsonPath("$.data.trips").value(before.path("trips").asInt() + 2))
+            .andExpect(jsonPath("$.data.newTrips").value(before.path("newTrips").asInt() + 1))
+            .andReturn().getResponse();
+        long expectedCompleted = completedBefore + 2;
+        var statuses = json.readTree(response.getContentAsByteArray()).at("/data/tripStatuses");
+        assertThat(statuses).anySatisfy(status -> {
+            assertThat(status.path("name").asText()).isEqualTo("COMPLETED");
+            assertThat(status.path("value").asLong()).isEqualTo(expectedCompleted);
+        });
+    }
+
+    @Test
+    void adminOverviewRanksPlacesAndProvincesAndCountsCheckIns() throws Exception {
+        var request = get("/api/v1/admin/overview").param("days", "7").header("Authorization", "Bearer " + adminToken);
+        var before = json.readTree(mvc.perform(request).andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray());
+        UUID firstProvince = province(), secondProvince = province();
+        String provinceName = "Dashboard province " + firstProvince;
+        jdbc.update("UPDATE provinces SET name=? WHERE id IN (?,?)", provinceName, firstProvince, secondProvince);
+        UUID firstPlace = place(firstProvince, "INTERNAL", true, "EXISTENCE_ONLY");
+        UUID sameNamePlace = place(firstProvince, "INTERNAL", true, "EXISTENCE_ONLY");
+        UUID privatePlace = place(firstProvince, "USER", false, "EXISTENCE_ONLY");
+        String placeName = "Dashboard place " + firstPlace, privateName = "Private place " + privatePlace;
+        jdbc.update("UPDATE places SET name=? WHERE id IN (?,?)", placeName, firstPlace, sameNamePlace);
+        jdbc.update("UPDATE places SET name=? WHERE id=?", privateName, privatePlace);
+        UUID firstTrip = UUID.randomUUID(), secondTrip = UUID.randomUUID(), olderTrip = UUID.randomUUID(), deletedTrip = UUID.randomUUID();
+        jdbc.update("""
+            INSERT INTO trips(id, user_id, name, destination_province_id, created_at, deleted_at) VALUES
+              (?, ?, 'First trip', ?, now()-interval '10 minutes', NULL),
+              (?, ?, 'Second trip', ?, now()-interval '10 minutes', NULL),
+              (?, ?, 'Another province', ?, now()-interval '10 minutes', NULL),
+              (?, ?, 'Older trip', ?, now()-interval '30 days', NULL),
+              (?, ?, 'Deleted trip', ?, now(), now())
+            """, firstTrip, member.getId(), firstProvince, secondTrip, member.getId(), firstProvince,
+            UUID.randomUUID(), member.getId(), secondProvince, olderTrip, member.getId(), firstProvince,
+            deletedTrip, member.getId(), firstProvince);
+        jdbc.update("""
+            INSERT INTO trip_places(trip_id, place_id, visited) VALUES
+              (?, ?, true), (?, ?, false), (?, ?, true), (?, ?, false), (?, ?, true), (?, ?, true)
+            """, firstTrip, firstPlace, firstTrip, sameNamePlace, firstTrip, privatePlace,
+            secondTrip, firstPlace, olderTrip, firstPlace, deletedTrip, firstPlace);
+
+        var response = mvc.perform(request).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.checkIns").value(before.at("/data/checkIns").asInt() + 3))
+            .andReturn().getResponse();
+        var overview = json.readTree(response.getContentAsByteArray()).path("data");
+        assertThat(overview.path("topPlaces")).anySatisfy(row -> {
+            assertThat(row.path("name").asText()).isEqualTo(placeName);
+            assertThat(row.path("value").asInt()).isEqualTo(2);
+        }).noneSatisfy(row -> assertThat(row.path("name").asText()).isEqualTo(privateName));
+        var provinceCounts = new ArrayList<Integer>();
+        for (var row : overview.path("topProvinces")) {
+            if (provinceName.equals(row.path("name").asText())) provinceCounts.add(row.path("value").asInt());
+        }
+        assertThat(provinceCounts).containsExactly(2, 1);
+    }
+
+    @Test
     void membersAndAdminsCanUseOwnWorkspaceButOnlyAdminCanListAccounts() throws Exception {
         for (String token : List.of(memberToken, adminToken))
             mvc.perform(get("/api/v1/trips").header("Authorization", "Bearer " + token)).andExpect(status().isOk());
@@ -133,6 +320,33 @@ class AuthorizationIntegrationTest {
         mvc.perform(get("/api/v1/unknown-future-endpoint").header("Authorization", "Bearer " + adminToken)).andExpect(
             status().isForbidden()
         );
+    }
+
+    @Test
+    void adminAccountSearchPaginatesLiteralMatchesAndOmitsDeletedAccounts() throws Exception {
+        String keyword = "account-" + UUID.randomUUID();
+        jdbc.update("UPDATE users SET full_name=?, created_at='2026-01-01' WHERE id IN (?,?)",
+            keyword + "!%_\\", member.getId(), guest.getId());
+        jdbc.update("UPDATE users SET full_name=? WHERE id=?", keyword + "!anything\\", admin.getId());
+        User deleted = account(Role.USER);
+        jdbc.update("UPDATE users SET full_name=?, deleted_at=now() WHERE id=?", keyword + "!%_\\", deleted.getId());
+        var ordered = List.of(member.getId().toString(), guest.getId().toString()).stream().sorted().toList();
+        String query = " " + keyword.toUpperCase(Locale.ROOT) + "!%_\\ ";
+
+        for (int page = 0; page < ordered.size(); page++) {
+            mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + adminToken)
+                .param("q", query).param("page", Integer.toString(page)).param("size", "1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.page").value(page))
+                .andExpect(jsonPath("$.data.totalElements").value(2))
+                .andExpect(jsonPath("$.data.content.length()").value(1))
+                .andExpect(jsonPath("$.data.content[0].id").value(ordered.get(page)));
+        }
+        mvc.perform(get("/api/v1/admin/users").header("Authorization", "Bearer " + adminToken)
+            .param("q", query).param("page", Integer.toString(Integer.MAX_VALUE)).param("size", "2"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.totalElements").value(2))
+            .andExpect(jsonPath("$.data.content").isEmpty());
     }
 
     @Test

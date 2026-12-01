@@ -263,7 +263,7 @@ export function PlaceDialog({
         if (formBusy) event.preventDefault();
         else onClose();
       }}
-      className="max-h-[90dvh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto overscroll-contain border border-line bg-white p-0 text-ink shadow-panel backdrop:bg-ink/40"
+      className="console-dialog max-h-[90dvh] w-[calc(100%-1rem)] max-w-4xl overflow-y-auto overscroll-contain p-0"
     >
       <form
         aria-labelledby="place-editor-title"
@@ -299,7 +299,7 @@ export function PlaceDialog({
         })}
         className="flex max-h-[90dvh] flex-col"
       >
-        <header className="sticky top-0 z-10 flex items-start justify-between border-b border-line bg-white px-5 py-4 sm:px-7">
+        <header className="console-dialog-heading sticky top-0 z-10 flex items-start justify-between px-5 py-4 sm:px-7">
           <div>
             <p className="eyebrow">CATALOG · HỒ SƠ ĐỊA ĐIỂM</p>
             <h1 id="place-editor-title" className="mt-1 text-xl font-semibold">

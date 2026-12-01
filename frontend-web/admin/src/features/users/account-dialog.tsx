@@ -58,7 +58,7 @@ export function AccountDialog({
         if (mutation.isPending) event.preventDefault();
         else onClose();
       }}
-      className="w-[calc(100%-2rem)] max-w-lg rounded-2xl border border-line bg-white p-0 text-ink shadow-panel backdrop:bg-ink/40"
+      className="console-dialog w-[calc(100%-2rem)] max-w-lg p-0"
     >
       <form
         onSubmit={handleSubmit(async (change) => {
@@ -70,7 +70,7 @@ export function AccountDialog({
           }
         })}
       >
-        <div className="flex items-start justify-between border-b border-line px-6 py-5">
+        <div className="console-dialog-heading flex items-start justify-between px-6 py-5">
           <div>
             <p className="eyebrow">QUẢN LÝ QUYỀN TRUY CẬP</p>
             <h2 id="change-title" className="mt-2 text-xl font-semibold">

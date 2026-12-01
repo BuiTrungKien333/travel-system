@@ -16,6 +16,7 @@ import {
 import type { Account } from "@/lib/contracts";
 import { errorMessage } from "@/lib/errors";
 import { Banner, Button, RoleBadge } from "@/components/ui";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { useSession } from "@/features/auth/api";
 import { useAccounts } from "./api";
 import { AccountDialog } from "./account-dialog";
@@ -56,17 +57,11 @@ export function UsersScreen() {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-5">
-        <div>
-          <p className="eyebrow">QUYỀN TRUY CẬP & BẢO MẬT</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight text-ink">
-            Quản lý tài khoản
-          </h1>
-          <p className="mt-3 max-w-2xl text-sm leading-6 text-muted">
-            Tra cứu tài khoản, cập nhật vai trò và kiểm soát quyền truy cập hệ
-            thống.
-          </p>
-        </div>
+      <ConsolePageHeader
+        icon={Users}
+        title="Quản lý tài khoản"
+        description="Tra cứu tài khoản, cập nhật vai trò và kiểm soát quyền truy cập hệ thống."
+      >
         <Button
           variant="secondary"
           busy={query.isFetching}
@@ -75,7 +70,7 @@ export function UsersScreen() {
           <RefreshCw size={15} />
           Tải lại
         </Button>
-      </div>
+      </ConsolePageHeader>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3 rounded-xl border border-teal-100 bg-teal-50/70 px-5 py-4 text-xs leading-5 text-teal-700">
         <span className="flex items-center gap-2">
           <ShieldCheck size={15} />
@@ -93,7 +88,7 @@ export function UsersScreen() {
       ) : null}
       <section
         aria-labelledby="accounts-title"
-        className="overflow-hidden rounded-2xl border border-line bg-white shadow-panel"
+        className="console-surface console-table-panel overflow-hidden"
       >
         <div className="flex flex-wrap items-center justify-between gap-4 border-b border-line px-5 py-5 sm:px-6">
           <div className="flex items-center gap-3">

@@ -1,6 +1,7 @@
 "use client";
 import { useState, type FormEvent } from "react";
-import { ChevronLeft, ChevronRight, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Database, MapPin, X } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { Banner, Button } from "@/components/ui";
 import { useSession } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
@@ -61,23 +62,16 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">
-            {knowledge
-              ? "AI · RETRIEVAL AUGMENTED GENERATION"
-              : "CATALOG · CHẤT LƯỢNG DỮ LIỆU"}
-          </p>
-          <h1 className="mt-2 text-3xl font-semibold">
-            {knowledge ? "Quản lý kho tri thức AI" : "Quản lý địa điểm"}
-          </h1>
-          <p className="mt-3 text-sm text-muted">
-            {knowledge
-              ? "Nguồn tri thức, phạm vi xác minh và embedding hiện hành."
-              : "Danh sách hồ sơ địa điểm, tỉnh/thành, tags và duyệt công khai."}
-          </p>
-        </div>
-        <div className="flex gap-2">
+      <ConsolePageHeader
+        icon={knowledge ? Database : MapPin}
+        title={knowledge ? "Quản lý kho tri thức AI" : "Quản lý địa điểm"}
+        description={
+          knowledge
+            ? "Xem nguồn tri thức, phạm vi xác minh và trạng thái embedding hiện hành."
+            : "Tra cứu hồ sơ địa điểm, tỉnh thành, thẻ và trạng thái công khai."
+        }
+      >
+        <div className="flex flex-wrap gap-2">
           <Button variant="secondary" onClick={() => void q.refetch()}>
             Tải lại
           </Button>
@@ -94,7 +88,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
             </Button>
           ) : null}
         </div>
-      </div>
+      </ConsolePageHeader>
       {selected ? (
         <section
           aria-label="Xác nhận thao tác catalog"
@@ -260,7 +254,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
           ) : null}
           {knowledge && canTestRag ? (
             <section
-              className="space-y-4 rounded-2xl border border-line bg-white p-5 sm:p-6"
+              className="console-surface space-y-4 p-5 sm:p-6"
               aria-labelledby="rag-test-title"
             >
               <div>
@@ -438,7 +432,7 @@ export function CatalogScreen({ knowledge = false }: { knowledge?: boolean }) {
               ) : null}
             </section>
           ) : null}
-          <section className="overflow-hidden rounded-2xl border border-line bg-white">
+          <section className="console-surface console-table-panel overflow-hidden">
             <div className="border-b border-line p-5 text-sm font-semibold">
               {q.data.totalElements.toLocaleString("vi-VN")} hồ sơ
             </div>

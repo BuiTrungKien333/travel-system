@@ -45,7 +45,7 @@ export function ChartCard({
   children: React.ReactNode;
 }) {
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-white p-6 shadow-panel">
+    <section className="console-surface min-w-0 p-5 sm:p-6">
       <div className="mb-1 flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-semibold text-ink">{title}</h2>
         {sample ? (

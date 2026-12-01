@@ -9,7 +9,9 @@ import {
   Clock,
   RefreshCw,
   CheckCircle2,
+  LayoutDashboard,
 } from "lucide-react";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { Banner, Button } from "@/components/ui";
 import { useSession } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
@@ -129,21 +131,18 @@ export function Dashboard() {
 
   return (
     <div className="space-y-7">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="eyebrow">WEGO · TỔNG QUAN VẬN HÀNH</p>
-          <h1 className="mt-2 text-3xl font-semibold">Dashboard</h1>
-          <p className="mt-2 text-sm text-muted">
-            Mức sử dụng, chất lượng dữ liệu và khả năng phục vụ AI.
-          </p>
-        </div>
+      <ConsolePageHeader
+        icon={LayoutDashboard}
+        title="Dashboard"
+        description="Theo dõi mức sử dụng, chất lượng dữ liệu và khả năng phục vụ AI."
+      >
         <div className="flex gap-2">
           <label className="sr-only" htmlFor="days">
             Khoảng thời gian
           </label>
           <select
             id="days"
-            className="input min-h-10 py-2"
+            className="input min-h-10 min-w-36 py-2"
             value={days}
             onChange={(e) => setDays(Number(e.target.value))}
           >
@@ -159,12 +158,12 @@ export function Dashboard() {
             onClick={() => void q.refetch()}
             aria-label="Tải lại thống kê"
           >
-            <RefreshCw size={16} />
+            <RefreshCw size={16} aria-hidden="true" />
           </Button>
         </div>
-      </div>
-      <p className="flex items-center gap-2 text-xs text-muted">
-        <Clock size={13} />
+      </ConsolePageHeader>
+      <p className="console-data-time">
+        <Clock size={15} aria-hidden="true" />
         Chốt số liệu:{" "}
         {new Date(d.asOf).toLocaleString("vi-VN", {
           timeZone: "Asia/Ho_Chi_Minh",
@@ -175,13 +174,15 @@ export function Dashboard() {
         {cards.map((c) => (
           <div
             key={c.title}
-            className="rounded-2xl border border-line bg-white p-5 shadow-panel"
+            className="console-surface console-metric"
           >
-            <div className="flex items-center justify-between text-xs text-muted">
+            <div className="console-metric-heading">
               {c.title}
-              <c.icon size={17} />
+              <span className="console-metric-icon" aria-hidden="true">
+                <c.icon size={18} />
+              </span>
             </div>
-            <p className="my-3 text-3xl font-semibold tracking-tight">
+            <p className="console-metric-value">
               {(c.value ?? 0).toLocaleString("vi-VN")}
             </p>
             <p className="text-xs text-muted">{c.note}</p>
@@ -302,7 +303,7 @@ function IntegrationHealthPanel({
   };
 
   return (
-    <section className="min-w-0 rounded-2xl border border-line bg-white p-6 shadow-panel">
+    <section className="console-surface min-w-0 p-5 sm:p-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="font-semibold">Trạng thái tích hợp</h2>

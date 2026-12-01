@@ -6,12 +6,14 @@ import {
   Check,
   ChevronLeft,
   ChevronRight,
+  MapPin,
   Pencil,
   Plus,
   RotateCcw,
   Search,
 } from "lucide-react";
 import { Banner, Button } from "@/components/ui";
+import { ConsolePageHeader } from "@/components/console-page-header";
 import { useSession } from "@/features/auth/api";
 import { errorMessage } from "@/lib/errors";
 import { labels, type CatalogPlace, type PlaceRequest } from "./data";
@@ -138,15 +140,11 @@ export function PlacesManagementScreen() {
 
   return (
     <div className="space-y-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <p className="eyebrow">CATALOG · QUẢN TRỊ DỮ LIỆU ĐỊA ĐIỂM</p>
-          <h1 className="mt-2 text-3xl font-semibold">Quản lý địa điểm</h1>
-          <p className="mt-2 max-w-3xl text-sm text-muted">
-            Tìm và lọc hồ sơ trên toàn bộ tỉnh/thành; địa điểm mới hoặc vừa
-            chỉnh sửa cần được duyệt trước khi công khai.
-          </p>
-        </div>
+      <ConsolePageHeader
+        icon={MapPin}
+        title="Quản lý địa điểm"
+        description="Tìm hồ sơ theo tỉnh thành và duyệt địa điểm mới hoặc vừa chỉnh sửa trước khi công khai."
+      >
         <div className="flex flex-wrap gap-2">
           <Button
             type="button"
@@ -166,7 +164,7 @@ export function PlacesManagementScreen() {
             <Plus size={16} aria-hidden="true" /> Thêm địa điểm
           </Button>
         </div>
-      </header>
+      </ConsolePageHeader>
 
       {notice ? <Banner>{notice}</Banner> : null}
       {catalog.isError ? (
@@ -178,7 +176,7 @@ export function PlacesManagementScreen() {
 
       <section
         aria-label="Bộ lọc địa điểm"
-        className="space-y-4 border-y border-line py-4"
+        className="console-surface space-y-4 p-4 sm:p-5"
       >
         <form
           onSubmit={submitSearch}
@@ -313,7 +311,7 @@ export function PlacesManagementScreen() {
             role="region"
             aria-labelledby="places-list-title"
             tabIndex={0}
-            className="overflow-x-auto border-y border-line focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
+            className="console-surface console-table-panel overflow-x-auto focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
           >
             <table className="w-full min-w-[980px] border-collapse text-left text-sm">
               <caption className="sr-only">
@@ -533,7 +531,7 @@ export function PlacesManagementScreen() {
         onClose={() => {
           if (pending && !action.isPending) setPending(undefined);
         }}
-        className="m-auto w-[calc(100%-2rem)] max-w-lg border border-line bg-white p-6 text-ink shadow-panel backdrop:bg-ink/40"
+        className="console-dialog m-auto w-[calc(100%-2rem)] max-w-lg p-6"
       >
         {pending ? (
           <>

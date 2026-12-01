@@ -11,7 +11,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Next.js](https://img.shields.io/badge/WeGo%20Admin-Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![Expo](https://img.shields.io/badge/Mobile-Expo%20SDK%2057-000020?style=flat-square&logo=expo&logoColor=white)](https://github.com/BuiTrungKien333/travel-mobile-ui)
-[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-629%20Passing-21B5C3?style=flat-square&logo=junit5&logoColor=white)](#-kiểm-thử--chất-lượng)
+[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-630%20Passing-21B5C3?style=flat-square&logo=junit5&logoColor=white)](#-kiểm-thử--chất-lượng)
 
 [English](./README.md) · **Tiếng Việt**
 
@@ -81,11 +81,11 @@ WeGo vượt xa mô hình CRUD thông thường nhờ triển khai các thuật 
 
 | Lĩnh vực | Hiện thực kỹ thuật |
 | :--- | :--- |
-| **🗺️ Tối ưu lộ trình chính xác (`Held–Karp DP`)** | Giải bài toán thứ tự ghé trong ngày với độ phức tạp $O(n^2 \cdot 2^n)$ (tối đa 16 điểm) trên ma trận thời gian đường bộ thực tế từ **Mapbox Matrix API**. Cố định chuỗi điểm đã check-in và chỉ đề xuất thứ tự mới khi cả thời gian lẫn quãng đường không tăng. |
-| **🤖 RAG kết hợp trên catalog đã duyệt** | Kết hợp PostgreSQL 17 Full-Text Search (`unaccent` + `websearch_to_tsquery`) với `pgvector` cosine (`768` chiều từ Gemini Embeddings), hợp nhất bằng **Reciprocal Rank Fusion ($k=60$)**. Kiểm tra mã băm `SHA-256` `content_hash` để loại bỏ embedding lỗi thời và tự động hạ cấp về tìm kiếm từ khóa khi Gemini gặp sự cố. |
-| **🛡️ Bộ quy tắc kiểm tra lịch & AI Copilot** | Đánh giá lịch trình một ngày và nhiều ngày theo giờ mở cửa, thời tiết nguy hiểm (**Open-Meteo**), thời gian chuyển chặng và khoảng nghỉ 6 giờ giữa hai ngày, kèm gợi ý điều chỉnh theo ngữ cảnh (có phương án dự phòng theo quy tắc). |
-| **🔒 Đồng thời & Độ tin cậy dữ liệu** | Áp dụng **Optimistic Locking** (`version` + mốc thời gian lịch trình) khi cập nhật chuyến đi, **Transactional Outbox** đồng bộ AI telemetry sang MongoDB, hoàn thành chuyến đi lũy đẳng (idempotent), chống trùng ảnh bằng `upload_hash` và biên lai xóa Cloudinary bền vững (`media_deletions`) có retry. |
-| **🧪 Kiểm thử tự động toàn diện** | Đạt **629/629** ca Backend (JUnit + Spring Boot Test + Testcontainers PostgreSQL/pgvector), **590+** ca Mobile, **17/17** ca Admin unit test cùng kiểm thử trình duyệt Playwright E2E. |
+| **Tối ưu lộ trình chính xác (`Held–Karp DP`)** | Giải bài toán thứ tự ghé trong ngày với độ phức tạp $O(n^2 \cdot 2^n)$ (tối đa 16 điểm) trên ma trận thời gian đường bộ thực tế từ **Mapbox Matrix API**. Cố định chuỗi điểm đã check-in và chỉ đề xuất thứ tự mới khi cả thời gian lẫn quãng đường không tăng. |
+| **RAG kết hợp trên catalog đã duyệt** | Kết hợp PostgreSQL 17 Full-Text Search (`unaccent` + `websearch_to_tsquery`) với `pgvector` cosine (`768` chiều từ Gemini Embeddings), hợp nhất bằng **Reciprocal Rank Fusion ($k=60$)**. Kiểm tra mã băm `SHA-256` `content_hash` để loại bỏ embedding lỗi thời và tự động hạ cấp về tìm kiếm từ khóa khi Gemini gặp sự cố. |
+| **Bộ quy tắc kiểm tra lịch & AI Copilot** | Đánh giá lịch trình một ngày và nhiều ngày theo giờ mở cửa, thời tiết nguy hiểm (**Open-Meteo**), thời gian chuyển chặng và khoảng nghỉ 6 giờ giữa hai ngày, kèm gợi ý điều chỉnh theo ngữ cảnh (có phương án dự phòng theo quy tắc). |
+| **Đồng thời & Độ tin cậy dữ liệu** | Áp dụng **Optimistic Locking** (`version` + mốc thời gian lịch trình) khi cập nhật chuyến đi, **Transactional Outbox** đồng bộ AI telemetry sang MongoDB, hoàn thành chuyến đi lũy đẳng (idempotent), chống trùng ảnh bằng `upload_hash` và biên lai xóa Cloudinary bền vững (`media_deletions`) có retry. |
+| **Kiểm thử tự động toàn diện** | Đạt **630/630** ca Backend (JUnit + Spring Boot Test + Testcontainers PostgreSQL/pgvector), **595/595** ca Mobile, **17/17** ca Admin unit test và **11/12** ca Playwright E2E. |
 
 ---
 
@@ -227,16 +227,16 @@ npm --prefix frontend-web/admin run test:e2e
 
 | Bộ kiểm thử | Phạm vi kiểm chứng | Kết quả |
 | :--- | :--- | :--- |
-| **Backend (`mvn -B -ntp test`)** | Auth/RBAC, optimistic locking, idempotency, tối ưu Held–Karp, Hybrid RAG & `pgvector`, vòng đời Cloudinary | **629 / 629** đạt |
+| **Backend (`mvn -B -ntp test`)** | Auth/RBAC, optimistic locking, idempotency, tối ưu Held–Karp, Hybrid RAG & `pgvector`, vòng đời Cloudinary | **630 / 630** đạt |
 | **WeGo Admin Unit (`npm test`)** | Cookie `HttpOnly` BFF, CSRF `Origin`, refresh single-flight, xung đột phiên bản, telemetry proxy | **17 / 17** đạt |
-| **WeGo Admin E2E (`test:e2e`)** | Kịch bản quản trị đầu-cuối trên Microsoft Edge (loopback fixture) | **10 / 12** đạt *(2 ca fixture/reload đã ghi nhận)* |
-| **Mobile (`travel-mobile-ui`)** | Logic nghiệp vụ client, hợp đồng API, phiên đăng nhập & luồng UI | **590 / 595** đạt *(5 ca mới cần mock cú pháp Flow của RN trên Node)* |
+| **WeGo Admin E2E (`test:e2e`)** | Kịch bản quản trị đầu-cuối trên Microsoft Edge (loopback fixture) | **11 / 12** đạt *(còn 1 ca timeout reload refresh ở `admin.spec.ts:97`)* |
+| **Mobile (`travel-mobile-ui`)** | Logic nghiệp vụ client, hợp đồng API, phiên đăng nhập & luồng UI | **595 / 595** đạt |
 
 ---
 
 ## 🗺️ Lộ trình phát triển & Giới hạn hiện tại
 
-- **Ngắn hạn:** Khắc phục 2 ca Playwright E2E (mock health check & reload refresh) và tách/mock phụ thuộc RN cho 5 ca kiểm thử tối ưu trên Node; hoàn tất kiểm thử thiết bị thật (GPS, camera, chuyển mạng) với khóa Gemini thật.
+- **Ngắn hạn:** Khắc phục ca Playwright E2E còn lại (`admin.spec.ts:97` — reload refresh token) và hoàn tất kiểm thử thiết bị thật (GPS, camera, chuyển mạng) với khóa Gemini thật.
 - **Trung hạn:** Xác minh tọa độ và giờ mở cửa cho thêm địa điểm ở nhiều tỉnh thành. Bản nháp AI hiện hỗ trợ chuyến đi 1–3 ngày.
 - **Dài hạn:** Bổ sung giám sát độ trễ/lỗi cho các dịch vụ ngoài (Mapbox, Open-Meteo, Gemini, Cloudinary) và thực hiện kiểm thử chịu tải.
 

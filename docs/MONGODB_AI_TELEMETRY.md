@@ -36,12 +36,11 @@ Runtime driver dùng majority+journal write concern. Mongo standalone đủ cho 
 
 ## Chạy local
 
-Root `.env` cần MONGODB_ENABLED=true, MONGO_PORT (mặc định 27018), MONGO_ROOT_USER/PASSWORD, MONGO_APP_USER/PASSWORD, MONGODB_DATABASE và MONGODB_URI. Mẫu trong `.env.example`. Credentials URI phải URL-encode; backend dùng app user, không dùng root. Private credentials local đã được tạo trong `.env` bị gitignore, không ghi vào docs/chat/source.
+Root `.env` cần MONGODB_ENABLED=true, MONGO_PORT (mặc định 27018), MONGO_ROOT_USER/PASSWORD, MONGO_APP_USER/PASSWORD, MONGODB_DATABASE và MONGODB_URI. Mẫu trong `.env.example`. Credentials URI phải URL-encode; backend dùng app user, không dùng root. Đặt thông tin xác thực riêng trong `.env` cục bộ được Git bỏ qua.
 
 ```powershell
-# Từ E:/travel-system
-docker compose up -d --wait mongodb
-./scripts/Start-Dev.ps1 -UsePackagedJar
+# Từ thư mục gốc của repo
+.\scripts\Start-Dev.ps1
 ```
 
 Mongo image 8.0, volume mongo_data riêng, port chỉ bind 127.0.0.1. Init script tạo app user khi volume mới. Đổi password trong env không tự đổi user trong volume đang có; cần updateUser/rotate credentials đúng quy trình. Không xóa volume để sửa lỗi cấu hình. Backup PostgreSQL và MongoDB độc lập; outbox là cầu nối khi đồng bộ gián đoạn.

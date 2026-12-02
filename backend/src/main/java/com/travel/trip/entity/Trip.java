@@ -5,6 +5,8 @@ import com.travel.trip.enums.TripStatus;
 import com.travel.user.entity.User;
 import jakarta.persistence.*;
 import java.time.LocalDate;
+import java.util.UUID;
+
 import lombok.*;
 
 @Entity
@@ -15,6 +17,7 @@ import lombok.*;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Trip extends BaseEntity {
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
@@ -57,7 +60,7 @@ public class Trip extends BaseEntity {
     private String timeZone = "Asia/Ho_Chi_Minh";
 
     @Column(name = "destination_province_id")
-    private java.util.UUID destinationProvinceId;
+    private UUID destinationProvinceId;
 
     @Column(name = "budget_amount")
     private Long budgetAmount;
@@ -72,7 +75,7 @@ public class Trip extends BaseEntity {
     private String notes;
 
     @Column(name = "client_request_id")
-    private java.util.UUID clientRequestId;
+    private UUID clientRequestId;
 
     @Column(name = "create_request_hash", length = 64)
     private String createRequestHash;

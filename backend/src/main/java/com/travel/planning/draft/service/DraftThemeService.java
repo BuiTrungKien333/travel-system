@@ -9,7 +9,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 /**
- * Render only the final schedule. Reusing allocation hints avoids another LLM round trip.
+ * Sinh tiêu đề (chủ đề) và tóm tắt cho từng ngày từ lịch trình đã tối ưu xong.
+ * Tái sử dụng theme/highlight gợi ý từ bước Allocation (sau khi kiểm chứng lại với tags thật) để không tốn thêm lượt gọi LLM.
  */
 @Service
 @Profile({ "dev", "rag-demo", "planning-ai" })
@@ -22,6 +23,8 @@ public class DraftThemeService {
             ThemeHint hint = allocation.themes().get(day.dayIndex());
             boolean useAi = valid(hint, day);
             if (useAi) aiDays++;
+
+            // Chọn tối đa 3 điểm nhấn thực sự có mặt trong ngày để đưa vào câu tóm tắt.
             List<String> names = day.stops().stream()
                 .filter(s -> !useAi || hint.highlights().contains(s.place().placeId())).limit(3).map(s -> s.place().name())
                 .toList();
@@ -31,9 +34,11 @@ public class DraftThemeService {
         String source = aiDays == days.size() ? "AI" : aiDays == 0 ? "FALLBACK" : "AI_WITH_FALLBACK";
         String reason =
             aiDays == days.size() ? null : allocation.reason() == null ? "THEME_HINT_INVALID_FOR_FINAL_SCHEDULE" : allocation.reason();
+
         return new Narration(List.copyOf(result), source, reason);
     }
 
+    /** Kiểm tra theme và highlightRefs AI gợi ý có khớp với các điểm & tags thực tế sau khi tối ưu/sửa lịch hay không. */
     private boolean valid(ThemeHint hint, Day day) {
         if (hint == null || hint.highlights().size() > 3 || hint.highlights().isEmpty() != day.stops().isEmpty()) return false;
         Set<UUID> ids = new HashSet<>();
@@ -64,6 +69,7 @@ public class DraftThemeService {
             case "LOCAL_MARKETS" -> "Khám phá địa phương";
             default -> day.stops().isEmpty() ? "Thời gian tự do" : "Khám phá địa phương";
         };
+
         String summary = names.isEmpty() ? "Chưa xếp điểm tham quan cho ngày này."
             : "Lịch có " + day.stops().size() + " điểm dừng; điểm nhấn: " + String.join(", ", names) + ".";
         return day.narrated("Ngày " + day.dayIndex() + " — " + label, summary, source);

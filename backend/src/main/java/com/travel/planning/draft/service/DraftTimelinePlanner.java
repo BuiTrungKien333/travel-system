@@ -22,7 +22,8 @@ import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 /**
- * Adapts the existing solver/engine without changing legacy itinerary endpoints.
+ * Bộ chuyển đổi giúp tái sử dụng HeldKarpSolver và TimelineEngine cho luồng tạo bản nháp
+ * mà không làm thay đổi các API lịch trình cũ.
  */
 @Component
 @Profile({ "dev", "rag-demo", "planning-ai" })
@@ -37,6 +38,12 @@ public class DraftTimelinePlanner {
         this.mapper = mapper;
     }
 
+    /**
+     * Dựng lịch trình chi tiết cho 1 ngày:
+     * 1) Ghép điểm xuất phát (anchor) và chạy HeldKarpSolver.solveFixedStart() tìm thứ tự tối ưu.
+     * 2) Lần lượt tính timeline từng điểm (chèn BUFFER giữa các điểm và REST sau điểm thứ 2).
+     * 3) Kiểm tra giờ mở/đóng cửa, độ tin cậy tọa độ và cảnh báo nếu vượt quá giờ kết thúc ngày.
+     */
     public Day build(int index, LocalDate date, LocalTime start, LocalTime end, GenerateDraftRequest.Origin origin,
         boolean roundTrip, int restMinutes, int bufferMinutes, List<PlaceCandidate> selected,
         Map<UUID, Place> entities, DraftTravelMatrix travel) {

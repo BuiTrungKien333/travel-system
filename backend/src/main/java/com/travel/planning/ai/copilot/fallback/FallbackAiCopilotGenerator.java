@@ -16,6 +16,7 @@ import org.springframework.stereotype.Component;
 @Component
 @Slf4j(topic = "FALLBACK_AI_COPILOT_GENERATOR")
 public class FallbackAiCopilotGenerator {
+    // Phương án dự phòng khi Gemini không khả dụng: tự tạo lời chào theo thời tiết và tối đa 3 thẻ gợi ý theo quy tắc.
     public AiCopilotAnalysisResult generateFallback(AiCopilotPromptContext context) {
         log.info("[FALLBACK_COPILOT] Generating rule-based caring analysis for destination: {}", context.destination());
 

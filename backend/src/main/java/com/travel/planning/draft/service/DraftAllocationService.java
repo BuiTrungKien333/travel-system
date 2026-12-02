@@ -8,15 +8,18 @@ import com.travel.planning.draft.model.DraftAllocation;
 import com.travel.planning.draft.model.DraftLimits;
 import com.travel.planning.draft.provider.GeminiDraftClient;
 import com.travel.planning.retrieval.model.PlaceCandidate;
+import org.springframework.context.annotation.Profile;
+import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
 import java.util.*;
 
-import org.springframework.context.annotation.Profile;
-import org.springframework.stereotype.Service;
-
+/**
+ * Phân bổ danh sách địa điểm ứng viên vào từng ngày của chuyến đi.
+ * Ưu tiên dùng Gemini để gom nhóm theo sở thích/vị trí; nếu AI lỗi hoặc trả sai schema thì tự động fallback sang rule-based.
+ */
 @Service
-@Profile({ "dev", "rag-demo", "planning-ai" })
+@Profile({"dev", "rag-demo", "planning-ai"})
 public class DraftAllocationService {
     private final GeminiDraftClient client;
 
@@ -29,15 +32,23 @@ public class DraftAllocationService {
             return client.allocate(candidates, required, intent, startDate);
         } catch (AppException ex) {
             String reason = ex instanceof AiCallFailure failure ? failure.reason()
-                : ex.getErrorCode() == ErrorCode.AI_VALIDATION_FAILED ? "INVALID_RESPONSE" : "AI_UNAVAILABLE";
+                    : ex.getErrorCode() == ErrorCode.AI_VALIDATION_FAILED ? "INVALID_RESPONSE" : "AI_UNAVAILABLE";
+
             return new DraftAllocation(fallback(candidates, required, intent), Map.of(), "RULE_BASED_FALLBACK", reason);
         }
     }
 
+    /**
+     * Fallback khi AI không khả dụng:
+     * - Xếp các điểm bắt buộc (required) trước, sau đó mới đến điểm khớp sở thích (interests).
+     * - Giới hạn mềm theo nhịp độ (RELAXED=3, BALANCED=4, ACTIVE=5) và luôn chọn ngày đang ít tải thời gian nhất.
+     */
     private List<List<UUID>> fallback(List<PlaceCandidate> candidates, Set<UUID> required, TravelIntent intent) {
         List<List<UUID>> groups = new ArrayList<>();
         int[] load = new int[intent.numberOfDays()];
-        for (int i = 0; i < load.length; i++) groups.add(new ArrayList<>());
+        for (int i = 0; i < load.length; i++)
+            groups.add(new ArrayList<>());
+
         List<PlaceCandidate> ranked = new ArrayList<>(candidates);
         ranked.sort(Comparator.comparing(p -> !required.contains(p.placeId())));
         int target = "RELAXED".equals(intent.travelPace()) ? 3 : "ACTIVE".equals(intent.travelPace()) ? 5 : 4;
@@ -49,8 +60,8 @@ public class DraftAllocationService {
 
             for (int day = 0; day < load.length; day++) {
                 if (
-                    groups.get(day).size() < DraftLimits.MAX_STOPS_PER_DAY &&
-                    (mandatory || groups.get(day).size() < target) && (best < 0 || load[day] < load[best])
+                        groups.get(day).size() < DraftLimits.MAX_STOPS_PER_DAY &&
+                                (mandatory || groups.get(day).size() < target) && (best < 0 || load[day] < load[best])
                 ) best = day;
             }
 

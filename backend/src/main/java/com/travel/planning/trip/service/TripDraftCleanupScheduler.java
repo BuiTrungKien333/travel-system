@@ -1,9 +1,11 @@
 package com.travel.planning.trip.service;
 
 import com.travel.planning.trip.repository.TripDraftRepository;
+
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Profile;
@@ -21,9 +23,9 @@ public class TripDraftCleanupScheduler {
     private final int retentionDays;
 
     public TripDraftCleanupScheduler(
-        TripDraftRepository drafts,
-        Clock clock,
-        @Value("${application.planning.draft-retention-days:7}") int retentionDays
+            TripDraftRepository drafts,
+            Clock clock,
+            @Value("${application.planning.draft-retention-days:7}") int retentionDays
     ) {
         if (retentionDays < 1 || retentionDays > 365) {
             throw new IllegalArgumentException("Draft retentionDays must be between 1 and 365");
@@ -34,8 +36,12 @@ public class TripDraftCleanupScheduler {
         this.retentionDays = retentionDays;
     }
 
+    /**
+     * Tác vụ chạy nền định kỳ để xóa các bản nháp đã hết hạn và chưa được apply
+     * (mặc định giữ 7 ngày, xóa theo lô tối đa 500 bản ghi mỗi lượt để tránh nặng DB).
+     */
     @Scheduled(fixedDelayString = "${application.planning.draft-cleanup-delay-ms:3600000}",
-        initialDelayString = "${application.planning.draft-cleanup-initial-delay-ms:120000}")
+            initialDelayString = "${application.planning.draft-cleanup-initial-delay-ms:120000}")
     public void cleanExpired() {
         try {
             Instant cutoff = clock.instant().minus(Duration.ofDays(retentionDays));

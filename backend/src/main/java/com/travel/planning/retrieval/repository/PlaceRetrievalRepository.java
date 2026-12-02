@@ -45,7 +45,9 @@ public class PlaceRetrievalRepository {
     }
 
     public List<PlaceCandidate> catalog(String provinceCode) {
-        if (provinceCode == null || provinceCode.isBlank()) return List.of();
+        if (provinceCode == null || provinceCode.isBlank())
+            return List.of();
+
         return jdbc.query(CATALOG + " AND province.code = ? ORDER BY p.name", this::map, provinceCode);
     }
 
@@ -58,6 +60,7 @@ public class PlaceRetrievalRepository {
         if (provinceId == null) return null;
         String sql = "SELECT code FROM provinces WHERE id = ? AND code ~ '^[0-9]{2}$'";
         List<String> codes = jdbc.query(sql, (rs, row) -> rs.getString("code"), provinceId);
+
         return codes.isEmpty() ? null : codes.getFirst();
     }
 
@@ -81,6 +84,10 @@ public class PlaceRetrievalRepository {
         return semantic(vector, model, null);
     }
 
+    /**
+     * Tìm kiếm ngữ nghĩa bằng pgvector cosine distance (<=>), giới hạn 40 ứng viên.
+     * Bắt buộc khớp e.model và e.content_hash = HASH để loại bỏ embedding lỗi thời khi mô tả đổi.
+     */
     public List<UUID> semantic(float[] vector, String model, String provinceCode) {
         boolean hasProvince = provinceCode != null && !provinceCode.isBlank();
         String provinceFilter = hasProvince ? " AND province.code = ?" : "";
@@ -104,6 +111,10 @@ public class PlaceRetrievalRepository {
         return lexical(query, null);
     }
 
+    /**
+     * Tìm kiếm từ khóa bằng PostgreSQL Full-Text Search (unaccent hỗ trợ tiếng Việt không dấu/có dấu),
+     * xếp hạng theo ts_rank giảm dần, giới hạn 40 ứng viên.
+     */
     public List<UUID> lexical(String query, String provinceCode) {
         boolean hasProvince = provinceCode != null && !provinceCode.isBlank();
         String provinceFilter = hasProvince ? " AND province.code = ?" : "";
@@ -129,6 +140,7 @@ public class PlaceRetrievalRepository {
         return count != null && count > 0;
     }
 
+    // Lưu hoặc cập nhật vector embedding theo cặp (place_id, model) kèm SHA-256 content_hash.
     public boolean saveEmbedding(PlaceCandidate place, String model, float[] vector) {
         String contentHash = hash(place);
         String sql = """

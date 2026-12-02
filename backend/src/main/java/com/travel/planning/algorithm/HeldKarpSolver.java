@@ -4,7 +4,9 @@ import com.travel.common.exception.AppException;
 import com.travel.common.exception.ErrorCode;
 import com.travel.place.entity.Place;
 import com.travel.planning.algorithm.model.*;
+
 import java.util.*;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -64,31 +66,39 @@ public class HeldKarpSolver {
         log.debug("[HELD_KARP] Starting Held-Karp solver for N={}, roundTrip={}", n, request.isRoundTrip());
 
         List<Integer> optimalPathIndices = solvePath(dist, request.getStartPlaceId() != null || request.isRoundTrip(),
-            request.isRoundTrip(), fixedEndIndex);
+                request.isRoundTrip(), fixedEndIndex);
 
         return buildTspResult(places, optimalPathIndices, dist, request.isRoundTrip());
     }
 
-    /** Minimize directed road costs with a fixed first node and an optional fixed terminal. */
+    /**
+     * Minimize directed road costs with a fixed first node and an optional fixed terminal.
+     */
+    // Tối ưu lộ trình từ ma trận chi phí có hướng (Mapbox), cố định điểm đầu 0 và tùy chọn điểm cuối.
     public List<Integer> solveFixedStart(double[][] costs, Integer fixedEndIndex) {
-        if (
-            costs == null || costs.length < 2 || costs.length > MAX_LOCATIONS ||
-            (fixedEndIndex != null && (fixedEndIndex <= 0 || fixedEndIndex >= costs.length))
-        ) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
+        if (costs == null || costs.length < 2 || costs.length > MAX_LOCATIONS ||
+                        (fixedEndIndex != null && (fixedEndIndex <= 0 || fixedEndIndex >= costs.length)))
+            throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
         int n = costs.length;
 
         for (double[] row : costs) {
-            if (row == null || row.length != n) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
-            for (double value : row) if (Double.isNaN(value) || value < 0) throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
+            if (row == null || row.length != n)
+                throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
+
+            for (double value : row)
+                if (Double.isNaN(value) || value < 0)
+                    throw new AppException(ErrorCode.INVALID_TSP_LOCATIONS);
         }
 
         var path = solvePath(costs, true, false, fixedEndIndex);
         if (path.size() != n || path.getFirst() != 0 || new HashSet<>(path).size() != n) throw new AppException(
-            ErrorCode.RESOURCE_NOT_FOUND
+                ErrorCode.RESOURCE_NOT_FOUND
         );
-        for (int i = 1; i < n; i++) if (!Double.isFinite(costs[path.get(i - 1)][path.get(i)])) throw new AppException(
-            ErrorCode.RESOURCE_NOT_FOUND
-        );
+
+        for (int i = 1; i < n; i++)
+            if (!Double.isFinite(costs[path.get(i - 1)][path.get(i)])) throw new AppException(
+                    ErrorCode.RESOURCE_NOT_FOUND
+            );
         return path;
     }
 
@@ -101,8 +111,9 @@ public class HeldKarpSolver {
         double[] dp = new double[totalSubsets * n];
         byte[] parent = new byte[dp.length];
         Arrays.fill(dp, Double.POSITIVE_INFINITY);
-        Arrays.fill(parent, (byte) - 1);
+        Arrays.fill(parent, (byte) -1);
 
+        // Khởi tạo trạng thái cơ sở: nếu cố định điểm đầu thì chỉ bắt đầu từ đỉnh 0 (mask = 1)
         if (startFixed) {
             dp[n] = 0.0; // mask = 1, node = 0
         } else {
@@ -111,6 +122,8 @@ public class HeldKarpSolver {
             }
         }
 
+        // Quy hoạch động bitmask O(n^2 * 2^n): từ tập đỉnh đã thăm (mask) kết thúc tại u, thử đi tiếp tới v\
+        // newCost = dp[mask][u] + dist[u][v]
         for (int mask = 1; mask < totalSubsets; mask++) {
             int row = mask * n;
             for (int u = 0; u < n; u++) {
@@ -132,7 +145,7 @@ public class HeldKarpSolver {
 
         int fullMask = totalSubsets - 1;
         return roundTrip ? reconstructRoundTripPath(n, fullMask, dp, parent, dist)
-            : reconstructOneWayPath(n, fullMask, dp, parent, fixedEndIndex);
+                : reconstructOneWayPath(n, fullMask, dp, parent, fixedEndIndex);
     }
 
     private List<Place> arrangePlacesWithStartNode(List<Place> originalPlaces, UUID startPlaceId) {
@@ -240,32 +253,30 @@ public class HeldKarpSolver {
             double legDistance = dist[fromIdx][toIdx];
             long legDuration = DistanceCalculator.calculateDurationSeconds(legDistance);
 
-            legs.add(
-                RouteLeg.builder().fromPlace(places.get(fromIdx)).toPlace(places.get(toIdx)).distanceMeters(legDistance)
-                    .durationSeconds(legDuration).build()
-            );
+            legs.add(RouteLeg.builder().fromPlace(places.get(fromIdx)).toPlace(places.get(toIdx)).distanceMeters(legDistance)
+                            .durationSeconds(legDuration).build());
 
             totalDistance += legDistance;
             totalDuration += legDuration;
         }
 
         return TspResult.builder().orderedPlaces(orderedPlaces).totalDistanceMeters(totalDistance)
-            .totalDurationSeconds(totalDuration).legs(legs).roundTrip(isRoundTrip).build();
+                .totalDurationSeconds(totalDuration).legs(legs).roundTrip(isRoundTrip).build();
     }
 
     private TspResult handleSinglePlace(Place place, boolean isRoundTrip) {
         List<Place> ordered = isRoundTrip ? List.of(place, place) : List.of(place);
         List<RouteLeg> legs = isRoundTrip
-            ? List.of(RouteLeg.builder().fromPlace(place).toPlace(place).distanceMeters(0.0).durationSeconds(0L).build())
-            : List.of();
+                ? List.of(RouteLeg.builder().fromPlace(place).toPlace(place).distanceMeters(0.0).durationSeconds(0L).build())
+                : List.of();
 
         return TspResult.builder().orderedPlaces(ordered).totalDistanceMeters(0.0).totalDurationSeconds(0L).legs(legs)
-            .roundTrip(isRoundTrip).build();
+                .roundTrip(isRoundTrip).build();
     }
 
     private TspResult handleTwoPlaces(Place p0, Place p1, boolean isRoundTrip, Integer fixedEndIndex) {
         double dist = DistanceCalculator.calculateDistanceMeters(p0.getLatitude(), p0.getLongitude(), p1.getLatitude(),
-            p1.getLongitude());
+                p1.getLongitude());
         long dur = DistanceCalculator.calculateDurationSeconds(dist);
 
         if (fixedEndIndex != null && fixedEndIndex == 0) {
@@ -277,16 +288,16 @@ public class HeldKarpSolver {
 
         if (isRoundTrip) {
             return TspResult.builder().orderedPlaces(List.of(p0, p1, p0)).totalDistanceMeters(dist * 2.0)
-                .totalDurationSeconds(dur * 2).legs(
-                List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build(),
-                    RouteLeg.builder().fromPlace(p1).toPlace(p0).distanceMeters(dist).durationSeconds(dur).build())
-            )
-                .roundTrip(true).build();
+                    .totalDurationSeconds(dur * 2).legs(
+                            List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build(),
+                                    RouteLeg.builder().fromPlace(p1).toPlace(p0).distanceMeters(dist).durationSeconds(dur).build())
+                    )
+                    .roundTrip(true).build();
         } else {
             return TspResult.builder().orderedPlaces(List.of(p0, p1)).totalDistanceMeters(dist)
-                .totalDurationSeconds(dur)
-                .legs(List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build()))
-                .roundTrip(false).build();
+                    .totalDurationSeconds(dur)
+                    .legs(List.of(RouteLeg.builder().fromPlace(p0).toPlace(p1).distanceMeters(dist).durationSeconds(dur).build()))
+                    .roundTrip(false).build();
         }
     }
 }

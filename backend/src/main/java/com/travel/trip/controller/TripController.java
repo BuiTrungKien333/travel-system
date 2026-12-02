@@ -42,6 +42,7 @@ import org.springframework.web.bind.annotation.RestController;
 @Tag(name = "Trips", description = "Private trips and their place lists")
 @SecurityRequirement(name = "bearerAuth")
 public class TripController {
+
     private final TripCrudService tripCrudService;
     private final TripService tripPlacesService;
 

@@ -6,24 +6,27 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.travel.common.exception.AppException;
 import com.travel.common.exception.ErrorCode;
 import com.travel.planning.ai.intent.model.TravelIntent;
+
 import java.time.LocalTime;
 import java.util.Arrays;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
+
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 
 @Component
-@Profile({ "dev", "rag-demo", "planning-ai" })
+@Profile({"dev", "rag-demo", "planning-ai"})
 public class TravelIntentValidator {
+
     public static final Set<String> TAGS = Set.of("MUSEUM", "HISTORY", "CULTURE", "ART", "LOCAL", "MARKET", "SHOPPING",
-        "BEACH", "SCENERY", "RELAX", "OUTDOOR", "PARK", "ARCHITECTURE", "TEMPLE");
+            "BEACH", "SCENERY", "RELAX", "OUTDOOR", "PARK", "ARCHITECTURE", "TEMPLE");
 
     private static final Set<String> ARRAYS = Set.of("interests", "excludedTags", "mustVisitNames", "excludedPlaceNames");
 
     private static final Set<String> FIELDS = Set.of("destination", "numberOfDays", "interests", "excludedTags",
-        "dailyStartTime", "dailyEndTime", "travelPace", "mustVisitNames", "excludedPlaceNames");
+            "dailyStartTime", "dailyEndTime", "travelPace", "mustVisitNames", "excludedPlaceNames");
 
     private final ObjectMapper mapper;
 
@@ -31,6 +34,10 @@ public class TravelIntentValidator {
         this.mapper = mapper;
     }
 
+    /**
+     * Kiểm tra nghiêm ngặt JSON do Gemini trả về:
+     * đúng số trường (9 field + evidence), không dư token, giới hạn mảng <= 10, chuỗi <= 160 ký tự và khớp tag cho phép.
+     */
     public TravelIntent validate(String json, String source) {
         try {
             JsonNode root = mapper.reader().with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS).readTree(json);
@@ -68,10 +75,7 @@ public class TravelIntentValidator {
 
                     supplied = !value.isEmpty();
                 } else if (field.equals("numberOfDays")) {
-                    if (
-                        !value.isNull() &&
-                        (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1 || value.intValue() > 30)
-                    ) {
+                    if (!value.isNull() && (!value.isIntegralNumber() || !value.canConvertToInt() || value.intValue() < 1 || value.intValue() > 30)) {
                         throw invalid();
                     }
 
@@ -109,8 +113,8 @@ public class TravelIntentValidator {
             }
 
             return new TravelIntent(intent.destination(), intent.numberOfDays(), unique(intent.interests()),
-                unique(intent.excludedTags()), intent.dailyStartTime(), intent.dailyEndTime(), intent.travelPace(),
-                unique(intent.mustVisitNames()), unique(intent.excludedPlaceNames()), intent.evidence());
+                    unique(intent.excludedTags()), intent.dailyStartTime(), intent.dailyEndTime(), intent.travelPace(),
+                    unique(intent.mustVisitNames()), unique(intent.excludedPlaceNames()), intent.evidence());
         } catch (AppException ex) {
             throw ex;
         } catch (Exception ex) {

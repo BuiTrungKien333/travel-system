@@ -45,6 +45,10 @@ public class GeminiEmbeddingClient {
         this.client = RestClient.builder().requestFactory(new AiDeadlineRequestFactory(context, properties)).build();
     }
 
+    /**
+     * Gọi Gemini API sinh vector 768 chiều (có deadline và retry).
+     * Phân biệt taskType: RETRIEVAL_DOCUMENT khi lập chỉ mục, RETRIEVAL_QUERY khi truy vấn.
+     */
     public float[] embed(String text, boolean document) {
         try (var scope = context.ensure()) {
             if (properties.getApiKey() == null || properties.getApiKey().isBlank()) {

@@ -9,10 +9,12 @@ import com.travel.maps.dto.PlaceSearchResult;
 import com.travel.maps.dto.RoutePoint;
 import com.travel.maps.dto.RouteRequest;
 import com.travel.maps.dto.RouteResponse;
+
 import java.net.URI;
 import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
+
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -29,9 +31,9 @@ public class GeoapifyMapsService {
     private final RestClient client;
 
     public GeoapifyMapsService(
-        @Value("${application.maps.geoapify.api-key:}") String apiKey,
-        @Value("${application.maps.geoapify.timeout-seconds:10}") int timeoutSeconds,
-        ObjectMapper mapper
+            @Value("${application.maps.geoapify.api-key:}") String apiKey,
+            @Value("${application.maps.geoapify.timeout-seconds:10}") int timeoutSeconds,
+            ObjectMapper mapper
     ) {
         this.apiKey = apiKey;
         this.mapper = mapper;
@@ -44,12 +46,12 @@ public class GeoapifyMapsService {
     public List<PlaceSearchResult> search(String query, Double latitude, Double longitude, Integer radiusMeters) {
         requireConfigured();
         UriComponentsBuilder uri = UriComponentsBuilder.fromUriString("https://api.geoapify.com/v1/geocode/search")
-            .queryParam("text", query.trim()).queryParam("format", "json").queryParam("limit", 15).queryParam("lang", "vi")
-            .queryParam("filter", "countrycode:vn").queryParam("apiKey", apiKey);
+                .queryParam("text", query.trim()).queryParam("format", "json").queryParam("limit", 15).queryParam("lang", "vi")
+                .queryParam("filter", "countrycode:vn").queryParam("apiKey", apiKey);
 
         if (latitude != null && longitude != null) {
             String bias = radiusMeters == null ? "proximity:" + longitude + "," + latitude
-                : "circle:" + longitude + "," + latitude + "," + radiusMeters;
+                    : "circle:" + longitude + "," + latitude + "," + radiusMeters;
             uri.queryParam("bias", bias);
         }
 
@@ -63,8 +65,8 @@ public class GeoapifyMapsService {
                 if (!StringUtils.hasText(name)) name = text(match, "address_line1");
                 if (!StringUtils.hasText(name)) name = text(match, "formatted");
                 results.add(
-                    new PlaceSearchResult(text(match, "place_id"), name, text(match, "formatted"), number(match, "lat"),
-                        number(match, "lon"), text(match, "result_type"))
+                        new PlaceSearchResult(text(match, "place_id"), name, text(match, "formatted"), number(match, "lat"),
+                                number(match, "lon"), text(match, "result_type"))
                 );
             }
         }
@@ -79,20 +81,21 @@ public class GeoapifyMapsService {
         if (request.intermediates() != null) points.addAll(request.intermediates());
         points.add(request.destination());
         String waypoints = points.stream().map(point -> point.latitude() + "," + point.longitude())
-            .collect(java.util.stream.Collectors.joining("|"));
+                .collect(java.util.stream.Collectors.joining("|"));
+
         JsonNode response = fetch(
-            UriComponentsBuilder.fromUriString("https://api.geoapify.com/v1/routing").queryParam("waypoints", waypoints)
-                .queryParam("mode", toGeoapifyMode(request.travelMode())).queryParam("details", "polyline5")
-                .queryParam("format", "json").queryParam("units", "metric").queryParam("apiKey", apiKey).build().encode()
-                .toUri()
+                UriComponentsBuilder.fromUriString("https://api.geoapify.com/v1/routing").queryParam("waypoints", waypoints)
+                        .queryParam("mode", toGeoapifyMode(request.travelMode())).queryParam("details", "polyline5")
+                        .queryParam("format", "json").queryParam("units", "metric").queryParam("apiKey", apiKey).build().encode()
+                        .toUri()
         );
         JsonNode route = response == null ? null : response.path("results").path(0);
         if (route == null || route.isMissingNode()) throw new ResponseStatusException(
-            HttpStatus.NOT_FOUND,
-            "No route found for these points"
+                HttpStatus.NOT_FOUND,
+                "No route found for these points"
         );
         return new RouteResponse(route.path("distance").asInt(), route.path("time").asLong(), text(route, "polyline5"),
-            "geoapify-routing");
+                "geoapify-routing");
     }
 
     private JsonNode fetch(URI uri) {
@@ -113,8 +116,8 @@ public class GeoapifyMapsService {
 
     private void requireConfigured() {
         if (!StringUtils.hasText(apiKey)) throw new ResponseStatusException(
-            HttpStatus.SERVICE_UNAVAILABLE,
-            "Places and routing are not configured"
+                HttpStatus.SERVICE_UNAVAILABLE,
+                "Places and routing are not configured"
         );
     }
 

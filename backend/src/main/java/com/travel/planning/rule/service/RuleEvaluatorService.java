@@ -17,6 +17,10 @@ import org.springframework.stereotype.Service;
 public class RuleEvaluatorService {
     private final List<ScheduleRuleChecker> ruleCheckers;
 
+    /**
+     * Chạy lần lượt các ScheduleRuleChecker (giờ mở cửa, thời tiết, chuyển chặng, khoảng nghỉ 6h)
+     * trong try-catch độc lập. Nếu lịch sạch lỗi -> không gọi AI Copilot (tốn 0 token).
+     */
     public ItineraryEvaluationResult evaluateItinerary(List<ScheduleItemContext> items) {
         if (items == null || items.isEmpty()) {
             log.info("[RULE_EVALUATOR] Empty schedule items received. Returning all clear.");

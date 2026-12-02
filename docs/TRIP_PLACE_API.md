@@ -1,8 +1,6 @@
 # Trip & Trip Place API
 
-Các endpoint yêu cầu `Authorization: Bearer <accessToken>`. Backend xác định người dùng từ JWT và xác định chuyến đi qua `tripId` trong URL.
-
-Khi chạy bằng `./scripts/Start-Dev.ps1`, dùng `http://localhost:18081/api/v1` làm base URL. Nếu chạy backend trên cổng khác, thay cổng trong URL hoặc biến `baseUrl` của Postman cho khớp.
+Base URL: `http://localhost:8080/api/v1`. Các endpoint yêu cầu `Authorization: Bearer <accessToken>`; user được xác định từ JWT. Không truyền `userId` để chọn chủ sở hữu. `tripId` trong path là nguồn xác định Trip; body `tripId` không được dùng thay thế.
 
 Contract này bổ sung triển khai cho [Phase 8 — 8C](phase-8/PHASE_8_API_BACKEND_SERVICE_DESIGN.md#8c--trip--place-api). OpenAPI từ backend là tài liệu schema đang chạy; collection bên dưới là ví dụ và kiểm tra hành vi, không thay đổi binding/workspace Postman.
 

@@ -36,15 +36,13 @@ Runtime driver dùng majority+journal write concern. Mongo standalone đủ cho 
 
 ## Chạy local
 
-Để dùng MongoDB do Docker Compose khởi động, đặt `MONGODB_ENABLED=true` rồi điền `MONGO_ROOT_PASSWORD` và `MONGO_APP_PASSWORD` trong `.env` ở thư mục gốc. Xem tên các biến trong [mẫu cấu hình](../.env.example).
-
-Chạy script từ thư mục gốc của repo. Script khởi động PostgreSQL và MongoDB trước khi chạy backend:
+Để bật MongoDB local, đặt `MONGODB_ENABLED=true` và điền `MONGO_ROOT_PASSWORD`, `MONGO_APP_PASSWORD` trong `.env` ở thư mục gốc. `Start-Dev.ps1` tự mã hóa mật khẩu ứng dụng trong URI và mặc định dùng cổng `27018`, database `wego_telemetry`. Nếu đã có `MONGODB_URI`, script dùng URI đó. Khi chạy trực tiếp từ IDE, khai báo URI của app user. [Mẫu cấu hình](../.env.example)
 
 ```powershell
-./scripts/Start-Dev.ps1
+# Từ E:/travel-system
+docker compose up -d --wait mongodb
+./scripts/Start-Dev.ps1 -UsePackagedJar
 ```
-
-Khi chưa có `MONGODB_URI`, script tạo URI, mã hóa thông tin đăng nhập của app user và dùng mặc định cổng `27018`, database `wego_telemetry`. Nếu dùng MongoDB có sẵn, khai báo `MONGODB_URI` của app user. Đây cũng là URI cần khai báo khi khởi chạy backend trực tiếp từ IDE.
 
 Mongo image 8.0, volume mongo_data riêng, port chỉ bind 127.0.0.1. Init script tạo app user khi volume mới. Đổi password trong env không tự đổi user trong volume đang có; cần updateUser/rotate credentials đúng quy trình. Không xóa volume để sửa lỗi cấu hình. Backup PostgreSQL và MongoDB độc lập; outbox là cầu nối khi đồng bộ gián đoạn.
 

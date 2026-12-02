@@ -94,15 +94,4 @@ Cả ba lần sau đều READY_WITH_WARNINGS, hai ngày; THEMES=AI/attempts=0 v�
 
 ## Chạy lại
 
-Dừng backend cũ trước khi chạy lại. Nếu còn kết quả build từ trước khi đổi package, mở PowerShell tại thư mục gốc của repo và dọn kết quả build:
-
-```powershell
-Push-Location ./backend
-try {
-    ./mvnw.cmd clean
-} finally {
-    Pop-Location
-}
-```
-
-Từ thư mục gốc, chạy `./scripts/Start-RagDemo.ps1` rồi gửi lại request Postman. Xem `executionReport.stages[].elapsedMillis` để đọc thời gian từng bước. Dùng thời gian của cả request khi so sánh độ trễ tổng thể, vì một số bước chạy song song.
+Dừng backend cũ. Sau thay đổi package, chạy `backend/mvnw.cmd clean` một lần nếu đang dùng output build cũ, rồi chạy `./scripts/Start-RagDemo.ps1` như trước. Body Postman hiện có không cần đổi. Đo latency thực tế bằng executionReport.stages[].elapsedMillis; kết quả còn phụ thuộc model, mạng, retry và provider.

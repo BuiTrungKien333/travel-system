@@ -11,7 +11,7 @@
 [![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17%20%2B%20pgvector-336791?style=flat-square&logo=postgresql&logoColor=white)](https://www.postgresql.org/)
 [![Next.js](https://img.shields.io/badge/WeGo%20Admin-Next.js-000000?style=flat-square&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
 [![Expo](https://img.shields.io/badge/Mobile-Expo%20SDK%2057-000020?style=flat-square&logo=expo&logoColor=white)](https://github.com/BuiTrungKien333/travel-mobile-ui)
-[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-629%20Passing-21B5C3?style=flat-square&logo=junit5&logoColor=white)](#-testing--quality)
+[![Backend Tests](https://img.shields.io/badge/Backend%20Tests-630%20Passing-21B5C3?style=flat-square&logo=junit5&logoColor=white)](#-testing--quality)
 
 **English** · [Tiếng Việt](./README.vi.md)
 
@@ -81,11 +81,11 @@ WeGo goes beyond standard CRUD by implementing production-oriented algorithms, f
 
 | Area | Engineering Implementation |
 | :--- | :--- |
-| **🗺️ Exact Route Optimization (`Held–Karp DP`)** | Solves daily stop sequencing in $O(n^2 \cdot 2^n)$ (up to 16 stops) over real road-duration matrices from **Mapbox Matrix API**. Locks already checked-in stops as a fixed prefix and only proposes a new order when neither total travel time nor distance increases. |
-| **🤖 Catalog-grounded Hybrid RAG** | Combines PostgreSQL 17 Full-Text Search (`unaccent` + `websearch_to_tsquery`) with `pgvector` cosine similarity (`768-dim` Gemini embeddings), merged via **Reciprocal Rank Fusion ($k=60$)**. Validates `SHA-256` `content_hash` to ignore stale embeddings and gracefully degrades to lexical search if Gemini is unavailable. |
-| **🛡️ Itinerary Rule Engine & AI Copilot** | Evaluates single-day and multi-day schedules against opening hours, outdoor weather hazards (**Open-Meteo**), tight transit buffers, and 6-hour inter-day rest rules before generating contextual adjustments (with deterministic rule-based fallback). |
-| **🔒 Concurrency & Reliability Patterns** | Enforces **Optimistic Locking** (`version` + itinerary timestamp checks) on trip mutations, **Transactional Outbox** for async AI telemetry sync to MongoDB, idempotent trip completion, `upload_hash` media deduplication, and durable Cloudinary deletion receipts (`media_deletions`) with retry. |
-| **🧪 Automated Verification** | Verified with **629/629** passing Backend tests (JUnit + Spring Boot Test + Testcontainers PostgreSQL/pgvector), **590+** Mobile tests, **17/17** Admin unit tests, and Playwright E2E coverage. |
+| **Exact Route Optimization (`Held–Karp DP`)** | Solves daily stop sequencing in $O(n^2 \cdot 2^n)$ (up to 16 stops) over real road-duration matrices from **Mapbox Matrix API**. Locks already checked-in stops as a fixed prefix and only proposes a new order when neither total travel time nor distance increases. |
+| **Catalog-grounded Hybrid RAG** | Combines PostgreSQL 17 Full-Text Search (`unaccent` + `websearch_to_tsquery`) with `pgvector` cosine similarity (`768-dim` Gemini embeddings), merged via **Reciprocal Rank Fusion ($k=60$)**. Validates `SHA-256` `content_hash` to ignore stale embeddings and gracefully degrades to lexical search if Gemini is unavailable. |
+| **Itinerary Rule Engine & AI Copilot** | Evaluates single-day and multi-day schedules against opening hours, outdoor weather hazards (**Open-Meteo**), tight transit buffers, and 6-hour inter-day rest rules before generating contextual adjustments (with deterministic rule-based fallback). |
+| **Concurrency & Reliability Patterns** | Enforces **Optimistic Locking** (`version` + itinerary timestamp checks) on trip mutations, **Transactional Outbox** for async AI telemetry sync to MongoDB, idempotent trip completion, `upload_hash` media deduplication, and durable Cloudinary deletion receipts (`media_deletions`) with retry. |
+| **Automated Verification** | Verified with **630/630** passing Backend tests (JUnit + Spring Boot Test + Testcontainers PostgreSQL/pgvector), **595/595** Mobile tests, **17/17** Admin unit tests, and **11/12** Playwright E2E coverage. |
 
 ---
 
@@ -227,16 +227,16 @@ npm --prefix frontend-web/admin run test:e2e
 
 | Suite | Scope | Result |
 | :--- | :--- | :--- |
-| **Backend (`mvn -B -ntp test`)** | Auth/RBAC, optimistic locking, idempotency, Held–Karp optimality, Hybrid RAG & `pgvector`, Cloudinary lifecycle | **629 / 629** passing |
+| **Backend (`mvn -B -ntp test`)** | Auth/RBAC, optimistic locking, idempotency, Held–Karp optimality, Hybrid RAG & `pgvector`, Cloudinary lifecycle | **630 / 630** passing |
 | **WeGo Admin Unit (`npm test`)** | BFF `HttpOnly` cookies, CSRF `Origin`, single-flight refresh, version conflicts, telemetry proxy | **17 / 17** passing |
-| **WeGo Admin E2E (`test:e2e`)** | End-to-end admin workflows on Microsoft Edge (loopback fixture) | **10 / 12** passing *(2 tracked fixture/reload issues)* |
-| **Mobile (`travel-mobile-ui`)** | Client domain logic, API contracts, auth session & UI flows | **590 / 595** passing *(5 new tests need RN Flow stub in Node)* |
+| **WeGo Admin E2E (`test:e2e`)** | End-to-end admin workflows on Microsoft Edge (loopback fixture) | **11 / 12** passing *(1 reload refresh timeout in `admin.spec.ts:97`)* |
+| **Mobile (`travel-mobile-ui`)** | Client domain logic, API contracts, auth session & UI flows | **595 / 595** passing |
 
 ---
 
 ## 🗺️ Roadmap & Known Limitations
 
-- **Near-term:** Resolve the remaining 2 Playwright fixture/reload E2E checks and stub RN Flow imports for the 5 Node-based mobile optimization tests; complete full physical-device QA (GPS, camera, network handoff) with live Gemini keys.
+- **Near-term:** Resolve the remaining Playwright reload refresh E2E check (`admin.spec.ts:97`) and complete full physical-device QA (GPS, camera, network handoff) with live Gemini keys.
 - **Mid-term:** Verify opening hours and coordinates across more provinces. AI drafts currently support trips of 1–3 days.
 - **Long-term:** Add external API latency/error observability (Mapbox, Open-Meteo, Gemini, Cloudinary) and conduct load testing.
 
@@ -250,6 +250,6 @@ npm --prefix frontend-web/admin run test:e2e
 
 ## 📬 Author & Contact
 
-- **Author:** Các thành viên N10 môn Lập trình WWW (Java)
+- **Author:** Members of the N10 group for The WWW Programming (Java) course
 - **University:** Industrial University of Ho Chi Minh City (IUH)
 - **Related Repository:** [WeGo Mobile & Expo Web App](https://github.com/BuiTrungKien333/travel-mobile-ui)

@@ -7,11 +7,13 @@ import com.travel.common.exception.ErrorCode;
 import com.travel.maps.dto.NavigationRequest.Position;
 import com.travel.maps.dto.NavigationRequest.Vehicle;
 import com.travel.maps.dto.NavigationResponse.*;
+
 import java.time.Duration;
 import java.net.SocketTimeoutException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
+
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,7 +28,8 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Service
 @Slf4j
 public class GeoapifyNavigationClient {
-    public record Candidate(double distanceMeters, double durationSeconds, List<Leg> legs) {}
+    public record Candidate(double distanceMeters, double durationSeconds, List<Leg> legs) {
+    }
 
     private final String apiKey, baseUrl;
     private final ObjectMapper json;
@@ -34,10 +37,10 @@ public class GeoapifyNavigationClient {
 
     @Autowired
     public GeoapifyNavigationClient(
-        @Value("${application.maps.geoapify.api-key:}") String apiKey,
-        @Value("${application.maps.geoapify.base-url:https://api.geoapify.com}") String baseUrl,
-        @Value("${application.maps.geoapify.timeout-seconds:10}") int timeout,
-        ObjectMapper json) {
+            @Value("${application.maps.geoapify.api-key:}") String apiKey,
+            @Value("${application.maps.geoapify.base-url:https://api.geoapify.com}") String baseUrl,
+            @Value("${application.maps.geoapify.timeout-seconds:10}") int timeout,
+            ObjectMapper json) {
         this(apiKey, baseUrl, json, httpClient(timeout));
     }
 
@@ -64,7 +67,7 @@ public class GeoapifyNavigationClient {
         requireConfigured();
         String mode = vehicle == Vehicle.DRIVE ? "drive" : "motorcycle";
         String waypoints = points.stream().map(p -> p.latitude() + "," + p.longitude())
-            .collect(Collectors.joining("|"));
+                .collect(Collectors.joining("|"));
         String body;
 
         try {
@@ -122,7 +125,8 @@ public class GeoapifyNavigationClient {
         JsonNode results = root.path("results");
         if (!results.isArray() || results.size() != 1) throw invalid();
         JsonNode route = results.get(0);
-        if (!mode.equals(route.path("mode").asText()) || !"metric".equals(route.path("units").asText())) throw invalid();
+        if (!mode.equals(route.path("mode").asText()) || !"metric".equals(route.path("units").asText()))
+            throw invalid();
         var countries = route.path("country_code");
         if (!countries.isArray() || countries.isEmpty()) throw invalid();
         for (var country : countries) if (!"vn".equals(country.asText())) throw invalid();

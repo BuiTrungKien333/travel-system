@@ -25,6 +25,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 public class TripDayRoutingService {
+
     private final TripRouteRepository repository;
     private final MapboxDirectionsService directions;
     private final Clock clock;
@@ -39,15 +40,16 @@ public class TripDayRoutingService {
         var locations = locations(points, settings, true);
         var route = points.isEmpty() ? TripDayRoute.unavailable(TripDayRoute.Status.TOO_FEW_STOPS)
                 : directions.route(locations, selectedMode(settings, mode));
+
         boolean origin = settings != null && settings.origin() != null;
         boolean returns = origin && settings.returnToStart();
-        TripDayRoute.Leg first = null,
-                last = null;
+        TripDayRoute.Leg first = null, last = null;
         var body = route.route();
 
         if (body != null) {
             if (origin) first = body.legs().getFirst();
             if (returns) last = body.legs().getLast();
+
             body = new TripDayRoute.Route(body.distanceMeters(), body.durationSeconds(), body.encodedPolyline(),
                     body.legs().subList(origin ? 1 : 0, body.legs().size() - (returns ? 1 : 0)));
         }
@@ -56,13 +58,17 @@ public class TripDayRoutingService {
                 points.stream().map(TripRouteRepository.Waypoint::placeId).toList(), first, last);
     }
 
+    /**
+     * Đề xuất thứ tự ghé tối ưu trong ngày (chỉ xem trước, chưa ghi DB).
+     * Nếu đã có điểm check-in thì giữ nguyên tiền tố đã ghé và chỉ tối ưu phần còn lại.
+     */
     public TripDayRoute.Proposal optimize(UUID owner, UUID tripId, LocalDate date, Mode mode) {
         var dates = validateDay(tripId, owner, date);
         var today = TripCalendar.today(clock);
         String modeOfTrip = TripCalendar.mode(dates.status(), dates.start(), dates.end(), today);
-        if (
-                date.isBefore(today) || "CANCELLED".equals(modeOfTrip) || "RECAP".equals(modeOfTrip)
-        ) throw new AppException(ErrorCode.TRIP_READ_ONLY);
+        if (date.isBefore(today) || "CANCELLED".equals(modeOfTrip) || "RECAP".equals(modeOfTrip))
+            throw new AppException(ErrorCode.TRIP_READ_ONLY);
+
         var points = repository.orderedPoints(tripId, owner, date);
         var settings = repository.settings(tripId, owner, date).orElse(null);
         if (points.stream().anyMatch(TripRouteRepository.Waypoint::visited)) return optimizeRemaining(
@@ -70,8 +76,10 @@ public class TripDayRoutingService {
                 settings,
                 selectedMode(settings, mode)
         );
+
         boolean origin = settings != null && settings.origin() != null;
         boolean roundtrip = origin && settings.returnToStart();
+
         var locations = locations(points, settings, roundtrip);
         var matrix = directions.matrix(locations, selectedMode(settings, mode));
         var original = java.util.stream.IntStream.range(0, locations.size()).boxed().toList();
@@ -79,9 +87,11 @@ public class TripDayRoutingService {
         // Preserve the existing fixed first/last endpoints; include the return leg in both totals.
         var optimized = nonWorseningOrder(matrix, original,
                 solver.solveFixedStart(matrix.durations(), locations.size() - 1));
+
         var before = sum(matrix, original);
         var after = sum(matrix, optimized);
         int limit = locations.size() - (roundtrip ? 1 : 0);
+
         return new TripDayRoute.Proposal(
                 optimized.stream().filter(index -> index >= (origin ? 1 : 0) && index < limit)
                         .map(index -> points.get(index - (origin ? 1 : 0)).placeId()).toList(),
@@ -94,34 +104,50 @@ public class TripDayRoutingService {
         );
     }
 
+    /**
+     * Tối ưu phần điểm chưa ghé (pending): khóa cứng thứ tự các điểm đã check-in (visited),
+     * lấy điểm đã ghé cuối cùng làm mốc xuất phát (index 0) rồi gọi Held-Karp cho phần còn lại.
+     */
     private TripDayRoute.Proposal optimizeRemaining(List<TripRouteRepository.Waypoint> points, DaySettings settings,
                                                     Mode mode) {
         if (points.size() > 100) throw new AppException(ErrorCode.INVALID_ITINERARY);
         var visited = points.stream().filter(TripRouteRepository.Waypoint::visited).toList();
         var pending = points.stream().filter(point -> !point.visited()).toList();
-        if (pending.isEmpty()) throw new AppException(ErrorCode.INVALID_ITINERARY);
+
+        if (pending.isEmpty())
+            throw new AppException(ErrorCode.INVALID_ITINERARY);
+
         var locations = new ArrayList<RoutePoint>();
         locations.add(visited.getLast().point());
         pending.forEach(point -> locations.add(point.point()));
         boolean returns = settings != null && settings.origin() != null && settings.returnToStart();
-        if (returns) locations.add(new RoutePoint(null, settings.origin().latitude(), settings.origin().longitude()));
-        if (locations.size() > 12) throw new AppException(ErrorCode.INVALID_ITINERARY);
+
+        if (returns)
+            locations.add(new RoutePoint(null, settings.origin().latitude(), settings.origin().longitude()));
+
+        if (locations.size() > 12)
+            throw new AppException(ErrorCode.INVALID_ITINERARY);
+
         var matrix = directions.matrix(locations, mode);
         Integer terminal = returns ? locations.size() - 1 : null;
+
         var candidate = solver.solveFixedStart(matrix.durations(), terminal);
         var original = java.util.stream.IntStream.range(0, locations.size()).boxed().toList();
         var optimized = nonWorseningOrder(matrix, original, candidate);
         var order = new ArrayList<UUID>(visited.stream().map(TripRouteRepository.Waypoint::placeId).toList());
         optimized.stream().filter(index -> index > 0 && (!returns || index != terminal))
                 .forEach(index -> order.add(pending.get(index - 1).placeId()));
+
         var before = sum(matrix, original);
         var after = sum(matrix, optimized);
+
         return new TripDayRoute.Proposal(order, points.stream().map(TripRouteRepository.Waypoint::placeId).toList(),
                 after.distanceMeters(), after.durationSeconds(),
                 visited.stream().map(TripRouteRepository.Waypoint::placeId).toList(), before.distanceMeters(),
                 before.durationSeconds());
     }
 
+    /** Chỉ chấp nhận thứ tự mới khi CẢ quãng đường VÀ thời gian di chuyển đều không tăng. */
     private List<Integer> nonWorseningOrder(MapboxDirectionsService.RoadMatrix matrix, List<Integer> original,
                                             List<Integer> candidate) {
         var before = sum(matrix, original);
@@ -169,9 +195,9 @@ public class TripDayRoutingService {
 
     private TripRouteRepository.Dates validateDay(UUID tripId, UUID owner, LocalDate date) {
         var dates = repository.ownedDates(tripId, owner).orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
-        if (
-                dates.start() == null || dates.end() == null || date.isBefore(dates.start()) || date.isAfter(dates.end())
-        ) throw new AppException(ErrorCode.INVALID_ITINERARY);
+        if (dates.start() == null || dates.end() == null || date.isBefore(dates.start()) || date.isAfter(dates.end()))
+            throw new AppException(ErrorCode.INVALID_ITINERARY);
+
         return dates;
     }
 }

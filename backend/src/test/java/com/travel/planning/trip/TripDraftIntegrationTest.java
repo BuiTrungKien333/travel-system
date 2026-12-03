@@ -360,7 +360,9 @@ class TripDraftIntegrationTest {
     }
 
     @Test
-    void unreadableSupplementReturnsReopenableDraftWithGuidance() throws Exception {
+    void supplementalTimeoutReturnsReopenableDraftWithFormGuidance() throws Exception {
+        doThrow(new AiCallFailure("TIMEOUT", null))
+            .when(structured).generate(any(), anyString(), anyString(), anyMap());
         String body = body(UUID.randomUUID()).replace("\"preferences\":", "\"additionalText\":\"Ưu tiên địa điểm yên tĩnh\",\"preferences\":");
 
         var draft = create(body);
@@ -369,7 +371,8 @@ class TripDraftIntegrationTest {
         assertThat(draft.at("/proposal/status").asText()).isEqualTo("NEEDS_INPUT");
         assertThat(draft.at("/proposal/days")).isEmpty();
         assertThat(draft.at("/proposal/issues/0/code").asText()).isEqualTo("SUPPLEMENT_UNAVAILABLE");
-        assertThat(draft.at("/proposal/issues/0/message").asText()).contains("xóa phần mô tả");
+        assertThat(draft.at("/proposal/issues/0/message").asText())
+            .contains("AI phản hồi quá lâu", "chọn sở thích và các mục muốn tránh", "xóa phần mô tả");
         assertThat(draft.at("/proposal/metadata/nextAction").asText()).isEqualTo("RETRY_OR_REMOVE_SUPPLEMENTAL_TEXT");
         String draftPath = path() + "/" + draft.path("id").asText();
         assertThat(data(send(get(draftPath)).andExpect(status().isOk()))).isEqualTo(draft);

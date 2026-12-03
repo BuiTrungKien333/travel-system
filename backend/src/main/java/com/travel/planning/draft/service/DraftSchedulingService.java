@@ -12,16 +12,19 @@ import com.travel.planning.draft.dto.request.GenerateDraftRequest;
 import com.travel.planning.draft.model.DraftAllocation;
 import com.travel.planning.draft.model.DraftTravelMatrix;
 import com.travel.planning.retrieval.model.PlaceCandidate;
+
 import java.time.LocalTime;
 import java.util.*;
 import java.util.function.Function;
 import java.util.stream.Collectors;
+
 import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Service;
 
 @Service
-@Profile({ "dev", "rag-demo", "planning-ai" })
+@Profile({"dev", "rag-demo", "planning-ai"})
 public class DraftSchedulingService {
+
     private final DraftTimelinePlanner planner;
     private final MapboxDirectionsService directions;
 
@@ -31,7 +34,7 @@ public class DraftSchedulingService {
     }
 
     public Schedule schedule(GenerateDraftRequest request, TravelIntent intent, DraftAllocation allocation,
-        List<PlaceCandidate> candidates, Map<UUID, Place> entities, Set<UUID> required, DraftTravelMatrix travel) {
+                             List<PlaceCandidate> candidates, Map<UUID, Place> entities, Set<UUID> required, DraftTravelMatrix travel) {
         Map<UUID, PlaceCandidate> byId = candidates.stream().collect(Collectors.toMap(PlaceCandidate::placeId, Function.identity()));
         List<List<UUID>> groups = copy(allocation.days());
 
@@ -44,17 +47,19 @@ public class DraftSchedulingService {
 
         for (int pass = 0; pass < 2; pass++) {
             int bad = -1;
-            for (int day = 0; day < built.size(); day++) if (built.get(day).blocked()) {
-                bad = day;
-                break;
-            }
+            for (int day = 0; day < built.size(); day++)
+                if (built.get(day).blocked()) {
+                    bad = day;
+                    break;
+                }
 
             if (bad < 0) break;
             Day badDay = built.get(bad);
             UUID target = badDay.issues().stream().filter(Problem::blocking).map(Problem::placeId)
-                .filter(Objects::nonNull).findFirst().orElse(null);
+                    .filter(Objects::nonNull).findFirst().orElse(null);
+
             if (target == null) target = groups.get(bad).stream().filter(id -> !required.contains(id))
-                .reduce((a, b) -> b).orElse(groups.get(bad).getLast());
+                    .reduce((a, b) -> b).orElse(groups.get(bad).getLast());
             boolean moved = false;
 
             for (int other = 0; other < groups.size(); other++) {
@@ -76,9 +81,9 @@ public class DraftSchedulingService {
                 if (required.contains(target)) break;
                 groups.get(bad).remove(target);
                 removed.put(
-                    target,
-                    badDay.issues().stream().anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code())) ? "ROAD_ROUTE_UNAVAILABLE"
-                        : "REMOVED_TO_RESOLVE_CONFLICT"
+                        target,
+                        badDay.issues().stream().anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code())) ? "ROAD_ROUTE_UNAVAILABLE"
+                                : "REMOVED_TO_RESOLVE_CONFLICT"
                 );
                 built = build(groups, request, intent, byId, entities, cache, travel);
             }
@@ -88,29 +93,34 @@ public class DraftSchedulingService {
 
         // Dropping every unreachable optional stop must not erase the original routing failure.
         if (
-            built.stream().allMatch(d -> d.stops().isEmpty()) && initialBuilt.stream().flatMap(d -> d.issues().stream())
-                .anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code()))
+                built.stream().allMatch(d -> d.stops().isEmpty()) && initialBuilt.stream().flatMap(d -> d.issues().stream())
+                        .anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code()))
         ) {
             built = initialBuilt;
             groups = copy(allocation.days());
         }
 
         Set<UUID> unreachable = new HashSet<>();
-        for (int day = 0; day < built.size(); day++) if (
-            built.get(day).issues().stream().anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code()))
-        ) unreachable.addAll(groups.get(day));
+        for (int day = 0; day < built.size(); day++)
+            if (
+                    built.get(day).issues().stream().anyMatch(p -> "ROUTE_UNAVAILABLE".equals(p.code()))
+            ) unreachable.addAll(groups.get(day));
+
         Set<UUID> assigned = built.stream().flatMap(d -> d.stops().stream()).map(s -> s.place().placeId())
-            .collect(Collectors.toSet());
+                .collect(Collectors.toSet());
+
         if (!assigned.containsAll(required) && built.stream().noneMatch(Day::blocked)) throw new IllegalStateException(
-            "Draft lost a required place"
+                "Draft lost a required place"
         );
+
         List<Unassigned> unassigned = candidates.stream().filter(p -> !assigned.contains(p.placeId())).map(p ->
-            new Unassigned(
-                p,
-                required.contains(p.placeId()) ? "REQUIRED_PLACE_UNREACHABLE" : unreachable.contains(p.placeId())
-                    ? "ROAD_ROUTE_UNAVAILABLE" : removed.getOrDefault(p.placeId(), "NOT_SELECTED")
-            )
+                new Unassigned(
+                        p,
+                        required.contains(p.placeId()) ? "REQUIRED_PLACE_UNREACHABLE" : unreachable.contains(p.placeId())
+                                ? "ROAD_ROUTE_UNAVAILABLE" : removed.getOrDefault(p.placeId(), "NOT_SELECTED")
+                )
         ).toList();
+
         return new Schedule(List.copyOf(built), unassigned, repairPasses, travel.source(), travel.fallbackReason());
     }
 
@@ -121,7 +131,7 @@ public class DraftSchedulingService {
 
         try {
             return new DraftTravelMatrix(DraftTravelMatrix.indices(candidates),
-                directions.matrix(points, MapboxDirectionsService.Mode.DRIVE), DraftTravelMatrix.ROAD, null);
+                    directions.matrix(points, MapboxDirectionsService.Mode.DRIVE), DraftTravelMatrix.ROAD, null);
         } catch (AppException ex) {
             if (ex.getErrorCode() == ErrorCode.RESOURCE_NOT_FOUND) {
                 double[][] unknown = new double[points.size()][points.size()];
@@ -131,30 +141,30 @@ public class DraftSchedulingService {
                 }
 
                 return new DraftTravelMatrix(DraftTravelMatrix.indices(candidates),
-                    new MapboxDirectionsService.RoadMatrix(unknown, unknown), DraftTravelMatrix.ROAD, "NO_ROAD_ROUTE");
+                        new MapboxDirectionsService.RoadMatrix(unknown, unknown), DraftTravelMatrix.ROAD, "NO_ROAD_ROUTE");
             }
 
             if (
-                ex.getErrorCode() != ErrorCode.PLACE_PROVIDER_UNAVAILABLE &&
-                ex.getErrorCode() != ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE
+                    ex.getErrorCode() != ErrorCode.PLACE_PROVIDER_UNAVAILABLE &&
+                            ex.getErrorCode() != ErrorCode.PLACE_PROVIDER_INVALID_RESPONSE
             ) throw ex;
             return DraftTravelMatrix.estimated(request.origin(), candidates, ex.getErrorCode().name());
         }
     }
 
     private List<Day> build(List<List<UUID>> groups, GenerateDraftRequest request, TravelIntent intent,
-        Map<UUID, PlaceCandidate> candidates, Map<UUID, Place> entities, Map<DayKey, Day> cache,
-        DraftTravelMatrix travel) {
+                            Map<UUID, PlaceCandidate> candidates, Map<UUID, Place> entities, Map<DayKey, Day> cache,
+                            DraftTravelMatrix travel) {
         List<Day> result = new ArrayList<>();
         for (int day = 0; day < groups.size(); day++) {
             DayKey key = new DayKey(day + 1, List.copyOf(groups.get(day)));
             result.add(
-                cache.computeIfAbsent(key, k ->
-                    planner.build(k.index(), request.startDate().plusDays(k.index() - 1),
-                        LocalTime.parse(intent.dailyStartTime()), LocalTime.parse(intent.dailyEndTime()), request.origin(),
-                        request.roundTrip(), request.restMinutes(), bufferMinutes(intent),
-                        k.ids().stream().map(candidates::get).toList(), entities, travel)
-                )
+                    cache.computeIfAbsent(key, k ->
+                            planner.build(k.index(), request.startDate().plusDays(k.index() - 1),
+                                    LocalTime.parse(intent.dailyStartTime()), LocalTime.parse(intent.dailyEndTime()), request.origin(),
+                                    request.roundTrip(), request.restMinutes(), bufferMinutes(intent),
+                                    k.ids().stream().map(candidates::get).toList(), entities, travel)
+                    )
             );
         }
 
@@ -171,10 +181,13 @@ public class DraftSchedulingService {
 
     private List<List<UUID>> copy(List<List<UUID>> groups) {
         return groups.stream().map(g -> (List<UUID>) new ArrayList<>(g))
-            .collect(Collectors.toCollection(ArrayList::new));
+                .collect(Collectors.toCollection(ArrayList::new));
     }
 
-    private record DayKey(int index, List<UUID> ids) {}
+    private record DayKey(int index, List<UUID> ids) {
+    }
 
-    public record Schedule(List<Day> days, List<Unassigned> unassigned, int repairPasses, String routeSource, String fallbackReason) {}
+    public record Schedule(List<Day> days, List<Unassigned> unassigned, int repairPasses, String routeSource,
+                           String fallbackReason) {
+    }
 }

@@ -3,6 +3,8 @@ package com.travel.telemetry;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.context.event.ApplicationReadyEvent;
+import org.springframework.context.event.EventListener;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -16,7 +18,8 @@ public class ExecutionPublisher {
     @Value("${telemetry.publish-enabled:true}")
     private boolean publishEnabled;
 
-    @org.springframework.context.event.EventListener(org.springframework.boot.context.event.ApplicationReadyEvent.class)
+    @EventListener(ApplicationReadyEvent.class)
+    /** Dựng sẵn schema/index MongoDB lúc khởi động; nếu MongoDB tắt vẫn cho app chạy bình thường. */
     public void initialize() {
         if (!store.enabled()) return;
         try {
@@ -27,6 +30,9 @@ public class ExecutionPublisher {
         }
     }
 
+    /**
+     * Worker chạy nền mỗi 5s để dọn outbox và đồng bộ batch 5 event sang MongoDB.
+     */
     @Scheduled(fixedDelayString = "${telemetry.publish-delay-ms:5000}")
     public void tick() {
         if (!publishEnabled || !store.enabled()) return;

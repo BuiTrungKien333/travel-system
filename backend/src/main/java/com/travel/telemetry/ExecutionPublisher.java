@@ -30,7 +30,9 @@ public class ExecutionPublisher {
         }
     }
 
-    /** Worker chạy nền mỗi 5s để dọn outbox và đồng bộ batch 5 event sang MongoDB. */
+    /**
+     * Worker chạy nền mỗi 5s để dọn outbox và đồng bộ batch 5 event sang MongoDB.
+     */
     @Scheduled(fixedDelayString = "${telemetry.publish-delay-ms:5000}")
     public void tick() {
         if (!publishEnabled || !store.enabled()) return;

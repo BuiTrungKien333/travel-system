@@ -19,12 +19,15 @@ import java.util.UUID;
 import java.util.stream.Stream;
 import org.springframework.context.annotation.Profile;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
+import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 @Repository
 @Profile({ "dev", "rag-demo", "planning-ai" })
 public class PlaceRetrievalRepository {
     private final JdbcTemplate jdbc;
+    private final NamedParameterJdbcTemplate searchJdbc;
 
     private static final String JOINS = """
             FROM places p
@@ -36,8 +39,16 @@ public class PlaceRetrievalRepository {
     private static final String HASH = "encode(sha256(convert_to(" + DOCUMENT + ", 'UTF8')), 'hex')";
     private static final String CATALOG = "SELECT p.*, r.* " + JOINS + " WHERE r.approved AND p.source = 'INTERNAL'";
 
+    private static final String EXCLUDE_TAGS = """
+             AND NOT EXISTS (
+                 SELECT 1 FROM unnest(r.tags) AS candidate_tag(tag)
+                 WHERE upper(candidate_tag.tag) IN (:excludedTags)
+             )
+            """;
+
     public PlaceRetrievalRepository(JdbcTemplate jdbc) {
         this.jdbc = jdbc;
+        this.searchJdbc = new NamedParameterJdbcTemplate(jdbc);
     }
 
     public List<PlaceCandidate> catalog() {
@@ -89,22 +100,23 @@ public class PlaceRetrievalRepository {
      * Bắt buộc khớp e.model và e.content_hash = HASH để loại bỏ embedding lỗi thời khi mô tả đổi.
      */
     public List<UUID> semantic(float[] vector, String model, String provinceCode) {
-        boolean hasProvince = provinceCode != null && !provinceCode.isBlank();
-        String provinceFilter = hasProvince ? " AND province.code = ?" : "";
-        String vectorLiteral = GeminiEmbeddingClient.vectorLiteral(vector);
+        return semantic(vector, model, provinceCode, List.of());
+    }
 
+    public List<UUID> semantic(float[] vector, String model, String provinceCode, Collection<String> excludedTags) {
+        var parameters = new MapSqlParameterSource("model", model)
+            .addValue("vector", GeminiEmbeddingClient.vectorLiteral(vector));
+        String filters = searchFilters(provinceCode, excludedTags, parameters);
         String sql = """
                 SELECT p.id
                 %s
                 JOIN place_embeddings e ON e.place_id = p.id
-                WHERE r.approved AND p.source = 'INTERNAL' AND e.model = ? AND e.content_hash = %s%s
-                ORDER BY e.embedding <=> CAST(? AS vector), p.id
+                WHERE r.approved AND p.source = 'INTERNAL' AND e.model = :model AND e.content_hash = %s%s
+                ORDER BY e.embedding <=> CAST(:vector AS vector), p.id
                 LIMIT 40
-                """.formatted(JOINS, HASH, provinceFilter);
+                """.formatted(JOINS, HASH, filters);
 
-        Object[] args = hasProvince ? new Object[] { model, provinceCode, vectorLiteral } : new Object[] { model, vectorLiteral };
-
-        return jdbc.query(sql, (rs, row) -> rs.getObject("id", UUID.class), args);
+        return searchJdbc.query(sql, parameters, (rs, row) -> rs.getObject("id", UUID.class));
     }
 
     public List<UUID> lexical(String query) {
@@ -116,10 +128,14 @@ public class PlaceRetrievalRepository {
      * xếp hạng theo ts_rank giảm dần, giới hạn 40 ứng viên.
      */
     public List<UUID> lexical(String query, String provinceCode) {
-        boolean hasProvince = provinceCode != null && !provinceCode.isBlank();
-        String provinceFilter = hasProvince ? " AND province.code = ?" : "";
+        return lexical(query, provinceCode, List.of());
+    }
+
+    public List<UUID> lexical(String query, String provinceCode, Collection<String> excludedTags) {
+        var parameters = new MapSqlParameterSource("query", query);
+        String filters = searchFilters(provinceCode, excludedTags, parameters);
         String textVector = "to_tsvector('simple', unaccent(" + DOCUMENT + "))";
-        String textQuery = "websearch_to_tsquery('simple', unaccent(?))";
+        String textQuery = "websearch_to_tsquery('simple', unaccent(:query))";
 
         String sql = """
                 SELECT p.id
@@ -127,11 +143,23 @@ public class PlaceRetrievalRepository {
                 WHERE r.approved AND p.source = 'INTERNAL' AND %s @@ %s%s
                 ORDER BY ts_rank(%s, %s) DESC, p.id
                 LIMIT 40
-                """.formatted(JOINS, textVector, textQuery, provinceFilter, textVector, textQuery);
+                """.formatted(JOINS, textVector, textQuery, filters, textVector, textQuery);
 
-        Object[] args = hasProvince ? new Object[] { query, provinceCode, query } : new Object[] { query, query };
+        return searchJdbc.query(sql, parameters, (rs, row) -> rs.getObject("id", UUID.class));
+    }
 
-        return jdbc.query(sql, (rs, row) -> rs.getObject("id", UUID.class), args);
+    private String searchFilters(String provinceCode, Collection<String> excludedTags, MapSqlParameterSource parameters) {
+        StringBuilder filters = new StringBuilder();
+        if (provinceCode != null && !provinceCode.isBlank()) {
+            filters.append(" AND province.code = :provinceCode");
+            parameters.addValue("provinceCode", provinceCode);
+        }
+
+        if (!excludedTags.isEmpty()) {
+            filters.append(EXCLUDE_TAGS);
+            parameters.addValue("excludedTags", excludedTags);
+        }
+        return filters.toString();
     }
 
     public boolean indexed(PlaceCandidate place, String model) {

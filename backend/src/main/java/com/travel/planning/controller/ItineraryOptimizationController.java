@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping({ "/api/v1/public/planning/itinerary", "/api/v1/planning/itinerary" })
+@RequestMapping({"/api/v1/public/planning/itinerary", "/api/v1/planning/itinerary"})
 @RequiredArgsConstructor
 @Slf4j(topic = "ITINERARY_OPTIMIZATION_CONTROLLER")
 @Tag(name = "Planning - Optimization & Rules")
@@ -32,15 +32,15 @@ public class ItineraryOptimizationController {
 
     @PostMapping("/optimize-and-audit")
     @Operation(
-        summary = "Optimize and audit a single-day itinerary with AI Copilot",
-        description = "Runs Held-Karp ordering, weather alignment, and deterministic rule checks with optional anchor origin and spillover detection. Triggers AI Copilot only when issues are detected."
+            summary = "Optimize and audit a single-day itinerary with AI Copilot",
+            description = "Runs Held-Karp ordering, weather alignment, and deterministic rule checks with optional anchor origin and spillover detection. Triggers AI Copilot only when issues are detected."
     )
     public ResponseEntity<ApiResponse<TripOptimizationResponse>> optimizeAndAuditItinerary(
-        @Valid @RequestBody OptimizeAndAuditRequest request
+            @Valid @RequestBody OptimizeAndAuditRequest request
     ) {
         log.info(
-            "[ITINERARY_CONTROLLER] Received single-day optimize-and-audit request for destination='{}', {} locations",
-            request.destination(), request.locations().size());
+                "[ITINERARY_CONTROLLER] Received single-day optimize-and-audit request for destination='{}', {} locations",
+                request.destination(), request.locations().size());
 
         TripOptimizationResponse response = tripOptimizationService.optimizeAndAuditItinerary(request);
         return ResponseEntity.ok(ApiResponse.success(response));
@@ -48,14 +48,14 @@ public class ItineraryOptimizationController {
 
     @PostMapping("/optimize-and-audit-multiday")
     @Operation(
-        summary = "Optimize and audit a multi-day itinerary with AI Copilot",
-        description = "Optimizes each day independently within its time window, detects day spillover and cross-day schedule collisions, and invokes AI Copilot review when needed."
+            summary = "Optimize and audit a multi-day itinerary with AI Copilot",
+            description = "Optimizes each day independently within its time window, detects day spillover and cross-day schedule collisions, and invokes AI Copilot review when needed."
     )
     public ResponseEntity<ApiResponse<MultiDayOptimizeAndAuditResponse>> optimizeAndAuditMultiDay(
-        @Valid @RequestBody MultiDayOptimizeAndAuditRequest request
+            @Valid @RequestBody MultiDayOptimizeAndAuditRequest request
     ) {
         log.info("[ITINERARY_CONTROLLER] Received multi-day optimize-and-audit request for destination='{}', {} days",
-            request.destination(), request.days().size());
+                request.destination(), request.days().size());
 
         MultiDayOptimizeAndAuditResponse response = tripOptimizationService.optimizeAndAuditMultiDay(request);
         return ResponseEntity.ok(ApiResponse.success(response));
@@ -63,14 +63,14 @@ public class ItineraryOptimizationController {
 
     @PostMapping("/apply-recommendation")
     @Operation(
-        summary = "Apply a selected AI Copilot recommendation",
-        description = "Applies a Human-In-The-Loop recommendation (e.g., swap place, adjust time), recalculates leg distances/durations, and re-audits the resulting schedule."
+            summary = "Apply a selected AI Copilot recommendation",
+            description = "Applies a Human-In-The-Loop recommendation (e.g., swap place, adjust time), recalculates leg distances/durations, and re-audits the resulting schedule."
     )
     public ResponseEntity<ApiResponse<TripOptimizationResponse>> applyRecommendation(
-        @Valid @RequestBody ApplyRecommendationRequest request
+            @Valid @RequestBody ApplyRecommendationRequest request
     ) {
         log.info("[ITINERARY_CONTROLLER] Received apply-recommendation request: actionType={}, cardId={}",
-            request.actionType(), request.cardId());
+                request.actionType(), request.cardId());
 
         TripOptimizationResponse response = tripOptimizationService.applyCopilotRecommendation(request);
         return ResponseEntity.ok(ApiResponse.success(response));

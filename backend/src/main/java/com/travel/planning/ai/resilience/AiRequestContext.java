@@ -19,7 +19,9 @@ import org.springframework.stereotype.Component;
 @Component
 @Profile({"dev", "rag-demo", "planning-ai"})
 public class AiRequestContext {
-    /** Các chặng xử lý trong đường ống lập kế hoạch AI. */
+    /**
+     * Các chặng xử lý trong đường ống lập kế hoạch AI.
+     */
     public enum Stage {
         INTENT,
         RETRIEVAL,
@@ -52,20 +54,26 @@ public class AiRequestContext {
         this.nanoTime = nanoTime;
     }
 
-    /** Mở scope cho request hiện tại nếu chưa có; dùng try-with-resources để tự dọn ThreadLocal khi xong. */
+    /**
+     * Mở scope cho request hiện tại nếu chưa có; dùng try-with-resources để tự dọn ThreadLocal khi xong.
+     */
     public Scope ensure() {
         if (local.get() != null) return new Scope(false);
         local.set(new Budget(nanoTime.getAsLong(), Math.max(1, properties.getRequestDeadlineMillis())));
         return new Scope(true);
     }
 
-    /** Thời gian còn lại (ms) trước khi request chạm ngưỡng deadline tổng. */
+    /**
+     * Thời gian còn lại (ms) trước khi request chạm ngưỡng deadline tổng.
+     */
     public long remainingMillis() {
         Budget b = local.get();
         return b == null ? properties.getRequestDeadlineMillis() : Math.max(0, b.limitMillis - elapsed(b));
     }
 
-    /** Chiếm quyền retry duy nhất của toàn request (chỉ cho phép tối đa 1 lần retry cho cả chuỗi AI). */
+    /**
+     * Chiếm quyền retry duy nhất của toàn request (chỉ cho phép tối đa 1 lần retry cho cả chuỗi AI).
+     */
     public boolean claimRetry() {
         Budget b = required();
         if (b.retriesUsed >= 1) return false;
@@ -81,7 +89,9 @@ public class AiRequestContext {
         state(stage).retryDecision = value;
     }
 
-    /** Ghi nhận một lượt gọi model (attempt) và tăng bộ đếm retry nếu là lượt thử lại. */
+    /**
+     * Ghi nhận một lượt gọi model (attempt) và tăng bộ đếm retry nếu là lượt thử lại.
+     */
     public void attempt(Stage stage, String model, boolean retry) {
         var s = state(stage);
         s.model = model;
@@ -89,7 +99,9 @@ public class AiRequestContext {
         if (retry) s.retries++;
     }
 
-    /** Ghi nhận kết quả cuối cùng của chặng (AI, FALLBACK, USER_PROVIDED, EXTERNAL_API...). */
+    /**
+     * Ghi nhận kết quả cuối cùng của chặng (AI, FALLBACK, USER_PROVIDED, EXTERNAL_API...).
+     */
     public void record(Stage stage, String source, String method, String reason, Integer status) {
         var s = state(stage);
         s.source = source;
@@ -106,7 +118,9 @@ public class AiRequestContext {
         return state(stage).reason;
     }
 
-    /** Đo thời gian thực thi của một chặng bằng System.nanoTime() và cộng dồn vào Stage tương ứng. */
+    /**
+     * Đo thời gian thực thi của một chặng bằng System.nanoTime() và cộng dồn vào Stage tương ứng.
+     */
     public <T> T measure(Stage stage, Supplier<T> operation) {
         long started = nanoTime.getAsLong();
         try {
@@ -124,7 +138,9 @@ public class AiRequestContext {
         state(target).model = state(source).model;
     }
 
-    /** Tổng hợp báo cáo telemetry cho toàn bộ request và suy ra overallMode (AI_ASSISTED, AI_WITH_FALLBACK, FALLBACK...). */
+    /**
+     * Tổng hợp báo cáo telemetry cho toàn bộ request và suy ra overallMode (AI_ASSISTED, AI_WITH_FALLBACK, FALLBACK...).
+     */
     public Report report() {
         Budget b = required();
         var stages = Arrays.stream(Stage.values()).map(stage -> {

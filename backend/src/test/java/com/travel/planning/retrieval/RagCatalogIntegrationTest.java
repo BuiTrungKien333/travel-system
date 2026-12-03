@@ -13,6 +13,8 @@ import org.flywaydb.core.Flyway;
 import org.junit.jupiter.api.*;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.datasource.DriverManagerDataSource;
+import org.springframework.jdbc.datasource.DataSourceTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.utility.DockerImageName;
 
@@ -80,6 +82,57 @@ class RagCatalogIntegrationTest {
         assertThat(repository.lexical("bảo tàng")).hasSize(3);
         assertThat(repository.lexical("bao tang")).hasSize(3);
         assertThat(repository.lexical("ZZZ_NO_SUCH_PLACE")).isEmpty();
+    }
+
+    @Test
+    void search_excludesTagsBeforeEachLimitAndFindsLowerRankedCandidate() {
+        var transaction = new TransactionTemplate(new DataSourceTransactionManager(jdbc.getDataSource()));
+        transaction.executeWithoutResult(status -> {
+            status.setRollbackOnly();
+            jdbc.update("""
+                WITH fixtures AS (
+                    INSERT INTO places(id, name, latitude, longitude, province_id)
+                    SELECT ('fa000000-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid,
+                           'Fixturetraveltoken', 16.1, 108.2, p.id
+                    FROM generate_series(1, 42) AS fixture(n)
+                    CROSS JOIN provinces p
+                    WHERE p.code = '48'
+                    RETURNING id
+                )
+                INSERT INTO place_retrieval_profiles(place_id, description, tags, estimated_duration_minutes,
+                    source_url, reviewed_on, verification_scope, approved)
+                SELECT id, 'Test candidate',
+                       CASE WHEN id::text LIKE '%000000000042' THEN ARRAY['PARK'] ELSE ARRAY['Beach'] END,
+                       45, 'https://example.test/catalog', CURRENT_DATE, 'TEST_FIXTURE', true
+                FROM fixtures
+                """);
+
+            UUID allowed = UUID.fromString("fa000000-0000-4000-8000-000000000042");
+            String query = "fixturetraveltoken";
+            float[] vector = vector(1, 0);
+            String model = "fixture";
+            repository.catalog("48").stream().filter(place -> place.name().equalsIgnoreCase(query))
+                .forEach(place -> assertThat(repository.saveEmbedding(place, model, vector)).isTrue());
+
+            assertThat(repository.lexical(query, "48")).hasSize(40).doesNotContain(allowed);
+            assertThat(repository.semantic(vector, model, "48")).hasSize(40).doesNotContain(allowed);
+            assertThat(repository.lexical(query, "48", List.of("BEACH", "MUSEUM"))).containsExactly(allowed);
+            assertThat(repository.semantic(vector, model, "48", List.of("BEACH", "MUSEUM"))).containsExactly(allowed);
+
+            var properties = new RagProperties();
+            properties.setEmbeddingModel(model);
+            var embeddings = mock(GeminiEmbeddingClient.class);
+            when(embeddings.embed(query, false)).thenReturn(vector);
+            var service = new PlaceRetrievalService(repository, embeddings, properties);
+
+            var result = service.search(query, List.of("BEACH"), "48", 8);
+            assertThat(result.retrievalMode()).isEqualTo("HYBRID");
+            assertThat(result.matches()).singleElement().satisfies(match -> {
+                assertThat(match.place().placeId()).isEqualTo(allowed);
+                assertThat(match.lexicalMatch()).isTrue();
+                assertThat(match.semanticMatch()).isTrue();
+            });
+        });
     }
 
     @Test

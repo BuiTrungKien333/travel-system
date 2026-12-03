@@ -9,6 +9,7 @@ import com.travel.planning.ai.copilot.model.AiCopilotPromptContext;
 import com.travel.planning.ai.provider.AiProvider;
 import com.travel.planning.ai.provider.AiProviderFactory;
 import com.travel.planning.algorithm.HeldKarpSolver;
+import com.travel.planning.algorithm.model.RouteLeg;
 import com.travel.planning.algorithm.model.TspRequest;
 import com.travel.planning.algorithm.model.TspResult;
 import com.travel.planning.dto.request.ApplyRecommendationRequest;
@@ -29,9 +30,11 @@ import com.travel.planning.timeline.TimelineEngine;
 import com.travel.weather.model.DailyWeatherSummary;
 import com.travel.weather.model.WeatherForecastResult;
 import com.travel.weather.service.WeatherService;
+
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.util.*;
+
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -51,8 +54,8 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
     @Override
     public TripOptimizationResponse optimizeAndAuditItinerary(OptimizeAndAuditRequest request) {
         log.info(
-            "[TRIP_OPTIMIZER] Starting optimization & audit pipeline for destination='{}', {} locations, date={}, hasOrigin={}",
-            request.destination(), request.locations().size(), request.tripDate(), request.originPlace() != null);
+                "[TRIP_OPTIMIZER] Starting optimization & audit pipeline for destination='{}', {} locations, date={}, hasOrigin={}",
+                request.destination(), request.locations().size(), request.tripDate(), request.originPlace() != null);
 
         Map<UUID, TspLocationRequest> requestMap = new HashMap<>();
         List<Place> visitPlaces = new ArrayList<>();
@@ -89,17 +92,17 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
             }
 
             visitPlaces.add(
-                Place.builder().id(placeId).name(loc.name()).latitude(loc.latitude()).longitude(loc.longitude())
-                    .placeType(placeType).openingTime(open).closingTime(close).build()
+                    Place.builder().id(placeId).name(loc.name()).latitude(loc.latitude()).longitude(loc.longitude())
+                            .placeType(placeType).openingTime(open).closingTime(close).build()
             );
         }
 
         // 2. Xử lý In-progress Re-optimization hoặc Full Optimization
         List<Place> orderedPlaces;
-        List<com.travel.planning.algorithm.model.RouteLeg> legs = null;
+        List<RouteLeg> legs = null;
 
         boolean hasProgress = request.locations().stream()
-            .anyMatch(l -> l.visitStatus() == VisitStatus.COMPLETED || l.visitStatus() == VisitStatus.IN_PROGRESS);
+                .anyMatch(l -> l.visitStatus() == VisitStatus.COMPLETED || l.visitStatus() == VisitStatus.IN_PROGRESS);
 
         if (hasProgress) {
             orderedPlaces = solveInProgressReOptimization(request, visitPlaces, requestMap);
@@ -112,7 +115,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         } else {
             // Không có điểm neo xuất phát riêng: Tối ưu tự do hoặc theo startPlaceId
             TspRequest tspRequest = TspRequest.builder().places(visitPlaces).startPlaceId(request.startPlaceId())
-                .roundTrip(request.isRoundTrip()).build();
+                    .roundTrip(request.isRoundTrip()).build();
             TspResult tspResult = heldKarpSolver.solve(tspRequest);
             orderedPlaces = tspResult.getOrderedPlaces();
             legs = tspResult.getLegs();
@@ -122,7 +125,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         LocalDate tripDate = request.tripDate();
         LocalTime startTime = request.startTime();
         List<ScheduleItemContext> scheduleItems = timelineEngine.buildTimelineForDay(tripDate, startTime,
-            request.originPlace(), orderedPlaces, requestMap, legs);
+                request.originPlace(), orderedPlaces, requestMap, legs);
 
         // 4. Thẩm định quy tắc xác định bằng RuleEvaluatorService (Gatekeeper)
         ItineraryEvaluationResult evaluationResult = ruleEvaluatorService.evaluateItinerary(scheduleItems);
@@ -150,26 +153,26 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
 
         // 6. KÍCH HOẠT AI COPILOT KHI PHÁT HIỆN XUNG ĐỘT
         log.warn("[TRIP_OPTIMIZER] Detected {} issues. Invoking AI Copilot for human-in-the-loop critique.",
-            evaluationResult.issues().size());
+                evaluationResult.issues().size());
 
         Place firstPlaceForWeather = !orderedPlaces.isEmpty() ? orderedPlaces.getFirst() : null;
         String weatherOverview =
-            firstPlaceForWeather != null ? fetchWeatherOverview(firstPlaceForWeather, tripDate) : "Không có dữ liệu thời tiết.";
+                firstPlaceForWeather != null ? fetchWeatherOverview(firstPlaceForWeather, tripDate) : "Không có dữ liệu thời tiết.";
 
         AiCopilotPromptContext copilotContext = new AiCopilotPromptContext(request.destination(), tripDate,
-            scheduleItems, evaluationResult.issues(), weatherOverview, request.userNotes());
+                scheduleItems, evaluationResult.issues(), weatherOverview, request.userNotes());
 
         AiProvider aiProvider = aiProviderFactory.getProvider();
         AiCopilotAnalysisResult copilotResult = aiProvider.analyzeAndRecommend(copilotContext);
 
         return new TripOptimizationResponse("CONFLICTS_DETECTED", totalDistKm, totalTransitMin, scheduleItems,
-            evaluationResult, copilotResult);
+                evaluationResult, copilotResult);
     }
 
     @Override
     public MultiDayOptimizeAndAuditResponse optimizeAndAuditMultiDay(MultiDayOptimizeAndAuditRequest request) {
         log.info("[TRIP_OPTIMIZER] Starting multi-day optimization pipeline for destination='{}', {} days",
-            request.destination(), request.days().size());
+                request.destination(), request.days().size());
 
         List<DayScheduleResponse> dailySchedules = new ArrayList<>();
         List<ScheduleItemContext> allTripItems = new ArrayList<>();
@@ -180,8 +183,8 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         // 1. Tối ưu từng ngày độc lập
         for (DayPlanRequest dayPlan : request.days()) {
             OptimizeAndAuditRequest dayReq = new OptimizeAndAuditRequest(request.destination(), dayPlan.dayDate(),
-                dayPlan.startTime(), null, dayPlan.originPlace(), dayPlan.isRoundTrip(), dayPlan.locations(),
-                request.userNotes());
+                    dayPlan.startTime(), null, dayPlan.originPlace(), dayPlan.isRoundTrip(), dayPlan.locations(),
+                    request.userNotes());
 
             TripOptimizationResponse dayResponse = optimizeAndAuditItinerary(dayReq);
             allTripItems.addAll(dayResponse.schedule());
@@ -193,8 +196,8 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
             totalTripTransit += dayResponse.totalTransitMinutes();
 
             dailySchedules.add(
-                new DayScheduleResponse(dayPlan.dayDate(), dayResponse.status(), dayResponse.totalDistanceKm(),
-                    dayResponse.totalTransitMinutes(), dayResponse.schedule(), dayResponse.evaluation())
+                    new DayScheduleResponse(dayPlan.dayDate(), dayResponse.status(), dayResponse.totalDistanceKm(),
+                            dayResponse.totalTransitMinutes(), dayResponse.schedule(), dayResponse.evaluation())
             );
         }
 
@@ -211,7 +214,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         if (allClear) {
             log.info("[TRIP_OPTIMIZER] Multi-day trip is ALL-CLEAR. AI Copilot remains SILENT.");
             return new MultiDayOptimizeAndAuditResponse(overallStatus, Math.round(totalTripDist * 10.0) / 10.0,
-                totalTripTransit, dailySchedules, collisionIssues, null);
+                    totalTripTransit, dailySchedules, collisionIssues, null);
         }
 
         // 4. Kích hoạt AI Copilot cho toàn bộ chuyến đi khi có xung đột
@@ -219,13 +222,13 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         LocalDate firstDate = !request.days().isEmpty() ? request.days().getFirst().dayDate() : LocalDate.now();
 
         AiCopilotPromptContext multiDayContext = new AiCopilotPromptContext(request.destination(), firstDate,
-            allTripItems, allIssues, "Chuyến đi nhiều ngày tại " + request.destination(), request.userNotes());
+                allTripItems, allIssues, "Chuyến đi nhiều ngày tại " + request.destination(), request.userNotes());
 
         AiProvider aiProvider = aiProviderFactory.getProvider();
         AiCopilotAnalysisResult copilotResult = aiProvider.analyzeAndRecommend(multiDayContext);
 
         return new MultiDayOptimizeAndAuditResponse(overallStatus, Math.round(totalTripDist * 10.0) / 10.0,
-            totalTripTransit, dailySchedules, collisionIssues, copilotResult);
+                totalTripTransit, dailySchedules, collisionIssues, copilotResult);
     }
 
     @Override
@@ -268,7 +271,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         long totalTransit = updatedSchedule.stream().mapToLong(ScheduleItemContext::transitMinutesFromPrev).sum();
 
         return new TripOptimizationResponse(reEvaluation.isAllClear() ? "ALL_CLEAR" : "UPDATED",
-            Math.round(totalDist * 10.0) / 10.0, totalTransit, updatedSchedule, reEvaluation, null);
+                Math.round(totalDist * 10.0) / 10.0, totalTransit, updatedSchedule, reEvaluation, null);
     }
 
     private TspResult solveWithFixedOrigin(OptimizeAndAuditRequest request, List<Place> visitPlaces) {
@@ -276,7 +279,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
         UUID originId = originReq.id() != null ? originReq.id() : UUID.randomUUID();
 
         Place originPlace = Place.builder().id(originId).name(originReq.name()).latitude(originReq.latitude())
-            .longitude(originReq.longitude()).build();
+                .longitude(originReq.longitude()).build();
 
         List<Place> allPlaces = new ArrayList<>();
         allPlaces.add(originPlace);
@@ -299,7 +302,7 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
     }
 
     private List<Place> solveInProgressReOptimization(OptimizeAndAuditRequest request, List<Place> visitPlaces,
-        Map<UUID, TspLocationRequest> requestMap) {
+                                                      Map<UUID, TspLocationRequest> requestMap) {
         List<Place> completedPlaces = new ArrayList<>();
         Place anchorPlace = null;
         List<Place> notVisitedPlaces = new ArrayList<>();
@@ -357,9 +360,9 @@ public class TripOptimizationServiceImpl implements TripOptimizationService {
             if (forecast != null && !forecast.dailySummaries().isEmpty()) {
                 DailyWeatherSummary summary = forecast.dailySummaries().getFirst();
                 return String.format(
-                    "Nhiệt độ: %.1f°C - %.1f°C, thời tiết chủ đạo: %s, xác suất mưa tối đa: %d%%, lượng mưa: %.1f mm",
-                    summary.minTemperature(), summary.maxTemperature(), summary.dominantCondition().getDescription(),
-                    summary.maxPrecipitationProbability(), summary.totalRainMm());
+                        "Nhiệt độ: %.1f°C - %.1f°C, thời tiết chủ đạo: %s, xác suất mưa tối đa: %d%%, lượng mưa: %.1f mm",
+                        summary.minTemperature(), summary.maxTemperature(), summary.dominantCondition().getDescription(),
+                        summary.maxPrecipitationProbability(), summary.totalRainMm());
             }
         } catch (Exception ex) {
             log.warn("[TRIP_OPTIMIZER] Failed to fetch weather overview: {}", ex.getMessage());

@@ -111,15 +111,18 @@ public class PlaceRetrievalService {
     }
 
     public PlaceSearchResponse search(String positiveQuery, List<String> excludedTags, String provinceCode, int limit) {
+        Set<String> excluded = new HashSet<>();
+        excludedTags.forEach(tag -> excluded.add(tag.toUpperCase(Locale.ROOT)));
+
         // 1. Nhánh Lexical: tìm kiếm từ khóa tiếng Việt qua PostgreSQL Full-Text Search (unaccent + ts_rank)
-        List<UUID> lexical = repository.lexical(positiveQuery, provinceCode);
+        List<UUID> lexical = repository.lexical(positiveQuery, provinceCode, excluded);
         // 2. Nhánh Semantic: tạo vector 768d cho câu truy vấn và tìm trên pgvector; tự hạ cấp về Lexical nếu lỗi/chưa index
         List<UUID> semantic;
         String mode;
         String fallbackReason = null;
 
         try {
-            semantic = repository.semantic(embeddings.embed(positiveQuery, false), properties.getEmbeddingModel(), provinceCode);
+            semantic = repository.semantic(embeddings.embed(positiveQuery, false), properties.getEmbeddingModel(), provinceCode, excluded);
             mode = semantic.isEmpty() ? "LEXICAL_ONLY_NO_CURRENT_EMBEDDINGS" : "HYBRID";
 
             if (semantic.isEmpty())
@@ -135,13 +138,12 @@ public class PlaceRetrievalService {
         addRanks(scores, lexical);
         addRanks(scores, semantic);
 
-        Set<String> excluded = new HashSet<>(excludedTags);
         Set<UUID> lexicalIds = new HashSet<>(lexical);
         Set<UUID> semanticIds = new HashSet<>(semantic);
 
-        // 4. Hydrate chỉ những địa điểm nội bộ đã duyệt, lọc bỏ tag bị loại trừ rồi sắp xếp theo điểm RRF giảm dần
+        // A catalog edit between ranking and loading can change a candidate's tags.
         List<Match> matches = repository.candidates(scores.keySet(), provinceCode).stream()
-                .filter(p -> p.tags().stream().noneMatch(excluded::contains))
+                .filter(p -> p.tags().stream().noneMatch(tag -> excluded.contains(tag.toUpperCase(Locale.ROOT))))
                 .map(p -> new Match(p, scores.get(p.placeId()), lexicalIds.contains(p.placeId()), semanticIds.contains(p.placeId())))
                 .sorted(Comparator.comparingDouble(Match::rankScore).reversed().thenComparing(m -> m.place().placeId()))
                 .limit(limit).toList();

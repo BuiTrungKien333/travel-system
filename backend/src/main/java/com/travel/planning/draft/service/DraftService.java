@@ -102,9 +102,12 @@ public class DraftService {
 
             if (request.preferences() != null) {
                 metadata.put("nextAction", "RETRY_OR_REMOVE_SUPPLEMENTAL_TEXT");
+                String explanation = "TIMEOUT".equals(reason)
+                        ? "AI phản hồi quá lâu khi đọc mô tả bổ sung."
+                        : "AI tạm thời chưa đọc được mô tả bổ sung.";
                 issues.add(
                         new Problem("SUPPLEMENT_UNAVAILABLE", true, null,
-                                "AI chưa đọc được mô tả bổ sung. Hãy thử lại hoặc xóa phần mô tả để tiếp tục bằng thông tin biểu mẫu.")
+                                explanation + " Hãy thử lại, hoặc chọn sở thích và các mục muốn tránh trong biểu mẫu rồi xóa phần mô tả và tạo lại.")
                 );
 
                 return response("NEEDS_INPUT", request, null, List.of(), List.of(), issues, DraftWeatherService.unknown(), metadata);

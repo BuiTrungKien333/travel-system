@@ -1,0 +1,18 @@
+$kind: http-request
+description: UUID mẫu không tồn tại trong catalog.
+url: http://localhost:18081/api/v1/public/places/ffffffff-ffff-4fff-8fff-ffffffffffff
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 404", function () {
+        pm.response.to.have.status(404);
+      });
+
+      pm.test("Mã lỗi PLACE_001", function () {
+        pm.expect(pm.response.json().code).to.equal("PLACE_001");
+      });
+    language: text/javascript
+order: 6000

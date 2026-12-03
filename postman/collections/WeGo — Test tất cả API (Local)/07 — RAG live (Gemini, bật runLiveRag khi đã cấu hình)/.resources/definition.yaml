@@ -1,0 +1,7 @@
+$kind: collection
+description: Mặc định bỏ qua. Đặt runLiveRag=true ở Variables để chạy toàn bộ luồng Gemini và cập nhật index.
+scripts:
+  - type: http:beforeRequest
+    code: if (pm.collectionVariables.get('runLiveRag') !== 'true') pm.execution.skipRequest();
+    language: text/javascript
+order: 10000

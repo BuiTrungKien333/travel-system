@@ -1,0 +1,37 @@
+$kind: http-request
+description: Lấy địa điểm đã duyệt thuộc Đà Nẵng và lưu ID đầu tiên.
+url: http://localhost:18081/api/v1/public/places?provinceId=00000000-0000-4000-8000-000000000001&page=0&size=5
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set("placeId", "");
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/public/places?provinceId=" + (pm.variables.get("provinceId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "&page=0&size=5");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var rows = pm.response.json().data.content;
+        pm.expect(rows, "Cần ít nhất một địa điểm công khai ở Đà Nẵng").to.be.an("array").and.not.empty;
+        pm.expect(rows.length).to.be.at.most(5);
+        rows.forEach(function (place) {
+          pm.expect(place.provinceId).to.equal(pm.collectionVariables.get("provinceId"));
+          pm.expect(place.source).to.equal("INTERNAL");
+        });
+        pm.expect(rows[0].id).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("placeId", rows[0].id);
+      });
+    language: text/javascript
+order: 4000

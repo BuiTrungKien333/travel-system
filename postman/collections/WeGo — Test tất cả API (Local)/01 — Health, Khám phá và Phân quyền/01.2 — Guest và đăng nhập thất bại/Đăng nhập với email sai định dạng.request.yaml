@@ -1,0 +1,23 @@
+$kind: http-request
+description: Kiểm tra validation request.
+url: http://localhost:18081/api/v1/auth/login
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"email":"invalid-email","password":"validation-demo"}'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+
+      pm.test("Mã lỗi COMMON_003", function () {
+        pm.expect(pm.response.json().code).to.equal("COMMON_003");
+      });
+    language: text/javascript
+order: 4000

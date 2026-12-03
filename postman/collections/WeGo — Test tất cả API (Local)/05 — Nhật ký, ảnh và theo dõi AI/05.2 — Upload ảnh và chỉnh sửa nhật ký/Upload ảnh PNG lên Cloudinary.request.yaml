@@ -1,0 +1,49 @@
+$kind: http-request
+description: |-
+  Trong Body, chọn tệp fixtures/journal-sample.png cho trường file. Tuyệt đối giữ đủ tripId và memoryId.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/media/upload?tripId=00000000-0000-4000-8000-000000000001&memoryId=00000000-0000-4000-8000-000000000001
+method: POST
+body:
+  type: formdata
+  content:
+    - type: file
+      key: file
+      src: fixtures/journal-sample.png
+      contentType: image/png
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set("g05PhotoId", "");
+      const tripId = pm.collectionVariables.get("g05TripId");
+      const memoryId = pm.collectionVariables.get("g05MemoryId");
+      pm.variables.set("g05UploadTripId", tripId || "unverified-trip");
+      pm.variables.set("g05UploadMemoryId", memoryId || "unverified-memory");
+      if (!tripId || !memoryId) throw new Error("Cần ID chuyến và nhật ký test trước khi tải ảnh.");
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/media/upload?tripId=" + (pm.variables.get("g05UploadTripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "&memoryId=" + (pm.variables.get("g05UploadMemoryId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", function () {
+        pm.response.to.have.status(201);
+      });
+      if (pm.response.code !== 201) return;
+      pm.test("Dữ liệu đúng với lượt chạy", function () {
+        const body = pm.response.json();
+        pm.expect(body.success).to.equal(true);
+        const data = body.data;
+        pm.expect(data.mediaId).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("g05PhotoId", data.mediaId);
+        pm.expect(data.url).to.include("https://res.cloudinary.com/");
+        pm.expect(data.publicId).to.include(pm.collectionVariables.get("g05MemoryId"));
+        pm.expect(data.mimeType).to.equal("image/png");
+      });
+    language: text/javascript
+order: 2000

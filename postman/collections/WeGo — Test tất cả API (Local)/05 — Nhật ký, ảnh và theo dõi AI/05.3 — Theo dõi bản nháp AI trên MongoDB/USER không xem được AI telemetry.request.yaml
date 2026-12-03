@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Telemetry chỉ dành cho ADMIN có quyền đọc hệ thống.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/ai/executions?days=7&page=0
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 403", function () {
+        pm.response.to.have.status(403);
+      });
+      if (pm.response.code !== 403) return;
+      pm.test("AUTH_002", function () {
+        pm.expect(pm.response.json().success).to.equal(false);
+        pm.expect(pm.response.json().code).to.equal("AUTH_002");
+      });
+    language: text/javascript
+order: 3000

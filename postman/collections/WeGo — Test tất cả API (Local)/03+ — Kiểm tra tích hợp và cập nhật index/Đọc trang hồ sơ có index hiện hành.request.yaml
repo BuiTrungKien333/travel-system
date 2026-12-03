@@ -1,0 +1,34 @@
+$kind: http-request
+description: |-
+  Danh sách có thể rỗng khi provider chưa cấu hình hoặc lần index thất bại.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/knowledge?indexStatus=CURRENT&page=0&size=20
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var rows = pm.response.json().data.content;
+        pm.expect(rows).to.be.an("array");
+        rows.forEach(function (row) { pm.expect(row.indexStatus).to.equal("CURRENT"); });
+      });
+    language: text/javascript
+order: 5000

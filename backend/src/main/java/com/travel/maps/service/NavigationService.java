@@ -7,12 +7,10 @@ import com.travel.maps.dto.NavigationRequest.Position;
 import com.travel.maps.dto.NavigationResponse;
 import com.travel.maps.repository.TripRouteRepository;
 import com.travel.maps.repository.TripRouteRepository.NavigationSnapshot;
-
 import java.time.Clock;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -52,7 +50,7 @@ public class NavigationService {
 
             placeIds = List.copyOf(savedIds.subList(trip.nextStopIndex(), savedIds.size()));
             before.points().subList(trip.nextStopIndex(), savedIds.size()).forEach(point ->
-                    waypoints.add(new Position(point.point().name(), point.point().latitude(), point.point().longitude())));
+                waypoints.add(new Position(point.point().name(), point.point().latitude(), point.point().longitude())));
 
             if (returning) {
                 var origin = settings.origin();
@@ -71,7 +69,7 @@ public class NavigationService {
         } catch (AppException failure) {
             switch (failure.getErrorCode()) {
                 case NAVIGATION_UNAVAILABLE, NAVIGATION_PROVIDER_UNAVAILABLE, NAVIGATION_PROVIDER_TIMEOUT,
-                     NAVIGATION_PROVIDER_QUOTA_EXHAUSTED, NAVIGATION_NO_ROUTE, PLACE_PROVIDER_INVALID_RESPONSE -> {
+                    NAVIGATION_PROVIDER_QUOTA_EXHAUSTED, NAVIGATION_NO_ROUTE, PLACE_PROVIDER_INVALID_RESPONSE -> {
                     // Keep the reservation because the failed provider call may still be billable.
                     shortRoute = null;
                 }
@@ -92,13 +90,13 @@ public class NavigationService {
         if (before != null && trips.navigationSnapshot(trip.tripId(), owner, trip.date()).filter(before::equals).isEmpty())
             throw new AppException(ErrorCode.NAVIGATION_CHANGED);
         return new NavigationResponse(UUID.randomUUID(), clock.instant(), request.vehicle(), List.copyOf(waypoints),
-                placeIds, selected.distanceMeters(), selected.durationSeconds(), "geoapify-routing", "FASTEST_AVAILABLE",
-                new NavigationResponse.Availability("UNKNOWN", "UNKNOWN"), selected.legs(),
-                List.of("Powered by Geoapify", "© OpenStreetMap contributors"));
+            placeIds, selected.distanceMeters(), selected.durationSeconds(), "geoapify-routing", "FASTEST_AVAILABLE",
+            new NavigationResponse.Availability("UNKNOWN", "UNKNOWN"), selected.legs(),
+            List.of("Powered by Geoapify", "© OpenStreetMap contributors"));
     }
 
     private NavigationSnapshot snapshot(UUID owner, NavigationRequest.Trip trip) {
         return trips.navigationSnapshot(trip.tripId(), owner, trip.date())
-                .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
+            .orElseThrow(() -> new AppException(ErrorCode.TRIP_NOT_FOUND));
     }
 }

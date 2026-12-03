@@ -1,0 +1,3 @@
+$kind: collection
+description: Chạy riêng nhóm 04 bằng WeGo Local. Backend dùng WEATHER_PROVIDER=open-meteo, GEOAPIFY_API_KEY và MAPBOX_ACCESS_TOKEN. Bật MAPBOX_GEOCODING_ENABLED=true để tìm địa chỉ. Để chạy GPS, cần NAVIGATION_ENABLED=true và xác nhận gói Geoapify theo cấu hình của dự án. Các request thành công gọi provider thật.
+order: 6000

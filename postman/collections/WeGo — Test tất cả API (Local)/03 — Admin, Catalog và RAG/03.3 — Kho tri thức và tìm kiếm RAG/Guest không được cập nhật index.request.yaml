@@ -1,0 +1,18 @@
+$kind: http-request
+description: Kiểm tra phân quyền trước khi chạy lập chỉ mục.
+url: http://localhost:18081/api/v1/admin/planning/retrieval/index
+method: POST
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test("Mã lỗi AUTH_001", function () {
+        pm.expect(pm.response.json().code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Chạy riêng nhóm 05 từ đầu bằng WeGo Local với USER và ADMIN. Backend cần Cloudinary, MONGODB_ENABLED=true và AI_TELEMETRY_PUBLISH_ENABLED=true. Trong Postman/Bruno chọn lại file fixtures/journal-sample.png ở request upload nếu client yêu cầu. Với Newman, đặt working directory là thư mục postman. Nhóm tự tạo chuyến riêng và dọn ảnh, nhật ký, chuyến thử. Telemetry được giữ theo chính sách retention của hệ thống.
+order: 7000

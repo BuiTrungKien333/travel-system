@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Xác nhận thay thế vẫn không vượt qua lỗi chặn của bản nháp.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts/00000000-0000-4000-8000-000000000001/apply?replaceExisting=true
+method: POST
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("g02TripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts/" + (pm.variables.get("g02ConflictId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/apply?replaceExisting=true");
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 422", function () {
+        pm.response.to.have.status(422);
+      });
+
+      pm.test("Mã lỗi AI_005", function () {
+        pm.expect(pm.response.json().code).to.equal("AI_005");
+      });
+    language: text/javascript
+order: 5000

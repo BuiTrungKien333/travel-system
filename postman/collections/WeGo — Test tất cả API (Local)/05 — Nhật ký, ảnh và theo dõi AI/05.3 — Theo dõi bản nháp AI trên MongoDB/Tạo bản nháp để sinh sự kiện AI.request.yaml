@@ -1,0 +1,122 @@
+$kind: http-request
+description: |-
+  Tạo một draft mới. PostgreSQL ghi sự kiện đồng bộ với ID của draft.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "expectedTripVersion": 0,
+      "input": {
+        "origin": {
+          "name": "Điểm xuất phát demo",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "17:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        },
+        "startDate": "2026-12-23"
+      }
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function uuid() {
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (letter) {
+          var digit = Math.floor(Math.random() * 16);
+          return (letter === "x" ? digit : (digit & 3) | 8).toString(16);
+        });
+      }
+      var input = {
+        "origin": {
+          "name": "Điểm xuất phát demo",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "17:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        }
+      };
+      input.startDate = pm.collectionVariables.get("g05StartDate");
+      var request = {clientRequestId: uuid(), expectedTripVersion: Number(pm.collectionVariables.get("g05TripVersion")), input: input};
+      pm.collectionVariables.set("g05DraftRequest", JSON.stringify(request));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g05DraftRequest"));
+      pm.variables.set("g05DraftRequest_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("g05DraftRequest_expectedTripVersion", JSON.stringify(runPayload["expectedTripVersion"]));
+      pm.variables.set("g05DraftRequest_input_startDate", JSON.stringify(runPayload["input"]["startDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("g05TripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts");
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("g05DraftRequest_clientRequestId") + '"');
+      requestBody["expectedTripVersion"] = Number((pm.variables.get("g05DraftRequest_expectedTripVersion") ?? "0"));
+      requestBody["input"]["startDate"] = JSON.parse('"' + pm.variables.get("g05DraftRequest_input_startDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+      pm.collectionVariables.set("g05DraftRequest", pm.request.body.raw);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () { pm.response.to.have.status(200); });
+      pm.test("Lưu ID và trạng thái bản nháp", function () {
+        const result = pm.response.json();
+        pm.expect(result.success).to.equal(true);
+        pm.expect(result.data.tripId).to.equal(pm.collectionVariables.get("g05TripId"));
+        pm.expect(result.data.applied).to.equal(false);
+        pm.expect(result.data.id).to.be.a("string").and.not.empty;
+        pm.expect(result.data.proposal.executionReport.stages).to.be.an("array").and.not.empty;
+        pm.collectionVariables.set("g05DraftId", result.data.id);
+        pm.collectionVariables.set("g05DraftStatus", result.data.proposal.status);
+      });
+    language: text/javascript
+order: 1000

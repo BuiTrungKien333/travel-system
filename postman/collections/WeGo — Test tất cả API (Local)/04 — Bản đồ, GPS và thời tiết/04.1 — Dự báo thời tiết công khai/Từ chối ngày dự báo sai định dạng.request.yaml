@@ -1,0 +1,19 @@
+$kind: http-request
+description: Ngày phải có định dạng ISO yyyy-MM-dd.
+url: http://localhost:18081/api/v1/public/weather/forecast?latitude=16.06075&longitude=108.22343&startDate=01-12-2026
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+      pm.test("API trả đúng mã lỗi", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("COMMON_008");
+      });
+    language: text/javascript
+order: 5000

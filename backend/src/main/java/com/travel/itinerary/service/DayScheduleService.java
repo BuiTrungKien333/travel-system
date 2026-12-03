@@ -158,7 +158,7 @@ public class DayScheduleService {
         for (UUID id : additions) {
             var place = visible.get(id);
             var link = links.get(id);
-            int duration = link == null || link.getEstimatedDuration() == null ? 45 : link.getEstimatedDuration();
+            int duration = link == null || link.getEstimatedDuration() == null ? 30 : link.getEstimatedDuration();
             String note = link == null ? null : link.getNotes();
             int sequence = proposed.size();
             proposed.add(new ItineraryStopRequest(id, sequence, null, duration, note));

@@ -1,0 +1,30 @@
+$kind: http-request
+description: Cùng ID từng trả 404 khi chưa duyệt.
+url: http://localhost:18081/api/v1/public/places/00000000-0000-4000-8000-000000000001
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/public/places/" + (pm.variables.get("g03PlaceId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var row = pm.response.json().data;
+        pm.expect(row.id).to.equal(pm.collectionVariables.get("g03PlaceId"));
+        pm.expect(row.source).to.equal("INTERNAL");
+      });
+    language: text/javascript
+order: 9000

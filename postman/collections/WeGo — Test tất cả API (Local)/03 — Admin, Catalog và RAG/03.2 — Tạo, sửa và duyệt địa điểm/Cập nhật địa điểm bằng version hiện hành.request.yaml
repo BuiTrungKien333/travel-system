@@ -1,0 +1,78 @@
+$kind: http-request
+description: |-
+  Sửa địa chỉ và lưu version mới từ phản hồi.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/catalog/00000000-0000-4000-8000-000000000001?version=0
+method: PUT
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "000 WeGo demo wegocatalogmau",
+      "address": "Địa chỉ mẫu đã cập nhật",
+      "category": "Museum",
+      "latitude": 16.061,
+      "longitude": 108.224,
+      "provinceCode": "48",
+      "placeType": "INDOOR",
+      "samplePhotoUrls": [],
+      "description": "Hồ sơ địa điểm mẫu để kiểm thử catalog và RAG.",
+      "tags": [
+        "MUSEUM",
+        "HISTORY"
+      ],
+      "estimatedDurationMinutes": 45,
+      "sourceUrl": "https://example.com/wego-catalog-demo",
+      "reviewedOn": "2026-12-02",
+      "verificationScope": "EXISTENCE_ONLY",
+      "coordinatesQuality": "APPROXIMATE",
+      "hoursQuality": "UNKNOWN"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.collectionVariables.get("g03PlaceId") || !pm.collectionVariables.get("g03Version")) throw new Error("Cần ID và version của địa điểm được tạo trong lượt chạy này.");
+      var data = JSON.parse(pm.collectionVariables.get("g03PlacePayload"));
+      data.address = "Địa chỉ mẫu đã cập nhật";
+      pm.collectionVariables.set("g03PlacePayload", JSON.stringify(data));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g03PlacePayload"));
+      pm.variables.set("g03PlacePayload_name", JSON.stringify(runPayload["name"]).slice(1, -1));
+      pm.variables.set("g03PlacePayload_reviewedOn", JSON.stringify(runPayload["reviewedOn"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/admin/catalog/" + (pm.variables.get("g03PlaceId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "?version=" + (pm.variables.get("g03Version") ?? 0));
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["name"] = JSON.parse('"' + pm.variables.get("g03PlacePayload_name") + '"');
+      requestBody["reviewedOn"] = JSON.parse('"' + pm.variables.get("g03PlacePayload_reviewedOn") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+      pm.collectionVariables.set("g03PlacePayload", pm.request.body.raw);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var row = pm.response.json().data;
+        pm.expect(row.id).to.equal(pm.collectionVariables.get("g03PlaceId"));
+        pm.expect(row.address).to.equal("Địa chỉ mẫu đã cập nhật");
+        pm.expect(row.version).to.be.above(Number(pm.collectionVariables.get("g03OriginalVersion")));
+        pm.expect(row.version).to.be.a("number");
+        pm.collectionVariables.set("g03Version", String(row.version));
+      });
+    language: text/javascript
+order: 5000

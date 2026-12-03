@@ -1,0 +1,24 @@
+$kind: http-request
+description: Gửi request không có Bearer token.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts/latest
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("g02TripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts/latest");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test("Mã lỗi AUTH_001", function () {
+        pm.expect(pm.response.json().code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 1000

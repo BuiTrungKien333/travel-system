@@ -1,0 +1,42 @@
+$kind: http-request
+description: |-
+  Vĩ độ thuộc [-90, 90] và kinh độ thuộc [-180, 180].
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/tsp/optimize
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "locations": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "name": "Điểm sai tọa độ",
+          "latitude": 91,
+          "longitude": 181
+        }
+      ]
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("tspAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () { pm.response.to.have.status(400); });
+      pm.test("Mã lỗi COMMON_003", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("COMMON_003");
+      });
+    language: text/javascript
+order: 3000

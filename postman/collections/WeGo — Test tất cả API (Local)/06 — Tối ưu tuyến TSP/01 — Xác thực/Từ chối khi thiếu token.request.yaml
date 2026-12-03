@@ -1,0 +1,50 @@
+$kind: http-request
+description: Kiểm tra endpoint vẫn yêu cầu đăng nhập dù URL có /public/.
+url: http://localhost:18081/api/v1/public/planning/tsp/optimize
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "locations": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "name": "Bảo tàng Điêu khắc Chăm",
+          "latitude": 16.06075,
+          "longitude": 108.22343
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "name": "Chợ Hàn",
+          "latitude": 16.06829,
+          "longitude": 108.22423
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "name": "Bãi biển Mỹ Khê",
+          "latitude": 16.06038,
+          "longitude": 108.24803
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "name": "Cầu Rồng",
+          "latitude": 16.06113,
+          "longitude": 108.22721
+        }
+      ]
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () { pm.response.to.have.status(401); });
+      pm.test("Mã lỗi AUTH_001", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 2000

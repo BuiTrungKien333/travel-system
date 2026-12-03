@@ -1,0 +1,19 @@
+$kind: http-request
+description: Guest cần đăng nhập để tìm địa chỉ qua Mapbox.
+url: http://localhost:18081/api/v1/places/addresses?q=Danang
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+      pm.test("API trả đúng mã lỗi", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 5000

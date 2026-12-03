@@ -1,0 +1,3 @@
+$kind: collection
+description: Các POST có thể gọi provider. Mặc định bỏ qua các POST. Đặt g03RunProviderChecks=true trong environment local khi muốn thực hiện.
+order: 5000

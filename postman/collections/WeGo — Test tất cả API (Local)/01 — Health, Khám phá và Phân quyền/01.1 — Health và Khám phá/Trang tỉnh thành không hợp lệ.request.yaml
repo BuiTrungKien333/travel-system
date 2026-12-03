@@ -1,0 +1,18 @@
+$kind: http-request
+description: API từ chối số trang âm.
+url: http://localhost:18081/api/v1/destinations?page=-1&size=5
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+
+      pm.test("Mã lỗi COMMON_003", function () {
+        pm.expect(pm.response.json().code).to.equal("COMMON_003");
+      });
+    language: text/javascript
+order: 9000

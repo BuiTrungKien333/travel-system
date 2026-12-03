@@ -93,6 +93,27 @@ class NavigationIntegrationTest {
                 "nextStopIndex", 0, "expectedPlaceIds", List.of(place.toString()))));
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(Vehicle.class)
+    void quickNavigationAcceptsTheBuiltApkContract(Vehicle vehicle) throws Exception {
+        String body = json.writeValueAsString(Map.of(
+            "origin", Map.of("latitude", 21.0285, "longitude", 105.8542),
+            "vehicle", vehicle.name(),
+            "destinations", List.of(Map.of("latitude", 21.0278, "longitude", 105.8342))));
+        mvc.perform(post("/api/v1/navigation/routes").header("Authorization", "Bearer " + token)
+                .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.vehicle").value(vehicle.name()))
+            .andExpect(jsonPath("$.data.provider").value("geoapify-routing"))
+            .andExpect(jsonPath("$.data.preference").value("FASTEST_AVAILABLE"))
+            .andExpect(jsonPath("$.data.waypoints.length()").value(2))
+            .andExpect(jsonPath("$.data.placeIds.length()").value(0))
+            .andExpect(jsonPath("$.data.legs[0].geometry.length()").value(2))
+            .andExpect(jsonPath("$.data.legs[0].steps[0].maneuver.type").value("DestinationReached"));
+        verify(provider).route(anyList(), eq(vehicle), eq("balanced"));
+        verify(provider).route(anyList(), eq(vehicle), eq("short"));
+    }
+
     @Test
     void authenticatedOwnerGetsFastestCandidateAndSavedDayIsUnchanged() throws Exception {
         mvc.perform(post("/api/v1/navigation/routes").header("Authorization", "Bearer " + token)

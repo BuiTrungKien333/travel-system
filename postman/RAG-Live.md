@@ -4,7 +4,7 @@ End-to-end API collection verifying the live **Catalog → Embedding & Indexing 
 
 ## Prerequisites
 
-1. Start PostgreSQL (`pgvector`) and Backend with profile `dev` (`.\scripts\Start-Dev.ps1`) or `rag-demo` (`.\scripts\Start-RagDemo.ps1`).
+1. Start PostgreSQL (`pgvector`) and Backend with profile `dev` (`.\scripts\Start-Dev.ps1`) or `rag-demo` (`.\scripts\Start-RagDemo.ps1 -Port 18081`).
 2. Set backend environment variables:
    - `GEMINI_API_KEY`, `MAPBOX_ACCESS_TOKEN`
    - `WEATHER_PROVIDER=open-meteo`
@@ -15,7 +15,7 @@ End-to-end API collection verifying the live **Catalog → Embedding & Indexing 
 
 - **Postman:** Import [WeGo.RAG-live.postman_collection.json](./WeGo.RAG-live.postman_collection.json) and [WeGo.RAG-live.postman_environment.json](./WeGo.RAG-live.postman_environment.json).
 - **Bruno:** Import the same collection JSON and [WeGo.RAG-live.bruno_environment.json](./WeGo.RAG-live.bruno_environment.json).
-- Fill `baseUrl`, `adminEmail`, `adminPassword`, `userEmail`, `userPassword` in your local environment, set request timeout `>= 75s`, and execute groups `01` → `05`:
+- Run the backend on `http://localhost:18081`, the concrete origin in the requests. The login requests contain demo credentials in **Body**. Edit the email and password there if you use other dev accounts. Set request timeout `>= 75s`, and execute groups `01` → `05`:
 
 | Group | Covered Flow |
 | :--- | :--- |

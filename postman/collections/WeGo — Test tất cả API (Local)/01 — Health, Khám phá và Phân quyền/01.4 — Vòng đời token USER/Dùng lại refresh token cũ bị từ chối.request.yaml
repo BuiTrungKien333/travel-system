@@ -1,0 +1,34 @@
+$kind: http-request
+description: Token đã xoay vòng không còn dùng để refresh được.
+url: http://localhost:18081/api/v1/auth/refresh
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "demo-token"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["refreshToken"] = (pm.variables.get("previousUserRefreshToken") ?? "demo-token");
+      pm.request.body.update(JSON.stringify(requestBody));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test("Mã lỗi AUTH_005", function () {
+        pm.expect(pm.response.json().code).to.equal("AUTH_005");
+      });
+    language: text/javascript
+order: 4000

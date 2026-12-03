@@ -1,0 +1,77 @@
+$kind: http-request
+description: |-
+  Tạo chuyến riêng để kiểm tra áp dụng và dọn sau buổi demo.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "title": "Chuyến đi mẫu Đà Nẵng",
+      "destination": {
+        "name": "Đà Nẵng",
+        "provinceId": "00000000-0000-4000-8000-000000000001"
+      },
+      "startDate": "2026-12-23",
+      "endDate": "2026-12-24"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function uuid() {
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (letter) {
+          var digit = Math.floor(Math.random() * 16);
+          return (letter === "x" ? digit : (digit & 3) | 8).toString(16);
+        });
+      }
+      ["ragTripId", "ragTripVersion", "ragTripTitle", "ragDraftId", "ragDraftPlan", "ragAppliedItineraryId", "ragCleanupVersion"].forEach(function (key) { pm.collectionVariables.set(key, ""); });
+      var requestId = uuid();
+      var title = "RAG Live QA " + requestId.slice(0, 8);
+      pm.collectionVariables.set("ragTripTitle", title);
+      pm.variables.set("ragTripBody", JSON.stringify({clientRequestId:requestId,title:title,destination:{name:"Đà Nẵng",provinceId:pm.collectionVariables.get("ragProvinceId")},startDate:pm.collectionVariables.get("ragStartDate"),endDate:pm.collectionVariables.get("ragEndDate")}));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.variables.get("ragTripBody"));
+      pm.variables.set("ragTripBody_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("ragTripBody_title", JSON.stringify(runPayload["title"]).slice(1, -1));
+      pm.variables.set("ragTripBody_destination_provinceId", JSON.stringify(runPayload["destination"]["provinceId"]).slice(1, -1));
+      pm.variables.set("ragTripBody_startDate", JSON.stringify(runPayload["startDate"]).slice(1, -1));
+      pm.variables.set("ragTripBody_endDate", JSON.stringify(runPayload["endDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("ragTripBody_clientRequestId") + '"');
+      requestBody["title"] = JSON.parse('"' + pm.variables.get("ragTripBody_title") + '"');
+      requestBody["destination"]["provinceId"] = JSON.parse('"' + pm.variables.get("ragTripBody_destination_provinceId") + '"');
+      requestBody["startDate"] = JSON.parse('"' + pm.variables.get("ragTripBody_startDate") + '"');
+      requestBody["endDate"] = JSON.parse('"' + pm.variables.get("ragTripBody_endDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", function () {
+        pm.response.to.have.status(201);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Lưu ID chuyến và version", function () {
+        var result = pm.response.json().data.trip;
+        pm.expect(result.title).to.equal(pm.collectionVariables.get("ragTripTitle"));
+        pm.expect(result.dayCount).to.equal(2);
+        pm.collectionVariables.set("ragTripId", result.id);
+        pm.collectionVariables.set("ragTripVersion", String(result.version));
+      });
+    language: text/javascript
+order: 2000

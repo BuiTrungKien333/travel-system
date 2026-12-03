@@ -146,7 +146,7 @@ public class TripDayRoutingService {
         );
         return new TripDayRoute.Leg(distance, duration);
     }
-
+    // them diem xuat phat va diem quay ve
     private List<RoutePoint> locations(List<TripRouteRepository.Waypoint> stops, DaySettings settings,
                                        boolean includeReturn) {
         List<RoutePoint> result = new ArrayList<>();

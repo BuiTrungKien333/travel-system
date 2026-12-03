@@ -1,0 +1,57 @@
+$kind: http-request
+description: |-
+  Sửa note với version hiện hành.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/journal/memories/00000000-0000-4000-8000-000000000001
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "version": 0,
+      "note": "Nhật ký chuyến đi mẫu"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      const version = Number(pm.collectionVariables.get("g05MemoryVersion"));
+      const note = pm.collectionVariables.get("g05MemoryNote") + " - đã chỉnh sửa";
+      pm.collectionVariables.set("g05MemoryPatch", JSON.stringify({version:version,note:note}));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g05MemoryPatch"));
+      pm.variables.set("g05MemoryPatch_version", JSON.stringify(runPayload["version"]));
+      pm.variables.set("g05MemoryPatch_note", JSON.stringify(runPayload["note"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/journal/memories/" + (pm.variables.get("g05MemoryId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["version"] = Number((pm.variables.get("g05MemoryPatch_version") ?? "0"));
+      requestBody["note"] = JSON.parse('"' + pm.variables.get("g05MemoryPatch_note") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+      pm.collectionVariables.set("g05MemoryPatch", pm.request.body.raw);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("Dữ liệu đúng với lượt chạy", function () {
+        const body = pm.response.json();
+        pm.expect(body.success).to.equal(true);
+        const data = body.data;
+        const patch = JSON.parse(pm.collectionVariables.get("g05MemoryPatch"));
+        pm.expect(data.note).to.equal(patch.note);
+        pm.expect(data.version).to.be.above(patch.version);
+        pm.collectionVariables.set("g05MemoryNote", data.note);
+      });
+    language: text/javascript
+order: 4000

@@ -1,0 +1,3 @@
+$kind: collection
+description: Chạy bằng ADMIN trên backend local. Tạo và quản lý một địa điểm thử nghiệm riêng, kiểm tra truy vấn RAG rồi lưu trữ địa điểm ở cuối lượt chạy.
+order: 4000

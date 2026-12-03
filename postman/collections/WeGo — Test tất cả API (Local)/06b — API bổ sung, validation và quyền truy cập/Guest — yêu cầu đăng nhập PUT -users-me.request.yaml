@@ -1,0 +1,14 @@
+$kind: http-request
+name: Guest — yêu cầu đăng nhập PUT /users/me
+description: Kiểm tra HTTP 401 với dữ liệu mẫu đã điền.
+url: http://localhost:18081/api/v1/users/me
+method: PUT
+headers:
+  Accept: application/json
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP đúng theo hợp đồng', function () { pm.response.to.have.status(401); });
+    language: text/javascript
+order: 16000

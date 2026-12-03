@@ -1,0 +1,27 @@
+$kind: http-request
+description: Tra mã 48 để tạo chuyến gắn với danh mục hiện tại.
+url: http://localhost:18081/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("g05ProvinceId", "");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var province = pm.response.json().data.content.find(function (row) { return row.code === "48"; });
+        pm.expect(province, "Cần catalog tỉnh mã 48").to.be.an("object");
+        pm.collectionVariables.set("g05ProvinceId", province.id);
+      });
+    language: text/javascript
+order: 2000

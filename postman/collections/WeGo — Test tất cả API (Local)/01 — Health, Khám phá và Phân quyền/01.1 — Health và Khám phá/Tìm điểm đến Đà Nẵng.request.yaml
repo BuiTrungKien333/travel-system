@@ -1,0 +1,29 @@
+$kind: http-request
+description: Lưu ID của tỉnh mã 48 để lấy địa điểm công khai.
+url: http://localhost:18081/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: pm.collectionVariables.set("provinceId", "");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var rows = pm.response.json().data.content;
+        var province = rows.find(function (row) { return row.code === "48"; });
+        pm.expect(province, "Cần có tỉnh mã 48 trong catalog").to.be.an("object");
+        pm.expect(province.id).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("provinceId", province.id);
+      });
+    language: text/javascript
+order: 3000

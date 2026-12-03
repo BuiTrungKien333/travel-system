@@ -1,0 +1,102 @@
+$kind: http-request
+description: |-
+  Sinh tên riêng cho lượt chạy. API tạo profile chờ duyệt.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/catalog
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "name": "000 WeGo demo wegocatalogmau",
+      "address": "Địa chỉ mẫu dùng cho kiểm thử",
+      "category": "Museum",
+      "latitude": 16.061,
+      "longitude": 108.224,
+      "provinceCode": "48",
+      "placeType": "INDOOR",
+      "samplePhotoUrls": [],
+      "description": "Hồ sơ địa điểm mẫu để kiểm thử catalog và RAG.",
+      "tags": [
+        "MUSEUM",
+        "HISTORY"
+      ],
+      "estimatedDurationMinutes": 45,
+      "sourceUrl": "https://example.com/wego-catalog-demo",
+      "reviewedOn": "2026-12-02",
+      "verificationScope": "EXISTENCE_ONLY",
+      "coordinatesQuality": "APPROXIMATE",
+      "hoursQuality": "UNKNOWN"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      ["g03PlaceId", "g03Version", "g03OriginalVersion", "g03Marker", "g03PlacePayload"].forEach(function (key) { pm.collectionVariables.set(key, ""); });
+      var marker = "wegocatalog" + Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+      var payload = {
+        "name": "",
+        "address": "Địa chỉ mẫu dùng cho kiểm thử",
+        "category": "Museum",
+        "latitude": 16.061,
+        "longitude": 108.224,
+        "provinceCode": "48",
+        "placeType": "INDOOR",
+        "samplePhotoUrls": [],
+        "description": "Hồ sơ địa điểm mẫu để kiểm thử catalog và RAG.",
+        "tags": [
+          "MUSEUM",
+          "HISTORY"
+        ],
+        "estimatedDurationMinutes": 45,
+        "sourceUrl": "https://example.com/wego-catalog-demo",
+        "reviewedOn": "",
+        "verificationScope": "EXISTENCE_ONLY",
+        "coordinatesQuality": "APPROXIMATE",
+        "hoursQuality": "UNKNOWN"
+      };
+      payload.name = "000 WeGo demo " + marker;
+      payload.reviewedOn = new Date().toISOString().slice(0, 10);
+      pm.collectionVariables.set("g03Marker", marker);
+      pm.collectionVariables.set("g03PlacePayload", JSON.stringify(payload));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g03PlacePayload"));
+      pm.variables.set("g03PlacePayload_name", JSON.stringify(runPayload["name"]).slice(1, -1));
+      pm.variables.set("g03PlacePayload_reviewedOn", JSON.stringify(runPayload["reviewedOn"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["name"] = JSON.parse('"' + pm.variables.get("g03PlacePayload_name") + '"');
+      requestBody["reviewedOn"] = JSON.parse('"' + pm.variables.get("g03PlacePayload_reviewedOn") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+      pm.collectionVariables.set("g03PlacePayload", pm.request.body.raw);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var row = pm.response.json().data;
+        pm.expect(row.name).to.include(pm.collectionVariables.get("g03Marker"));
+        pm.expect(row.approved).to.equal(false);
+        pm.expect(row.id).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("g03PlaceId", row.id);
+        pm.collectionVariables.set("g03OriginalVersion", String(row.version));
+        pm.expect(row.version).to.be.a("number");
+        pm.collectionVariables.set("g03Version", String(row.version));
+      });
+    language: text/javascript
+order: 1000

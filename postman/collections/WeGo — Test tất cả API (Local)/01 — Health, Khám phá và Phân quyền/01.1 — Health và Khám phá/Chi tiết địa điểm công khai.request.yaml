@@ -1,0 +1,31 @@
+$kind: http-request
+description: Đọc chi tiết đúng địa điểm vừa chọn.
+url: http://localhost:18081/api/v1/public/places/00000000-0000-4000-8000-000000000001
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/public/places/" + (pm.variables.get("placeId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var data = pm.response.json().data;
+        pm.expect(data.id).to.equal(pm.collectionVariables.get("placeId"));
+        pm.expect(data.source).to.equal("INTERNAL");
+        pm.expect(data.name).to.be.a("string").and.not.empty;
+      });
+    language: text/javascript
+order: 5000

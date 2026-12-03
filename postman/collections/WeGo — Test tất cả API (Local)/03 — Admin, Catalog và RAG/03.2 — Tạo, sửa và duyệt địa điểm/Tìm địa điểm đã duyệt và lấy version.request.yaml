@@ -1,0 +1,38 @@
+$kind: http-request
+description: |-
+  Sau thao tác duyệt, đọc lại version hiện hành.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/catalog?page=0&size=10&provinceCode=48&q=wegocatalogmau&status=APPROVED
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/admin/catalog?page=0&size=10&provinceCode=48&q=" + (pm.variables.get("g03Marker") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "&status=APPROVED");
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var rows = pm.response.json().data.content;
+        var row = rows.find(function (item) { return item.id === pm.collectionVariables.get("g03PlaceId"); });
+        pm.expect(row, "Cần dòng catalog do lượt chạy tạo").to.be.an("object");
+        pm.expect(row.approved).to.equal(true);
+        pm.expect(row.version).to.be.a("number");
+        pm.collectionVariables.set("g03Version", String(row.version));
+      });
+    language: text/javascript
+order: 8000

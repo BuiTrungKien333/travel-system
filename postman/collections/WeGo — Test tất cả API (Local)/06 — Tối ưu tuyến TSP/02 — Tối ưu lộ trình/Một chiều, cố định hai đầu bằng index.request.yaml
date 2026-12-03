@@ -1,0 +1,97 @@
+$kind: http-request
+description: |-
+  Bốn điểm trên xích đạo, cố ý truyền sai thứ tự. Index bắt đầu từ 0. Kết quả tối ưu là A → B → C → D.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/tsp/optimize
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "locations": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "name": "A",
+          "latitude": 0,
+          "longitude": 0
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "name": "D",
+          "latitude": 0,
+          "longitude": 0.03
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "name": "C",
+          "latitude": 0,
+          "longitude": 0.02
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "name": "B",
+          "latitude": 0,
+          "longitude": 0.01
+        }
+      ],
+      "roundTrip": false,
+      "startIndex": 0,
+      "endIndex": 1
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("tspAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () { pm.response.to.have.status(200); });
+
+      const input = JSON.parse(pm.request.body.raw);
+      const response = pm.response.json();
+      const result = response.data;
+      const roundTrip = input.roundTrip !== false;
+      const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);
+      pm.test("Kết quả đi qua đủ các điểm và đúng kiểu hành trình", function () {
+        pm.expect(response.success).to.equal(true);
+        pm.expect(result.roundTrip).to.equal(roundTrip);
+        pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);
+        const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;
+        pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(
+          input.locations.map(function (location) { return location.name; })
+        );
+        stops.forEach(function (stop) { pm.expect(stop.id).to.be.a("string").and.not.empty; });
+        if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);
+      });
+      pm.test("Các chặng liền nhau và cộng đúng quãng đường, thời gian", function () {
+        pm.expect(result.legs).to.have.lengthOf(expectedLegs);
+        let meters = 0;
+        let seconds = 0;
+        result.legs.forEach(function (leg, index) {
+          pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);
+          pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);
+          pm.expect(leg.distanceMeters).to.be.at.least(0);
+          pm.expect(leg.durationSeconds).to.be.at.least(0);
+          meters += leg.distanceMeters;
+          seconds += leg.durationSeconds;
+        });
+        pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);
+        pm.expect(result.totalDurationSeconds).to.equal(seconds);
+        pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);
+        pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));
+      });
+
+      pm.test("Đúng lộ trình tối ưu A → B → C → D", function () {
+        pm.expect(result.orderedPlaces.map(function (stop) { return stop.name; })).to.deep.equal(["A", "B", "C", "D"]);
+        pm.expect(result.totalDistanceMeters).to.be.closeTo(3335.85, 0.02);
+      });
+    language: text/javascript
+order: 2000

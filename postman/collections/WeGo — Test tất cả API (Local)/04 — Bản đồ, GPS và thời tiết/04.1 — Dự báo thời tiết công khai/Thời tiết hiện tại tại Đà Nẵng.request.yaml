@@ -1,0 +1,26 @@
+$kind: http-request
+description: Guest xem nhiệt độ, độ ẩm và mức rủi ro tại tọa độ mẫu.
+url: http://localhost:18081/api/v1/public/weather/current?latitude=16.06075&longitude=108.22343
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("API báo thành công", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(true);
+      });
+      pm.test("Có dữ liệu hiện tại và mức rủi ro", function () {
+        const data = pm.response.json().data;
+        pm.expect(data.time).to.be.a("string").and.not.empty;
+        pm.expect(data.temperature).to.be.a("number");
+        pm.expect(data.humidity).to.be.within(0, 100);
+        pm.expect(data.riskLevel).to.be.a("string").and.not.empty;
+      });
+    language: text/javascript
+order: 1000

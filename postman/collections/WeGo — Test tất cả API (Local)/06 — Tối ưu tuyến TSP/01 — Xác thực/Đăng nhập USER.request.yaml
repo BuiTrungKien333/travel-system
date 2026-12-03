@@ -1,0 +1,34 @@
+$kind: http-request
+description: Điền tài khoản USER đã xác minh trong WeGo Local hoặc trong biến collection.
+url: http://localhost:18081/api/v1/auth/login
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "wego@travel.com",
+      "password": "12345678"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.unset("tspAccessToken");
+      pm.collectionVariables.set("userEmail", JSON.parse(pm.request.body.raw).email);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () { pm.response.to.have.status(200); });
+
+      pm.test("Lưu access token của USER", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(true);
+        pm.expect(response.data.user.role).to.equal("USER");
+        pm.expect(response.data.accessToken).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("tspAccessToken", response.data.accessToken);
+      });
+    language: text/javascript
+order: 1000

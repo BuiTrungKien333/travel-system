@@ -1,0 +1,164 @@
+$kind: http-request
+description: |-
+  Mức tối đa mà endpoint chấp nhận. Trả đủ 16 điểm và 15 chặng.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/tsp/optimize
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "locations": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "name": "Điểm 1",
+          "latitude": 0,
+          "longitude": 0
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "name": "Điểm 2",
+          "latitude": 0,
+          "longitude": 0.01
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "name": "Điểm 3",
+          "latitude": 0,
+          "longitude": 0.02
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "name": "Điểm 4",
+          "latitude": 0,
+          "longitude": 0.03
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000005",
+          "name": "Điểm 5",
+          "latitude": 0,
+          "longitude": 0.04
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000006",
+          "name": "Điểm 6",
+          "latitude": 0,
+          "longitude": 0.05
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000007",
+          "name": "Điểm 7",
+          "latitude": 0,
+          "longitude": 0.06
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000008",
+          "name": "Điểm 8",
+          "latitude": 0,
+          "longitude": 0.07
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000009",
+          "name": "Điểm 9",
+          "latitude": 0,
+          "longitude": 0.08
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000010",
+          "name": "Điểm 10",
+          "latitude": 0,
+          "longitude": 0.09
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000011",
+          "name": "Điểm 11",
+          "latitude": 0,
+          "longitude": 0.1
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000012",
+          "name": "Điểm 12",
+          "latitude": 0,
+          "longitude": 0.11
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000013",
+          "name": "Điểm 13",
+          "latitude": 0,
+          "longitude": 0.12
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000014",
+          "name": "Điểm 14",
+          "latitude": 0,
+          "longitude": 0.13
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000015",
+          "name": "Điểm 15",
+          "latitude": 0,
+          "longitude": 0.14
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000016",
+          "name": "Điểm 16",
+          "latitude": 0,
+          "longitude": 0.15
+        }
+      ],
+      "roundTrip": false,
+      "startIndex": 0,
+      "endIndex": 15
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("tspAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () { pm.response.to.have.status(200); });
+
+      const input = JSON.parse(pm.request.body.raw);
+      const response = pm.response.json();
+      const result = response.data;
+      const roundTrip = input.roundTrip !== false;
+      const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);
+      pm.test("Kết quả đi qua đủ các điểm và đúng kiểu hành trình", function () {
+        pm.expect(response.success).to.equal(true);
+        pm.expect(result.roundTrip).to.equal(roundTrip);
+        pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);
+        const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;
+        pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(
+          input.locations.map(function (location) { return location.name; })
+        );
+        stops.forEach(function (stop) { pm.expect(stop.id).to.be.a("string").and.not.empty; });
+        if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);
+      });
+      pm.test("Các chặng liền nhau và cộng đúng quãng đường, thời gian", function () {
+        pm.expect(result.legs).to.have.lengthOf(expectedLegs);
+        let meters = 0;
+        let seconds = 0;
+        result.legs.forEach(function (leg, index) {
+          pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);
+          pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);
+          pm.expect(leg.distanceMeters).to.be.at.least(0);
+          pm.expect(leg.durationSeconds).to.be.at.least(0);
+          meters += leg.distanceMeters;
+          seconds += leg.durationSeconds;
+        });
+        pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);
+        pm.expect(result.totalDurationSeconds).to.equal(seconds);
+        pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);
+        pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));
+      });
+    language: text/javascript
+order: 5000

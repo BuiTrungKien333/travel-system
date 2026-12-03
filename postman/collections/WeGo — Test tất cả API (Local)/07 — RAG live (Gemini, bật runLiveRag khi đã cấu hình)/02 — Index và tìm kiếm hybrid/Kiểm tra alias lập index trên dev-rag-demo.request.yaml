@@ -1,0 +1,40 @@
+$kind: http-request
+name: Kiểm tra alias lập index trên dev/rag-demo
+description: |-
+  Alias tương thích của dev và rag-demo. Dùng quyền ADMIN. Hồ sơ vừa lập index ở bước trước được tái sử dụng.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/retrieval/index
+method: POST
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Index hoàn tất, không hồ sơ lỗi", function () {
+        var index = pm.response.json().data;
+        pm.expect(index.failed, JSON.stringify(index)).to.equal(0);
+        pm.expect(index.updated + index.skipped).to.be.above(0);
+        pm.expect(index.model).to.be.a("string").and.not.empty;
+      });
+
+      pm.test("Index không lặp embedding cho hồ sơ hiện hành", function () {
+        pm.expect(pm.response.json().data.skipped).to.be.above(0);
+      });
+    language: text/javascript
+order: 4000

@@ -1,0 +1,39 @@
+$kind: http-request
+description: Chỉ tài khoản đã đăng nhập có quyền sử dụng GPS.
+url: http://localhost:18081/api/v1/navigation/routes
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "origin": {
+        "name": "Bảo tàng Điêu khắc Chăm",
+        "latitude": 16.06075,
+        "longitude": 108.22343
+      },
+      "destinations": [
+        {
+          "name": "Bãi biển Mỹ Khê",
+          "latitude": 16.06038,
+          "longitude": 108.24803
+        }
+      ],
+      "vehicle": "DRIVE"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+      pm.test("API trả đúng mã lỗi", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 4000

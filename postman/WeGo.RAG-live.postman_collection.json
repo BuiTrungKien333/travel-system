@@ -16,7 +16,7 @@
               "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/actuator/health",
+            "url": "http://localhost:18081/actuator/health",
             "description": "Chạy backend local với dev hoặc rag-demo."
           },
           "event": [
@@ -50,11 +50,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
+            "url": "http://localhost:18081/api/v1/auth/login",
             "description": "Dùng tài khoản test đã xác minh email. Lưu token cho đúng vai trò.",
             "body": {
               "mode": "raw",
-              "raw": "{{loginBody}}",
+              "raw": "{\n  \"email\": \"admin@travel.com\",\n  \"password\": \"12345678\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -69,10 +69,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.environment.set(\"adminAccessToken\", \"\");",
-                  "pm.variables.set(\"loginBody\", JSON.stringify({",
-                  "  email: pm.environment.get(\"adminEmail\") || \"\",",
-                  "  password: pm.environment.get(\"adminPassword\") || \"\"",
-                  "}));"
+                  "pm.environment.set(\"adminEmail\", JSON.parse(pm.request.body.raw).email);"
                 ]
               }
             },
@@ -115,11 +112,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
+            "url": "http://localhost:18081/api/v1/auth/login",
             "description": "Dùng tài khoản test đã xác minh email. Lưu token cho đúng vai trò.",
             "body": {
               "mode": "raw",
-              "raw": "{{loginBody}}",
+              "raw": "{\n  \"email\": \"wego@travel.com\",\n  \"password\": \"12345678\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -136,10 +133,7 @@
                   "pm.environment.set(\"userAccessToken\", \"\");",
                   "pm.environment.set(\"userRefreshToken\", \"\");",
                   "pm.environment.set(\"previousUserRefreshToken\", \"\");",
-                  "pm.variables.set(\"loginBody\", JSON.stringify({",
-                  "  email: pm.environment.get(\"userEmail\") || \"\",",
-                  "  password: pm.environment.get(\"userPassword\") || \"\"",
-                  "}));"
+                  "pm.environment.set(\"userEmail\", JSON.parse(pm.request.body.raw).email);"
                 ]
               }
             },
@@ -178,7 +172,7 @@
               "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20",
+            "url": "http://localhost:18081/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20",
             "description": "Lấy ID tỉnh từ catalog thật và ngày demo trong cửa sổ dự báo."
           },
           "event": [
@@ -224,20 +218,25 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/catalog",
-            "description": "Chỉ có hồ sơ đủ điều kiện. Đọc mô tả, tag và nguồn tham khảo của địa điểm."
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/catalog",
+            "description": "Chỉ có hồ sơ đủ điều kiện. Đọc mô tả, tag và nguồn tham khảo của địa điểm.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -269,20 +268,25 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/index",
-            "description": "Kiểm tra quyền trước khi chạy bằng ADMIN."
+            "url": "http://localhost:18081/api/v1/admin/planning/retrieval/index",
+            "description": "Kiểm tra quyền trước khi chạy bằng ADMIN.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -310,20 +314,25 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/index",
-            "description": "Gọi Gemini thật cho hồ sơ đã duyệt còn thiếu hoặc cũ. Có thể cập nhật toàn bộ catalog đủ điều kiện."
+            "url": "http://localhost:18081/api/v1/admin/planning/retrieval/index",
+            "description": "Gọi Gemini thật cho hồ sơ đã duyệt còn thiếu hoặc cũ. Có thể cập nhật toàn bộ catalog đủ điều kiện.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"adminAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -353,20 +362,25 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/admin/knowledge?provinceCode=48&indexStatus=CURRENT&page=0&size=100",
-            "description": "Xem các hồ sơ có embedding phù hợp với model và dữ liệu hiện tại."
+            "url": "http://localhost:18081/api/v1/admin/knowledge?provinceCode=48&indexStatus=CURRENT&page=0&size=100",
+            "description": "Xem các hồ sơ có embedding phù hợp với model và dữ liệu hiện tại.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"adminAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -396,14 +410,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -411,8 +418,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/search",
-            "description": "Tìm bảo tàng, lịch sử và nghệ thuật tại Đà Nẵng, loại tag BEACH.",
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/search",
+            "description": "Tìm bảo tàng, lịch sử và nghệ thuật tại Đà Nẵng, loại tag BEACH.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"positiveQuery\": \"bảo tàng lịch sử nghệ thuật\",\n  \"excludedTags\": [\n    \"BEACH\"\n  ],\n  \"provinceCode\": \"48\",\n  \"limit\": 6\n}",
@@ -424,6 +431,18 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -455,20 +474,25 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/index",
-            "description": "Alias tương thích của dev và rag-demo. Dùng quyền ADMIN. Hồ sơ vừa lập index ở bước trước được tái sử dụng."
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/index",
+            "description": "Alias tương thích của dev và rag-demo. Dùng quyền ADMIN. Hồ sơ vừa lập index ở bước trước được tái sử dụng.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"adminAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -502,14 +526,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{adminAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -517,8 +534,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/admin/planning/retrieval/search",
-            "description": "Dùng endpoint của màn Thử truy vấn RAG trong giao diện quản trị.",
+            "url": "http://localhost:18081/api/v1/admin/planning/retrieval/search",
+            "description": "Dùng endpoint của màn Thử truy vấn RAG trong giao diện quản trị.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"positiveQuery\": \"bảo tàng lịch sử nghệ thuật\",\n  \"excludedTags\": [\n    \"BEACH\"\n  ],\n  \"provinceCode\": \"48\",\n  \"limit\": 6\n}",
@@ -530,6 +547,18 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"adminAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -566,14 +595,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -581,8 +603,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/intent",
-            "description": "Trích xuất điểm đến, số ngày, giờ đi, sở thích và điều muốn tránh.",
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/intent",
+            "description": "Trích xuất điểm đến, số ngày, giờ đi, sở thích và điều muốn tránh.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\"\n}",
@@ -594,6 +616,18 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -625,14 +659,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -640,8 +667,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/search-from-text",
-            "description": "Kết hợp Gemini intent và retrieval hybrid, kèm điều kiện loại trừ.",
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/search-from-text",
+            "description": "Kết hợp Gemini intent và retrieval hybrid, kèm điều kiện loại trừ.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\",\n  \"limit\": 6\n}",
@@ -653,6 +680,18 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -691,14 +730,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -706,8 +738,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/retrieval/intent",
-            "description": "Dữ liệu đầu vào rỗng bị validation từ chối.",
+            "url": "http://localhost:18081/api/v1/public/planning/retrieval/intent",
+            "description": "Dữ liệu đầu vào rỗng bị validation từ chối.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"text\": \" \"\n}",
@@ -719,6 +751,18 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -746,14 +790,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -761,11 +798,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/generate-draft",
-            "description": "Gemini đọc intent và phân bổ địa điểm, pgvector truy xuất, Mapbox tính thời gian đi đường, Open-Meteo dự báo tại điểm xuất phát.",
+            "url": "http://localhost:18081/api/v1/public/planning/generate-draft",
+            "description": "Gemini đọc intent và phân bổ địa điểm, pgvector truy xuất, Mapbox tính thời gian đi đường, Open-Meteo dự báo tại điểm xuất phát.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\",\n  \"startDate\": \"{{ragStartDate}}\",\n  \"origin\": {\n    \"name\": \"Điểm xuất phát demo Đà Nẵng\",\n    \"latitude\": 16.065,\n    \"longitude\": 108.223\n  },\n  \"roundTrip\": true,\n  \"restMinutes\": 45\n}",
+              "raw": "{\n  \"text\": \"Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.\",\n  \"startDate\": \"2026-12-23\",\n  \"origin\": {\n    \"name\": \"Điểm xuất phát demo Đà Nẵng\",\n    \"latitude\": 16.065,\n    \"longitude\": 108.223\n  },\n  \"roundTrip\": true,\n  \"restMinutes\": 45\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -774,6 +811,21 @@
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const requestBody = JSON.parse(pm.request.body.raw);",
+                  "requestBody[\"startDate\"] = (pm.variables.get(\"ragStartDate\") ?? \"2026-12-23\");",
+                  "pm.request.body.update(JSON.stringify(requestBody));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -837,14 +889,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -852,11 +897,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/trips",
-            "description": "Tạo chuyến riêng để kiểm tra áp dụng và dọn sau buổi demo.",
+            "url": "http://localhost:18081/api/v1/trips",
+            "description": "Tạo chuyến riêng để kiểm tra áp dụng và dọn sau buổi demo.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
-              "raw": "{{ragTripBody}}",
+              "raw": "{\n  \"clientRequestId\": \"00000000-0000-4000-8000-000000000001\",\n  \"title\": \"Chuyến đi mẫu Đà Nẵng\",\n  \"destination\": {\n    \"name\": \"Đà Nẵng\",\n    \"provinceId\": \"00000000-0000-4000-8000-000000000001\"\n  },\n  \"startDate\": \"2026-12-23\",\n  \"endDate\": \"2026-12-24\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -880,7 +925,26 @@
                   "var requestId = uuid();",
                   "var title = \"RAG Live QA \" + requestId.slice(0, 8);",
                   "pm.environment.set(\"ragTripTitle\", title);",
-                  "pm.variables.set(\"ragTripBody\", JSON.stringify({clientRequestId:requestId,title:title,destination:{name:\"Đà Nẵng\",provinceId:pm.environment.get(\"ragProvinceId\")},startDate:pm.environment.get(\"ragStartDate\"),endDate:pm.environment.get(\"ragEndDate\")}));"
+                  "pm.variables.set(\"ragTripBody\", JSON.stringify({clientRequestId:requestId,title:title,destination:{name:\"Đà Nẵng\",provinceId:pm.environment.get(\"ragProvinceId\")},startDate:pm.environment.get(\"ragStartDate\"),endDate:pm.environment.get(\"ragEndDate\")}));",
+                  "",
+                  "// Resolve only the values that depend on this run.",
+                  "const runPayload = JSON.parse(pm.variables.get(\"ragTripBody\"));",
+                  "pm.variables.set(\"ragTripBody_clientRequestId\", JSON.stringify(runPayload[\"clientRequestId\"]).slice(1, -1));",
+                  "pm.variables.set(\"ragTripBody_title\", JSON.stringify(runPayload[\"title\"]).slice(1, -1));",
+                  "pm.variables.set(\"ragTripBody_destination_provinceId\", JSON.stringify(runPayload[\"destination\"][\"provinceId\"]).slice(1, -1));",
+                  "pm.variables.set(\"ragTripBody_startDate\", JSON.stringify(runPayload[\"startDate\"]).slice(1, -1));",
+                  "pm.variables.set(\"ragTripBody_endDate\", JSON.stringify(runPayload[\"endDate\"]).slice(1, -1));",
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const requestBody = JSON.parse(pm.request.body.raw);",
+                  "requestBody[\"clientRequestId\"] = JSON.parse('\"' + pm.variables.get(\"ragTripBody_clientRequestId\") + '\"');",
+                  "requestBody[\"title\"] = JSON.parse('\"' + pm.variables.get(\"ragTripBody_title\") + '\"');",
+                  "requestBody[\"destination\"][\"provinceId\"] = JSON.parse('\"' + pm.variables.get(\"ragTripBody_destination_provinceId\") + '\"');",
+                  "requestBody[\"startDate\"] = JSON.parse('\"' + pm.variables.get(\"ragTripBody_startDate\") + '\"');",
+                  "requestBody[\"endDate\"] = JSON.parse('\"' + pm.variables.get(\"ragTripBody_endDate\") + '\"');",
+                  "pm.request.body.update(JSON.stringify(requestBody));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
                 ]
               }
             },
@@ -914,14 +978,7 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [
               {
@@ -929,11 +986,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts",
-            "description": "Dùng nhu cầu có cấu trúc và vẫn yêu cầu Gemini embedding, phân bổ thật.",
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts",
+            "description": "Dùng nhu cầu có cấu trúc và vẫn yêu cầu Gemini embedding, phân bổ thật.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
-              "raw": "{{ragDraftBody}}",
+              "raw": "{\n  \"clientRequestId\": \"00000000-0000-4000-8000-000000000001\",\n  \"expectedTripVersion\": 0,\n  \"input\": {\n    \"origin\": {\n      \"name\": \"Điểm xuất phát demo Đà Nẵng\",\n      \"latitude\": 16.065,\n      \"longitude\": 108.223\n    },\n    \"roundTrip\": true,\n    \"restMinutes\": 45,\n    \"preferences\": {\n      \"destination\": \"Đà Nẵng\",\n      \"numberOfDays\": 2,\n      \"interests\": [\n        \"MUSEUM\",\n        \"HISTORY\",\n        \"ART\",\n        \"LOCAL\"\n      ],\n      \"excludedTags\": [\n        \"BEACH\"\n      ],\n      \"dailyStartTime\": \"08:00\",\n      \"dailyEndTime\": \"17:00\",\n      \"travelPace\": \"RELAXED\",\n      \"mustVisitNames\": [\n        \"Bảo tàng Điêu khắc Chăm\"\n      ],\n      \"excludedPlaceNames\": []\n    },\n    \"startDate\": \"2026-12-23\"\n  }\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -983,7 +1040,23 @@
                   "  }",
                   "};",
                   "input.startDate = pm.environment.get(\"ragStartDate\");",
-                  "pm.variables.set(\"ragDraftBody\", JSON.stringify({clientRequestId:uuid(),expectedTripVersion:Number(pm.environment.get(\"ragTripVersion\")),input:input}));"
+                  "pm.variables.set(\"ragDraftBody\", JSON.stringify({clientRequestId:uuid(),expectedTripVersion:Number(pm.environment.get(\"ragTripVersion\")),input:input}));",
+                  "",
+                  "// Resolve only the values that depend on this run.",
+                  "const runPayload = JSON.parse(pm.variables.get(\"ragDraftBody\"));",
+                  "pm.variables.set(\"ragDraftBody_clientRequestId\", JSON.stringify(runPayload[\"clientRequestId\"]).slice(1, -1));",
+                  "pm.variables.set(\"ragDraftBody_expectedTripVersion\", JSON.stringify(runPayload[\"expectedTripVersion\"]));",
+                  "pm.variables.set(\"ragDraftBody_input_startDate\", JSON.stringify(runPayload[\"input\"][\"startDate\"]).slice(1, -1));",
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/planning/drafts\");",
+                  "const requestBody = JSON.parse(pm.request.body.raw);",
+                  "requestBody[\"clientRequestId\"] = JSON.parse('\"' + pm.variables.get(\"ragDraftBody_clientRequestId\") + '\"');",
+                  "requestBody[\"expectedTripVersion\"] = Number((pm.variables.get(\"ragDraftBody_expectedTripVersion\") ?? \"0\"));",
+                  "requestBody[\"input\"][\"startDate\"] = JSON.parse('\"' + pm.variables.get(\"ragDraftBody_input_startDate\") + '\"');",
+                  "pm.request.body.update(JSON.stringify(requestBody));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
                 ]
               }
             },
@@ -1058,20 +1131,26 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/latest",
-            "description": "Kiểm tra draft đọc lại được từ dữ liệu backend."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts/latest",
+            "description": "Kiểm tra draft đọc lại được từ dữ liệu backend.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/planning/drafts/latest\");",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1099,20 +1178,26 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/{{ragDraftId}}",
-            "description": "Xác nhận có thể mở trực tiếp bản nháp vừa tạo theo ID đã lưu."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts/00000000-0000-4000-8000-000000000001",
+            "description": "Xác nhận có thể mở trực tiếp bản nháp vừa tạo theo ID đã lưu.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/planning/drafts/\" + (pm.variables.get(\"ragDraftId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\"));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1140,20 +1225,26 @@
           "request": {
             "method": "POST",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/planning/drafts/{{ragDraftId}}/apply",
-            "description": "Kiểm tra ngày và thứ tự các điểm đã lưu khớp bản nháp."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts/00000000-0000-4000-8000-000000000001/apply",
+            "description": "Kiểm tra ngày và thứ tự các điểm đã lưu khớp bản nháp.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/planning/drafts/\" + (pm.variables.get(\"ragDraftId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/apply\");",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1183,20 +1274,26 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}/itinerary",
-            "description": "Đọc lại trực tiếp từ API lịch trình."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/itinerary",
+            "description": "Đọc lại trực tiếp từ API lịch trình.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"/itinerary\");",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -1231,18 +1328,11 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}",
-            "description": "Dọn đúng chuyến do collection tạo."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001",
+            "description": "Dọn đúng chuyến do collection tạo.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
             {
@@ -1250,7 +1340,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.environment.set(\"ragCleanupVersion\", \"\");"
+                  "pm.environment.set(\"ragCleanupVersion\", \"\");",
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\"));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
                 ]
               }
             },
@@ -1284,18 +1379,11 @@
           "request": {
             "method": "DELETE",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}?version={{ragCleanupVersion}}",
-            "description": "Chỉ xóa chuyến test đã kiểm tra ở bước trước."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001?version=0",
+            "description": "Chỉ xóa chuyến test đã kiểm tra ở bước trước.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
             {
@@ -1303,7 +1391,12 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "if (!pm.environment.get(\"ragTripId\") || !pm.environment.get(\"ragCleanupVersion\")) pm.execution.skipRequest();"
+                  "if (!pm.environment.get(\"ragTripId\") || !pm.environment.get(\"ragCleanupVersion\")) pm.execution.skipRequest();",
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\") + \"?version=\" + (pm.variables.get(\"ragCleanupVersion\") ?? 0));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
                 ]
               }
             },
@@ -1329,20 +1422,26 @@
           "request": {
             "method": "GET",
             "auth": {
-              "type": "bearer",
-              "bearer": [
-                {
-                  "key": "token",
-                  "value": "{{userAccessToken}}",
-                  "type": "string"
-                }
-              ]
+              "type": "noauth"
             },
             "header": [],
-            "url": "{{baseUrl}}/api/v1/trips/{{ragTripId}}",
-            "description": "Trả 404 sau khi dọn dữ liệu trình bày."
+            "url": "http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001",
+            "description": "Trả 404 sau khi dọn dữ liệu trình bày.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước."
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "pm.request.url.update(\"http://localhost:18081/api/v1/trips/\" + (pm.variables.get(\"ragTripId\") ?? \"ffffffff-ffff-4fff-8fff-ffffffffffff\"));",
+                  "const bearer = pm.variables.get(\"userAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {

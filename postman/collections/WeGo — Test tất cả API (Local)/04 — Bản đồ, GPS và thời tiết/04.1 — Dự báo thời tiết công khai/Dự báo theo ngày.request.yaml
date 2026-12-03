@@ -1,0 +1,25 @@
+$kind: http-request
+description: Mặc định trả ngày hiện tại và bỏ chi tiết giờ để giảm dung lượng.
+url: http://localhost:18081/api/v1/public/weather/forecast?latitude=16.06075&longitude=108.22343
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("API báo thành công", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(true);
+      });
+      pm.test("Một ngày, không có chi tiết giờ", function () {
+        const data = pm.response.json().data;
+        pm.expect(data.providerName.toLowerCase()).to.equal("open-meteo");
+        pm.expect(data.dailySummaries).to.have.lengthOf(1);
+        pm.expect(data.dailySummaries[0].hourlyForecasts || []).to.deep.equal([]);
+      });
+    language: text/javascript
+order: 2000

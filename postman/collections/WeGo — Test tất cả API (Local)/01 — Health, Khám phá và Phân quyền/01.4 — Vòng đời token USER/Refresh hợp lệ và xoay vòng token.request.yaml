@@ -1,0 +1,46 @@
+$kind: http-request
+description: Lưu token cũ để chứng minh nó không dùng lại được.
+url: http://localhost:18081/api/v1/auth/refresh
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "refreshToken": "demo-token"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["refreshToken"] = (pm.variables.get("userRefreshToken") ?? "demo-token");
+      pm.request.body.update(JSON.stringify(requestBody));
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var data = pm.response.json().data;
+        var previous = pm.collectionVariables.get("userRefreshToken");
+        pm.expect(data.user.role).to.equal("USER");
+        pm.expect(data.accessToken).to.be.a("string").and.not.empty;
+        pm.expect(data.refreshToken).to.be.a("string").and.not.empty;
+        pm.expect(data.refreshToken).to.not.equal(previous);
+        pm.collectionVariables.set("previousUserRefreshToken", previous);
+        pm.collectionVariables.set("userRefreshToken", data.refreshToken);
+        pm.collectionVariables.set("userAccessToken", data.accessToken);
+      });
+    language: text/javascript
+order: 3000

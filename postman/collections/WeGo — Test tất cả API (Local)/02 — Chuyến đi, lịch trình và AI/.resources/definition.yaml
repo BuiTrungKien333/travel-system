@@ -1,0 +1,3 @@
+$kind: collection
+description: Chạy lần lượt 02.1–02.4 trên backend local có bật planning và catalog mẫu Đà Nẵng. Nhóm tự đăng nhập USER, tạo chuyến riêng, tạo đúng ba bản nháp mới và xóa mềm chuyến do chính lượt chạy tạo ở phần cuối.
+order: 3000

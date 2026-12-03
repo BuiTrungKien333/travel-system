@@ -1,0 +1,38 @@
+$kind: http-request
+description: |-
+  Kiểm tra số liệu dashboard và chuỗi xu hướng.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/overview?days=7
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var data = pm.response.json().data;
+        pm.expect(data.days).to.equal(7);
+        pm.expect(data.trend).to.have.lengthOf(7);
+        pm.expect(data.tripStatuses).to.be.an("array");
+        pm.expect(data.topPlaces).to.be.an("array");
+        pm.expect(data.topProvinces).to.be.an("array");
+        pm.expect(data.rag).to.be.an("array");
+      });
+    language: text/javascript
+order: 4000

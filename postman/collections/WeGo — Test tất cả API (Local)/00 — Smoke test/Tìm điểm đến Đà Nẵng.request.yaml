@@ -1,0 +1,15 @@
+$kind: http-request
+description: Kiểm tra HTTP 200 với dữ liệu mẫu đã điền.
+url: http://localhost:18081/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=10
+method: GET
+headers:
+  Accept: application/json
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test('HTTP đúng theo hợp đồng', function () { pm.response.to.have.status(200); });
+      pm.test('Trang có tối đa 10 điểm đến và tìm được Đà Nẵng', () => { const d=pm.response.json().data; pm.expect(d.page).to.equal(0); pm.expect(d.content.length).to.be.at.most(10); pm.expect(d.content.some(x=>x.name.includes('Đà Nẵng'))).to.equal(true); });
+    language: text/javascript
+order: 2000

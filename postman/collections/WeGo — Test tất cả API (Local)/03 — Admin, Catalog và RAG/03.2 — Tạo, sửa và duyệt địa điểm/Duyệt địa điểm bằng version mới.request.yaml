@@ -1,0 +1,42 @@
+$kind: http-request
+description: |-
+  Công bố địa điểm của lượt chạy hiện tại.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/catalog/00000000-0000-4000-8000-000000000001
+method: PATCH
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "approved": true,
+      "version": 0
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      if (!pm.collectionVariables.get("g03PlaceId") || !pm.collectionVariables.get("g03Version")) throw new Error("Cần ID và version của địa điểm được tạo trong lượt chạy này.");
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/admin/catalog/" + (pm.variables.get("g03PlaceId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["version"] = Number((pm.variables.get("g03Version") ?? "0"));
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+    language: text/javascript
+order: 7000

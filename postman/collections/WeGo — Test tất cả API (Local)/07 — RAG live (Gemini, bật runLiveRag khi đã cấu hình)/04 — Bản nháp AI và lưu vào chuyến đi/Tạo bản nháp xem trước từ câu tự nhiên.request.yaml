@@ -1,0 +1,88 @@
+$kind: http-request
+description: |-
+  Gemini đọc intent và phân bổ địa điểm, pgvector truy xuất, Mapbox tính thời gian đi đường, Open-Meteo dự báo tại điểm xuất phát.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/generate-draft
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "text": "Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.",
+      "startDate": "2026-12-23",
+      "origin": {
+        "name": "Điểm xuất phát demo Đà Nẵng",
+        "latitude": 16.065,
+        "longitude": 108.223
+      },
+      "roundTrip": true,
+      "restMinutes": 45
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["startDate"] = (pm.variables.get("ragStartDate") ?? "2026-12-23");
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Có lịch nháp thực sự dùng được", function () {
+        var proposal = pm.response.json().data;
+        pm.expect(proposal.status, JSON.stringify(proposal.issues)).to.equal("READY_WITH_WARNINGS");
+        pm.expect(proposal.days).to.have.lengthOf(2);
+        pm.expect(proposal.days.some(function (day) { return day.stops.length > 0; })).to.equal(true);
+      });
+
+      pm.test("Gemini phân tích ý định thật", function () {
+        var stage = pm.response.json().data.executionReport.stages.find(function (row) { return row.stage === "INTENT"; });
+        pm.expect(stage.source, JSON.stringify(stage)).to.equal("AI");
+        pm.expect(stage.model).to.be.a("string").and.not.empty;
+      });
+
+      pm.test("Gemini embedding trả kết quả hybrid", function () {
+        var result = pm.response.json().data.candidates;
+        pm.expect(result.retrievalMode, result.fallbackReason || "Cần Gemini embedding và index hiện hành").to.equal("HYBRID");
+        pm.expect(result.embeddingModel).to.be.a("string").and.not.empty;
+        pm.expect(result.matches).to.be.an("array").and.not.empty;
+        pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);
+        result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include("BEACH"); });
+      });
+
+      pm.test("Gemini phân bổ địa điểm", function () {
+        var stage = pm.response.json().data.executionReport.stages.find(function (row) { return row.stage === "ALLOCATION"; });
+        pm.expect(stage.source, JSON.stringify(stage)).to.equal("AI");
+        pm.expect(stage.model).to.be.a("string").and.not.empty;
+      });
+
+      pm.test("Tuyến đường ô tô thật từ Mapbox", function () {
+        var proposal = pm.response.json().data;
+        pm.expect(proposal.metadata.routeSource, proposal.metadata.routeFallbackReason || "Cần cấu hình Mapbox").to.equal("MAPBOX_DRIVING");
+        pm.expect(proposal.metadata.routeStatus).to.equal("AVAILABLE");
+      });
+
+      pm.test("Dữ liệu dự báo từ Open-Meteo", function () {
+        var proposal = pm.response.json().data;
+        var stage = proposal.executionReport.stages.find(function (row) { return row.stage === "WEATHER"; });
+        pm.expect(proposal.weather.provider, JSON.stringify(stage)).to.equal("open-meteo");
+        pm.expect(proposal.weather.days).to.have.lengthOf(2);
+      });
+    language: text/javascript
+order: 1000

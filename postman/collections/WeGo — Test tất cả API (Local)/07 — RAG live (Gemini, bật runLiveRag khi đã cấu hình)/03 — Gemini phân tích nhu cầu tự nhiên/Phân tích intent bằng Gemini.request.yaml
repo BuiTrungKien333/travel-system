@@ -1,0 +1,45 @@
+$kind: http-request
+description: |-
+  Trích xuất điểm đến, số ngày, giờ đi, sở thích và điều muốn tránh.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/retrieval/intent
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "text": "Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả."
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Intent Đà Nẵng 2 ngày", function () {
+        var data = pm.response.json().data;
+        pm.expect(data.status, JSON.stringify(data.questions)).to.equal("READY_FOR_RETRIEVAL");
+        pm.expect(data.provinceCode).to.equal("48");
+        pm.expect(data.intent.numberOfDays).to.equal(2);
+        pm.expect(data.intent.excludedTags).to.include("BEACH");
+        pm.expect(data.model).to.be.a("string").and.not.empty;
+      });
+    language: text/javascript
+order: 1000

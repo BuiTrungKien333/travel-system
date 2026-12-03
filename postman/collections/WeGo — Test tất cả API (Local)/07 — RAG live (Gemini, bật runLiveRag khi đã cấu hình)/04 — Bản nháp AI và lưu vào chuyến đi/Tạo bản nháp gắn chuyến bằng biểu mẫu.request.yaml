@@ -1,0 +1,165 @@
+$kind: http-request
+description: |-
+  Dùng nhu cầu có cấu trúc và vẫn yêu cầu Gemini embedding, phân bổ thật.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "expectedTripVersion": 0,
+      "input": {
+        "origin": {
+          "name": "Điểm xuất phát demo Đà Nẵng",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "17:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        },
+        "startDate": "2026-12-23"
+      }
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function uuid() {
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (letter) {
+          var digit = Math.floor(Math.random() * 16);
+          return (letter === "x" ? digit : (digit & 3) | 8).toString(16);
+        });
+      }
+      var input = {
+        "origin": {
+          "name": "Điểm xuất phát demo Đà Nẵng",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "17:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        }
+      };
+      input.startDate = pm.collectionVariables.get("ragStartDate");
+      pm.variables.set("ragDraftBody", JSON.stringify({clientRequestId:uuid(),expectedTripVersion:Number(pm.collectionVariables.get("ragTripVersion")),input:input}));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.variables.get("ragDraftBody"));
+      pm.variables.set("ragDraftBody_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("ragDraftBody_expectedTripVersion", JSON.stringify(runPayload["expectedTripVersion"]));
+      pm.variables.set("ragDraftBody_input_startDate", JSON.stringify(runPayload["input"]["startDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("ragTripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts");
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("ragDraftBody_clientRequestId") + '"');
+      requestBody["expectedTripVersion"] = Number((pm.variables.get("ragDraftBody_expectedTripVersion") ?? "0"));
+      requestBody["input"]["startDate"] = JSON.parse('"' + pm.variables.get("ragDraftBody_input_startDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Bản nháp có thể áp dụng và lưu ID", function () {
+        var result = pm.response.json().data;
+        pm.expect(result.tripId).to.equal(pm.collectionVariables.get("ragTripId"));
+        pm.expect(result.canApply, JSON.stringify(result.proposal.issues)).to.equal(true);
+        pm.collectionVariables.set("ragDraftId", result.id);
+        var plan = result.proposal.days.map(function (day) { return {date:day.date, ids:day.stops.map(function (stop) { return stop.place.placeId; })}; });
+        pm.collectionVariables.set("ragDraftPlan", JSON.stringify(plan));
+      });
+
+      pm.test("Có lịch nháp thực sự dùng được", function () {
+        var proposal = pm.response.json().data.proposal;
+        pm.expect(proposal.status, JSON.stringify(proposal.issues)).to.equal("READY_WITH_WARNINGS");
+        pm.expect(proposal.days).to.have.lengthOf(2);
+        pm.expect(proposal.days.some(function (day) { return day.stops.length > 0; })).to.equal(true);
+      });
+
+      pm.test("Intent lấy từ dữ liệu biểu mẫu", function () {
+        var stage = pm.response.json().data.proposal.executionReport.stages.find(function (row) { return row.stage === "INTENT"; });
+        pm.expect(stage.source, JSON.stringify(stage)).to.equal("USER_PROVIDED");
+      });
+
+      pm.test("Gemini embedding trả kết quả hybrid", function () {
+        var result = pm.response.json().data.proposal.candidates;
+        pm.expect(result.retrievalMode, result.fallbackReason || "Cần Gemini embedding và index hiện hành").to.equal("HYBRID");
+        pm.expect(result.embeddingModel).to.be.a("string").and.not.empty;
+        pm.expect(result.matches).to.be.an("array").and.not.empty;
+        pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);
+        result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include("BEACH"); });
+      });
+
+      pm.test("Gemini phân bổ địa điểm", function () {
+        var stage = pm.response.json().data.proposal.executionReport.stages.find(function (row) { return row.stage === "ALLOCATION"; });
+        pm.expect(stage.source, JSON.stringify(stage)).to.equal("AI");
+        pm.expect(stage.model).to.be.a("string").and.not.empty;
+      });
+
+      pm.test("Tuyến đường ô tô thật từ Mapbox", function () {
+        var proposal = pm.response.json().data.proposal;
+        pm.expect(proposal.metadata.routeSource, proposal.metadata.routeFallbackReason || "Cần cấu hình Mapbox").to.equal("MAPBOX_DRIVING");
+        pm.expect(proposal.metadata.routeStatus).to.equal("AVAILABLE");
+      });
+
+      pm.test("Dữ liệu dự báo từ Open-Meteo", function () {
+        var proposal = pm.response.json().data.proposal;
+        var stage = proposal.executionReport.stages.find(function (row) { return row.stage === "WEATHER"; });
+        pm.expect(proposal.weather.provider, JSON.stringify(stage)).to.equal("open-meteo");
+        pm.expect(proposal.weather.days).to.have.lengthOf(2);
+      });
+    language: text/javascript
+order: 3000

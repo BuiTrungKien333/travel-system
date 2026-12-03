@@ -1,0 +1,18 @@
+$kind: http-request
+description: Truyền chuỗi thay cho UUID.
+url: http://localhost:18081/api/v1/public/places?provinceId=invalid-uuid
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+
+      pm.test("Mã lỗi COMMON_008", function () {
+        pm.expect(pm.response.json().code).to.equal("COMMON_008");
+      });
+    language: text/javascript
+order: 8000

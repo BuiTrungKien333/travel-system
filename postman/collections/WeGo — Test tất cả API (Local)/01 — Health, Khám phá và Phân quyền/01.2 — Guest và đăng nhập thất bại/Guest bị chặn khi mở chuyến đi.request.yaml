@@ -1,0 +1,18 @@
+$kind: http-request
+description: Không có access token.
+url: http://localhost:18081/api/v1/trips
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test("Mã lỗi AUTH_001", function () {
+        pm.expect(pm.response.json().code).to.equal("AUTH_001");
+      });
+    language: text/javascript
+order: 1000

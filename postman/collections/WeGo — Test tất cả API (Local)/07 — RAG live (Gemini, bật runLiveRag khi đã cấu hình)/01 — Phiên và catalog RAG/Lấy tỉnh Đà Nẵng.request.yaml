@@ -1,0 +1,33 @@
+$kind: http-request
+description: Lấy ID tỉnh từ catalog thật và ngày demo trong cửa sổ dự báo.
+url: http://localhost:18081/api/v1/destinations?q=%C4%90%C3%A0%20N%E1%BA%B5ng&page=0&size=20
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function dateInVietnam(days) {
+        return new Date(Date.now() + (days * 24 + 7) * 3600000).toISOString().slice(0, 10);
+      }
+      pm.collectionVariables.set("ragStartDate", dateInVietnam(3));
+      pm.collectionVariables.set("ragEndDate", dateInVietnam(4));
+      pm.collectionVariables.set("ragProvinceId", "");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Tỉnh mã 48", function () {
+        var province = pm.response.json().data.content.find(function (item) { return item.code === "48"; });
+        pm.expect(province, "Cần tỉnh 48").to.be.an("object");
+        pm.collectionVariables.set("ragProvinceId", province.id);
+      });
+    language: text/javascript
+order: 4000

@@ -1,0 +1,61 @@
+$kind: http-request
+description: |-
+  Chờ publisher xử lý outbox. Tìm đúng ID trong trang gần nhất, kiểm tra cùng trạng thái và có số liệu từng bước.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/ai/executions?days=7&page=0
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      const draftId = pm.collectionVariables.get("g05DraftId");
+      const expectedStatus = pm.collectionVariables.get("g05DraftStatus");
+      const url = pm.variables.replaceIn(pm.request.url.toString());
+      const token = pm.collectionVariables.get("adminAccessToken");
+      function verify(body, retries) {
+        const data = body && body.data;
+        if (!draftId || !data || data.status !== "AVAILABLE") {
+          pm.test("Có draft và MongoDB khả dụng", function () {
+            pm.expect(draftId, "Chạy bước tạo bản nháp trước").to.be.a("string").and.not.empty;
+            pm.expect(data && data.status).to.equal("AVAILABLE");
+          });
+          return;
+        }
+        const run = data.data.runs.find(function (item) { return item.id === draftId; });
+        if (!run && retries > 0) {
+          setTimeout(function () {
+            pm.sendRequest({url:url,method:"GET",header:{Authorization:"Bearer " + token}}, function (error, response) {
+              if (error || response.code !== 200) {
+                pm.test("Đọc lại telemetry qua API", function () {
+                  pm.expect(error || response.code).to.equal(200);
+                });
+                return;
+              }
+              verify(response.json(), retries - 1);
+            });
+          }, 1000);
+          return;
+        }
+        pm.test("MongoDB có bản ghi đúng ID và trạng thái của draft", function () {
+          pm.expect(run, "Chưa thấy draft " + draftId + "; pending=" + data.sync.pending).to.be.an("object");
+          pm.expect(run.status).to.equal(expectedStatus);
+          pm.expect(run.durationMs).to.be.a("number").and.at.least(0);
+          pm.expect(run.stages).to.be.an("array").and.not.empty;
+        });
+      }
+      verify(pm.response.json(), 15);
+    language: text/javascript
+order: 5000

@@ -1,0 +1,86 @@
+$kind: http-request
+description: |-
+  Tự sinh ID yêu cầu và chọn ngày trong tương lai theo múi giờ Việt Nam.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "title": "Chuyến đi mẫu Đà Nẵng",
+      "destination": {
+        "name": "Đà Nẵng",
+        "provinceId": "00000000-0000-4000-8000-000000000001"
+      },
+      "startDate": "2026-12-23",
+      "endDate": "2026-12-24"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function uuid() {
+        return "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, function (letter) {
+          var digit = Math.floor(Math.random() * 16);
+          return (letter === "x" ? digit : (digit & 3) | 8).toString(16);
+        });
+      }
+      var keys = ["g05TripRequest","g05TripId","g05TripVersion","g05StartDate","g05DraftRequest","g05DraftId","g05Plan","g05ItineraryId","g05ReplacementId","g05ReplacementPlan","g05ConflictId","g05CleanupVersion"];
+      keys.forEach(function (key) { pm.collectionVariables.set(key, ""); });
+      var provinceId = pm.collectionVariables.get("g05ProvinceId");
+      if (!provinceId) throw new Error("Chạy bước Lấy tỉnh Đà Nẵng trước.");
+      function dateInVietnam(days) {
+        return new Date(Date.now() + (days * 24 + 7) * 3600000).toISOString().slice(0, 10);
+      }
+      var requestId = uuid();
+      var data = {clientRequestId: requestId, title: "Postman 05 - Đà Nẵng - " + requestId.slice(0, 8), destination: {name: "Đà Nẵng", provinceId: provinceId}, startDate: dateInVietnam(3), endDate: dateInVietnam(4)};
+      pm.collectionVariables.set("g05TripRequest", JSON.stringify(data));
+      ["g05MemoryId", "g05MemoryVersion", "g05PhotoId", "g05CleanupMemoryId", "g05CleanupPhotoId", "g05CleanupTripId"].forEach(function (key) { pm.collectionVariables.set(key, ""); });
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g05TripRequest"));
+      pm.variables.set("g05TripRequest_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("g05TripRequest_title", JSON.stringify(runPayload["title"]).slice(1, -1));
+      pm.variables.set("g05TripRequest_destination_provinceId", JSON.stringify(runPayload["destination"]["provinceId"]).slice(1, -1));
+      pm.variables.set("g05TripRequest_startDate", JSON.stringify(runPayload["startDate"]).slice(1, -1));
+      pm.variables.set("g05TripRequest_endDate", JSON.stringify(runPayload["endDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("g05TripRequest_clientRequestId") + '"');
+      requestBody["title"] = JSON.parse('"' + pm.variables.get("g05TripRequest_title") + '"');
+      requestBody["destination"]["provinceId"] = JSON.parse('"' + pm.variables.get("g05TripRequest_destination_provinceId") + '"');
+      requestBody["startDate"] = JSON.parse('"' + pm.variables.get("g05TripRequest_startDate") + '"');
+      requestBody["endDate"] = JSON.parse('"' + pm.variables.get("g05TripRequest_endDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+      pm.collectionVariables.set("g05TripRequest", pm.request.body.raw);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 201", function () {
+        pm.response.to.have.status(201);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        var data = pm.response.json().data.trip;
+        pm.expect(data.id).to.be.a("string").and.not.empty;
+        pm.expect(data.dayCount).to.equal(2);
+        pm.expect(data.version).to.be.a("number");
+        pm.collectionVariables.set("g05TripId", data.id);
+        pm.collectionVariables.set("g05TripVersion", String(data.version));
+        pm.collectionVariables.set("g05StartDate", data.startDate);
+      });
+    language: text/javascript
+order: 3000

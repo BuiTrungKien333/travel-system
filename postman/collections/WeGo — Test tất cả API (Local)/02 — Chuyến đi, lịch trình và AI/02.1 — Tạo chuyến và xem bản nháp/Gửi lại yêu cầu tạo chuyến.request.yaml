@@ -1,0 +1,62 @@
+$kind: http-request
+description: |-
+  Cùng clientRequestId và cùng nội dung trả lại chuyến đã tạo.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "title": "Chuyến đi mẫu Đà Nẵng",
+      "destination": {
+        "name": "Đà Nẵng",
+        "provinceId": "00000000-0000-4000-8000-000000000001"
+      },
+      "startDate": "2026-12-23",
+      "endDate": "2026-12-24"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g02TripRequest"));
+      pm.variables.set("g02TripRequest_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("g02TripRequest_title", JSON.stringify(runPayload["title"]).slice(1, -1));
+      pm.variables.set("g02TripRequest_destination_provinceId", JSON.stringify(runPayload["destination"]["provinceId"]).slice(1, -1));
+      pm.variables.set("g02TripRequest_startDate", JSON.stringify(runPayload["startDate"]).slice(1, -1));
+      pm.variables.set("g02TripRequest_endDate", JSON.stringify(runPayload["endDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("g02TripRequest_clientRequestId") + '"');
+      requestBody["title"] = JSON.parse('"' + pm.variables.get("g02TripRequest_title") + '"');
+      requestBody["destination"]["provinceId"] = JSON.parse('"' + pm.variables.get("g02TripRequest_destination_provinceId") + '"');
+      requestBody["startDate"] = JSON.parse('"' + pm.variables.get("g02TripRequest_startDate") + '"');
+      requestBody["endDate"] = JSON.parse('"' + pm.variables.get("g02TripRequest_endDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        pm.expect(pm.response.json().data.trip.id).to.equal(pm.collectionVariables.get("g02TripId"));
+      });
+    language: text/javascript
+order: 4000

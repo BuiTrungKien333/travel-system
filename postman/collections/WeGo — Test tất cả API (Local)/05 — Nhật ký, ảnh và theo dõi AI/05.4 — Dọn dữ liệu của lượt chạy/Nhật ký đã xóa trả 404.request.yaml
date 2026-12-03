@@ -1,0 +1,30 @@
+$kind: http-request
+description: |-
+  Kiểm tra nhật ký thử không còn đọc được.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/journal/memories/detail?memoryId=00000000-0000-4000-8000-000000000001
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/journal/memories/detail?memoryId=" + (pm.variables.get("g05MemoryId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 404", function () {
+        pm.response.to.have.status(404);
+      });
+      if (pm.response.code !== 404) return;
+      pm.test("MEMORY_001", function () {
+        pm.expect(pm.response.json().success).to.equal(false);
+        pm.expect(pm.response.json().code).to.equal("MEMORY_001");
+      });
+    language: text/javascript
+order: 5000

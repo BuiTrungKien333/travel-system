@@ -1,0 +1,33 @@
+$kind: http-request
+description: |-
+  Đọc trạng thái kết nối và số bản ghi đang chờ đồng bộ.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/ai/executions?days=7&page=0
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("Dữ liệu đúng với lượt chạy", function () {
+        const body = pm.response.json();
+        pm.expect(body.success).to.equal(true);
+        const data = body.data;
+        pm.expect(data.status, "Bật MongoDB và publisher ở backend").to.equal("AVAILABLE");
+        pm.expect(data.sync.pending).to.be.a("number").and.at.least(0);
+        pm.expect(data.data.runs).to.be.an("array");
+      });
+    language: text/javascript
+order: 4000

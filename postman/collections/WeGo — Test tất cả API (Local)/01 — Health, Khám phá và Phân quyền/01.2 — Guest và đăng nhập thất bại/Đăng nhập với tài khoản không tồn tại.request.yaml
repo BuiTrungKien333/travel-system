@@ -1,0 +1,23 @@
+$kind: http-request
+description: Dùng địa chỉ giả dưới miền .invalid.
+url: http://localhost:18081/api/v1/auth/login
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: '{"email":"wego-unknown-user@example.invalid","password":"invalid-credential-demo"}'
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 401", function () {
+        pm.response.to.have.status(401);
+      });
+
+      pm.test("Mã lỗi AUTH_004", function () {
+        pm.expect(pm.response.json().code).to.equal("AUTH_004");
+      });
+    language: text/javascript
+order: 5000

@@ -1,0 +1,10 @@
+{
+  "/journal/page": "app/journal/page.js",
+  "/journey/page": "app/journey/page.js",
+  "/travel-guides/page": "app/travel-guides/page.js",
+  "/trips/page": "app/trips/page.js",
+  "/auth/login/page": "app/auth/login/page.js",
+  "/trips/[tripId]/settings/page": "app/trips/[tripId]/settings/page.js",
+  "/trips/[tripId]/memories/page": "app/trips/[tripId]/memories/page.js",
+  "/trips/[tripId]/itinerary/page": "app/trips/[tripId]/itinerary/page.js"
+}

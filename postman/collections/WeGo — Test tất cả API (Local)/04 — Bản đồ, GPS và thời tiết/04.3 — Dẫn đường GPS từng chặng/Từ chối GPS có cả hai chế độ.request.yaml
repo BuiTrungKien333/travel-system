@@ -1,0 +1,57 @@
+$kind: http-request
+description: |-
+  Chặn kết hợp điểm đến trực tiếp và ngày của chuyến đi trong cùng request.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/navigation/routes
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "origin": {
+        "name": "Bảo tàng Điêu khắc Chăm",
+        "latitude": 16.06075,
+        "longitude": 108.22343
+      },
+      "destinations": [
+        {
+          "name": "Bãi biển Mỹ Khê",
+          "latitude": 16.06038,
+          "longitude": 108.24803
+        }
+      ],
+      "vehicle": "DRIVE",
+      "trip": {
+        "tripId": "ffffffff-ffff-4fff-8fff-ffffffffffff",
+        "date": "2026-12-01",
+        "nextStopIndex": 0,
+        "expectedPlaceIds": [
+          "ffffffff-ffff-4fff-8fff-ffffffffffff"
+        ]
+      }
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+      pm.test("API trả đúng mã lỗi", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("COMMON_003");
+      });
+    language: text/javascript
+order: 3000

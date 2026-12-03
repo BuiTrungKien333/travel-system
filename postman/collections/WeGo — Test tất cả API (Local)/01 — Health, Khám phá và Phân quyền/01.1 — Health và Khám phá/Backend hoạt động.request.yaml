@@ -1,0 +1,18 @@
+$kind: http-request
+description: Xác nhận backend sẵn sàng.
+url: http://localhost:18081/actuator/health
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        pm.expect(pm.response.json().status).to.equal("UP");
+      });
+    language: text/javascript
+order: 1000

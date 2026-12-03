@@ -1,0 +1,41 @@
+$kind: http-request
+description: Tự tính ngày mai và ngày kế tiếp theo giờ Việt Nam.
+url: http://localhost:18081/api/v1/public/weather/forecast?latitude=16.06075&longitude=108.22343&startDate=2026-12-23&endDate=2026-12-24&includeHourly=true
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      function dateInVietnam(days) {
+        return new Date(Date.now() + (days * 24 + 7) * 3600000).toISOString().slice(0, 10);
+      }
+      pm.variables.set("g04WeatherStart", dateInVietnam(1));
+      pm.variables.set("g04WeatherEnd", dateInVietnam(2));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/public/weather/forecast?latitude=16.06075&longitude=108.22343&startDate=" + (pm.variables.get("g04WeatherStart") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "&endDate=" + (pm.variables.get("g04WeatherEnd") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "&includeHourly=true");
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("API báo thành công", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(true);
+      });
+      pm.test("Open-Meteo trả đúng hai ngày và 24 giờ mỗi ngày", function () {
+        const data = pm.response.json().data;
+        pm.expect(data.providerName.toLowerCase()).to.equal("open-meteo");
+        pm.expect(data.dailySummaries.map(function (day) { return day.date; })).to.deep.equal([
+          pm.variables.get("g04WeatherStart"), pm.variables.get("g04WeatherEnd")
+        ]);
+        data.dailySummaries.forEach(function (day) {
+          pm.expect(day.hourlyForecasts).to.have.lengthOf(24);
+          pm.expect(day.minTemperature).to.be.at.most(day.maxTemperature);
+        });
+      });
+    language: text/javascript
+order: 3000

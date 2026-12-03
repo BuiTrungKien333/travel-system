@@ -1,0 +1,83 @@
+$kind: http-request
+description: |-
+  Replay trả đúng draft cũ và không tăng lượt tạo bản nháp.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "expectedTripVersion": 0,
+      "input": {
+        "origin": {
+          "name": "Điểm xuất phát demo",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "17:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        },
+        "startDate": "2026-12-23"
+      }
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.collectionVariables.get("g02DraftRequest"));
+      pm.variables.set("g02DraftRequest_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("g02DraftRequest_expectedTripVersion", JSON.stringify(runPayload["expectedTripVersion"]));
+      pm.variables.set("g02DraftRequest_input_startDate", JSON.stringify(runPayload["input"]["startDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("g02TripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts");
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("g02DraftRequest_clientRequestId") + '"');
+      requestBody["expectedTripVersion"] = Number((pm.variables.get("g02DraftRequest_expectedTripVersion") ?? "0"));
+      requestBody["input"]["startDate"] = JSON.parse('"' + pm.variables.get("g02DraftRequest_input_startDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra dữ liệu của luồng", function () {
+        pm.expect(pm.response.json().data.id).to.equal(pm.collectionVariables.get("g02DraftId"));
+      });
+    language: text/javascript
+order: 8000

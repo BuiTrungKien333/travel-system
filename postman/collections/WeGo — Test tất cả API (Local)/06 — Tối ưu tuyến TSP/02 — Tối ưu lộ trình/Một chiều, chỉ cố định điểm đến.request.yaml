@@ -1,0 +1,95 @@
+$kind: http-request
+description: |-
+  Thuật toán tự chọn điểm xuất phát. Gọi qua đường dẫn /api/v1/planning/tsp/optimize.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/planning/tsp/optimize
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "locations": [
+        {
+          "id": "a1000000-0000-4000-8000-000000000001",
+          "name": "Bảo tàng Điêu khắc Chăm",
+          "latitude": 16.06075,
+          "longitude": 108.22343
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000002",
+          "name": "Chợ Hàn",
+          "latitude": 16.06829,
+          "longitude": 108.22423
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000003",
+          "name": "Bãi biển Mỹ Khê",
+          "latitude": 16.06038,
+          "longitude": 108.24803
+        },
+        {
+          "id": "a1000000-0000-4000-8000-000000000004",
+          "name": "Cầu Rồng",
+          "latitude": 16.06113,
+          "longitude": 108.22721
+        }
+      ],
+      "roundTrip": false,
+      "endPlaceId": "a1000000-0000-4000-8000-000000000003"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("tspAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () { pm.response.to.have.status(200); });
+
+      const input = JSON.parse(pm.request.body.raw);
+      const response = pm.response.json();
+      const result = response.data;
+      const roundTrip = input.roundTrip !== false;
+      const expectedLegs = input.locations.length - (roundTrip ? 0 : 1);
+      pm.test("Kết quả đi qua đủ các điểm và đúng kiểu hành trình", function () {
+        pm.expect(response.success).to.equal(true);
+        pm.expect(result.roundTrip).to.equal(roundTrip);
+        pm.expect(result.orderedPlaces).to.have.lengthOf(expectedLegs + 1);
+        const stops = roundTrip ? result.orderedPlaces.slice(0, -1) : result.orderedPlaces;
+        pm.expect(stops.map(function (stop) { return stop.name; })).to.have.members(
+          input.locations.map(function (location) { return location.name; })
+        );
+        stops.forEach(function (stop) { pm.expect(stop.id).to.be.a("string").and.not.empty; });
+        if (roundTrip) pm.expect(result.orderedPlaces[expectedLegs].id).to.equal(result.orderedPlaces[0].id);
+      });
+      pm.test("Các chặng liền nhau và cộng đúng quãng đường, thời gian", function () {
+        pm.expect(result.legs).to.have.lengthOf(expectedLegs);
+        let meters = 0;
+        let seconds = 0;
+        result.legs.forEach(function (leg, index) {
+          pm.expect(leg.from.id).to.equal(result.orderedPlaces[index].id);
+          pm.expect(leg.to.id).to.equal(result.orderedPlaces[index + 1].id);
+          pm.expect(leg.distanceMeters).to.be.at.least(0);
+          pm.expect(leg.durationSeconds).to.be.at.least(0);
+          meters += leg.distanceMeters;
+          seconds += leg.durationSeconds;
+        });
+        pm.expect(result.totalDistanceMeters).to.be.closeTo(meters, 0.000001);
+        pm.expect(result.totalDurationSeconds).to.equal(seconds);
+        pm.expect(result.totalDistanceKilometers).to.be.closeTo(meters / 1000, 0.005001);
+        pm.expect(result.totalDurationMinutes).to.equal(Math.round(seconds / 60));
+      });
+
+      pm.test("Kết thúc tại biển Mỹ Khê", function () {
+        pm.expect(result.orderedPlaces[result.orderedPlaces.length - 1].id).to.equal(input.endPlaceId);
+      });
+    language: text/javascript
+order: 3000

@@ -1,0 +1,35 @@
+$kind: http-request
+description: |-
+  Gọi Gemini thật cho hồ sơ đã duyệt còn thiếu hoặc cũ. Có thể cập nhật toàn bộ catalog đủ điều kiện.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/admin/planning/retrieval/index
+method: POST
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Index hoàn tất, không hồ sơ lỗi", function () {
+        var index = pm.response.json().data;
+        pm.expect(index.failed, JSON.stringify(index)).to.equal(0);
+        pm.expect(index.updated + index.skipped).to.be.above(0);
+        pm.expect(index.model).to.be.a("string").and.not.empty;
+      });
+    language: text/javascript
+order: 1000

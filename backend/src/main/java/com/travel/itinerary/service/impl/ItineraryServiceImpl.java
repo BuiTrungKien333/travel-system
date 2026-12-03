@@ -243,7 +243,7 @@ public class ItineraryServiceImpl implements ItineraryService {
         int sequence = dayItems.stream().mapToInt(ItineraryItem::getSequence).max().orElse(-1) + 1;
 
         for (TripPlace place : additions) {
-            int duration = place.getEstimatedDuration() == null ? 45 : place.getEstimatedDuration();
+            int duration = place.getEstimatedDuration() == null ? 30 : place.getEstimatedDuration();
             if (duration < 1 || duration > 1440) throw new AppException(ErrorCode.INVALID_ITINERARY);
             var item = new ItineraryItem();
             item.setItinerary(itinerary);

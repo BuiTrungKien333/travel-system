@@ -1,0 +1,18 @@
+$kind: http-request
+description: Chạy backend local với dev hoặc rag-demo.
+url: http://localhost:18081/actuator/health
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("Backend UP", function () {
+        pm.expect(pm.response.json().status).to.equal("UP");
+      });
+    language: text/javascript
+order: 1000

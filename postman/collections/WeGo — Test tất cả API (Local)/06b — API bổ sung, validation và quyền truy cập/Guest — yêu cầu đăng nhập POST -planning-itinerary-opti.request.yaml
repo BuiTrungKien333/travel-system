@@ -1,0 +1,14 @@
+$kind: http-request
+name: Guest — yêu cầu đăng nhập POST /planning/itinerary/optimize-and-audit
+description: Kiểm tra HTTP 401 với dữ liệu mẫu đã điền.
+url: http://localhost:18081/api/v1/planning/itinerary/optimize-and-audit
+method: POST
+headers:
+  Accept: application/json
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: pm.test('HTTP đúng theo hợp đồng', function () { pm.response.to.have.status(401); });
+    language: text/javascript
+order: 39000

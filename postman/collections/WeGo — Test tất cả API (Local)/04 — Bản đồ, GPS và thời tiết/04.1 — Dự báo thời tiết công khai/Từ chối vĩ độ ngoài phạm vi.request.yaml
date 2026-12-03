@@ -1,0 +1,19 @@
+$kind: http-request
+description: Kiểm tra validation trước khi gọi provider.
+url: http://localhost:18081/api/v1/public/weather/current?latitude=91&longitude=108.22343
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 400", function () {
+        pm.response.to.have.status(400);
+      });
+      pm.test("API trả đúng mã lỗi", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(false);
+        pm.expect(response.code).to.equal("COMMON_003");
+      });
+    language: text/javascript
+order: 4000

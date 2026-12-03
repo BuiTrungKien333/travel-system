@@ -4,29 +4,7 @@
     "description": "Ví dụ tối ưu thứ tự điểm ghé bằng Held-Karp trên khoảng cách Haversine. Thử khứ hồi, một chiều, điểm neo, giới hạn và lỗi. Có thể dùng environment WeGo Local.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
-  "auth": {
-    "type": "bearer",
-    "bearer": [
-      {
-        "key": "token",
-        "value": "{{tspAccessToken}}",
-        "type": "string"
-      }
-    ]
-  },
   "variable": [
-    {
-      "key": "baseUrl",
-      "value": "http://localhost:18081"
-    },
-    {
-      "key": "userEmail",
-      "value": ""
-    },
-    {
-      "key": "userPassword",
-      "value": ""
-    },
     {
       "key": "tspAccessToken",
       "value": ""
@@ -49,11 +27,11 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/auth/login",
+            "url": "http://localhost:18081/api/v1/auth/login",
             "description": "Điền tài khoản USER đã xác minh trong WeGo Local hoặc trong biến collection.",
             "body": {
               "mode": "raw",
-              "raw": "{{tspLoginBody}}",
+              "raw": "{\n  \"email\": \"wego@travel.com\",\n  \"password\": \"12345678\"\n}",
               "options": {
                 "raw": {
                   "language": "json"
@@ -68,10 +46,7 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.collectionVariables.unset(\"tspAccessToken\");",
-                  "pm.variables.set(\"tspLoginBody\", JSON.stringify({",
-                  "  email: pm.variables.get(\"userEmail\"),",
-                  "  password: pm.variables.get(\"userPassword\")",
-                  "}));"
+                  "pm.collectionVariables.set(\"userEmail\", JSON.parse(pm.request.body.raw).email);"
                 ]
               }
             },
@@ -107,7 +82,7 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
             "description": "Kiểm tra endpoint vẫn yêu cầu đăng nhập dù URL có /public/.",
             "body": {
               "mode": "raw",
@@ -151,8 +126,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Bỏ roundTrip để thử mặc định khứ hồi. Đi từ Chợ Hàn và quay về Chợ Hàn.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Bỏ roundTrip để thử mặc định khứ hồi. Đi từ Chợ Hàn và quay về Chợ Hàn.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"startPlaceId\": \"a1000000-0000-4000-8000-000000000002\"\n}",
@@ -161,9 +136,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -224,8 +214,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Bốn điểm trên xích đạo, cố ý truyền sai thứ tự. Index bắt đầu từ 0. Kết quả tối ưu là A → B → C → D.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Bốn điểm trên xích đạo, cố ý truyền sai thứ tự. Index bắt đầu từ 0. Kết quả tối ưu là A → B → C → D.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"A\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"D\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"C\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"B\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    }\n  ],\n  \"roundTrip\": false,\n  \"startIndex\": 0,\n  \"endIndex\": 1\n}",
@@ -234,9 +224,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -297,8 +302,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/planning/tsp/optimize",
-            "description": "Thuật toán tự chọn điểm xuất phát. Gọi qua đường dẫn /api/v1/planning/tsp/optimize.",
+            "url": "http://localhost:18081/api/v1/planning/tsp/optimize",
+            "description": "Thuật toán tự chọn điểm xuất phát. Gọi qua đường dẫn /api/v1/planning/tsp/optimize.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"roundTrip\": false,\n  \"endPlaceId\": \"a1000000-0000-4000-8000-000000000003\"\n}",
@@ -307,9 +312,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -369,8 +389,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Một điểm có thể bỏ id. Hành trình một chiều có 0 chặng.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Một điểm có thể bỏ id. Hành trình một chiều có 0 chặng.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    }\n  ],\n  \"roundTrip\": false\n}",
@@ -379,9 +399,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -442,8 +477,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Mức tối đa mà endpoint chấp nhận. Trả đủ 16 điểm và 15 chặng.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Mức tối đa mà endpoint chấp nhận. Trả đủ 16 điểm và 15 chặng.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm 1\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Điểm 2\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Điểm 3\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Điểm 4\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000005\",\n      \"name\": \"Điểm 5\",\n      \"latitude\": 0,\n      \"longitude\": 0.04\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000006\",\n      \"name\": \"Điểm 6\",\n      \"latitude\": 0,\n      \"longitude\": 0.05\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000007\",\n      \"name\": \"Điểm 7\",\n      \"latitude\": 0,\n      \"longitude\": 0.06\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000008\",\n      \"name\": \"Điểm 8\",\n      \"latitude\": 0,\n      \"longitude\": 0.07\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000009\",\n      \"name\": \"Điểm 9\",\n      \"latitude\": 0,\n      \"longitude\": 0.08\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000010\",\n      \"name\": \"Điểm 10\",\n      \"latitude\": 0,\n      \"longitude\": 0.09\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000011\",\n      \"name\": \"Điểm 11\",\n      \"latitude\": 0,\n      \"longitude\": 0.1\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000012\",\n      \"name\": \"Điểm 12\",\n      \"latitude\": 0,\n      \"longitude\": 0.11\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000013\",\n      \"name\": \"Điểm 13\",\n      \"latitude\": 0,\n      \"longitude\": 0.12\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000014\",\n      \"name\": \"Điểm 14\",\n      \"latitude\": 0,\n      \"longitude\": 0.13\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000015\",\n      \"name\": \"Điểm 15\",\n      \"latitude\": 0,\n      \"longitude\": 0.14\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000016\",\n      \"name\": \"Điểm 16\",\n      \"latitude\": 0,\n      \"longitude\": 0.15\n    }\n  ],\n  \"roundTrip\": false,\n  \"startIndex\": 0,\n  \"endIndex\": 15\n}",
@@ -452,9 +487,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -515,8 +565,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Danh sách phải có ít nhất một địa điểm.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Danh sách phải có ít nhất một địa điểm.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": []\n}",
@@ -525,9 +575,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -554,8 +619,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Lớp validation chặn danh sách vượt 16 điểm.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Lớp validation chặn danh sách vượt 16 điểm.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm 1\",\n      \"latitude\": 0,\n      \"longitude\": 0\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Điểm 2\",\n      \"latitude\": 0,\n      \"longitude\": 0.01\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Điểm 3\",\n      \"latitude\": 0,\n      \"longitude\": 0.02\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Điểm 4\",\n      \"latitude\": 0,\n      \"longitude\": 0.03\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000005\",\n      \"name\": \"Điểm 5\",\n      \"latitude\": 0,\n      \"longitude\": 0.04\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000006\",\n      \"name\": \"Điểm 6\",\n      \"latitude\": 0,\n      \"longitude\": 0.05\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000007\",\n      \"name\": \"Điểm 7\",\n      \"latitude\": 0,\n      \"longitude\": 0.06\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000008\",\n      \"name\": \"Điểm 8\",\n      \"latitude\": 0,\n      \"longitude\": 0.07\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000009\",\n      \"name\": \"Điểm 9\",\n      \"latitude\": 0,\n      \"longitude\": 0.08\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000010\",\n      \"name\": \"Điểm 10\",\n      \"latitude\": 0,\n      \"longitude\": 0.09\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000011\",\n      \"name\": \"Điểm 11\",\n      \"latitude\": 0,\n      \"longitude\": 0.1\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000012\",\n      \"name\": \"Điểm 12\",\n      \"latitude\": 0,\n      \"longitude\": 0.11\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000013\",\n      \"name\": \"Điểm 13\",\n      \"latitude\": 0,\n      \"longitude\": 0.12\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000014\",\n      \"name\": \"Điểm 14\",\n      \"latitude\": 0,\n      \"longitude\": 0.13\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000015\",\n      \"name\": \"Điểm 15\",\n      \"latitude\": 0,\n      \"longitude\": 0.14\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000016\",\n      \"name\": \"Điểm 16\",\n      \"latitude\": 0,\n      \"longitude\": 0.15\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000017\",\n      \"name\": \"Điểm 17\",\n      \"latitude\": 0,\n      \"longitude\": 0.16\n    }\n  ]\n}",
@@ -564,9 +629,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -593,8 +673,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Vĩ độ thuộc [-90, 90] và kinh độ thuộc [-180, 180].",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Vĩ độ thuộc [-90, 90] và kinh độ thuộc [-180, 180].\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Điểm sai tọa độ\",\n      \"latitude\": 91,\n      \"longitude\": 181\n    }\n  ]\n}",
@@ -603,9 +683,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -632,8 +727,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Mỗi địa điểm phải có tên.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Mỗi địa điểm phải có tên.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    }\n  ]\n}",
@@ -642,9 +737,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -671,8 +781,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "Với 4 điểm, chỉ số hợp lệ là 0–3.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "Với 4 điểm, chỉ số hợp lệ là 0–3.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"startIndex\": 4\n}",
@@ -681,9 +791,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {
@@ -710,8 +835,8 @@
                 "value": "application/json"
               }
             ],
-            "url": "{{baseUrl}}/api/v1/public/planning/tsp/optimize",
-            "description": "ID điểm kết thúc phải thuộc locations.",
+            "url": "http://localhost:18081/api/v1/public/planning/tsp/optimize",
+            "description": "ID điểm kết thúc phải thuộc locations.\n\nRunner tự gắn Bearer token từ bước đăng nhập trước.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"locations\": [\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000001\",\n      \"name\": \"Bảo tàng Điêu khắc Chăm\",\n      \"latitude\": 16.06075,\n      \"longitude\": 108.22343\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000002\",\n      \"name\": \"Chợ Hàn\",\n      \"latitude\": 16.06829,\n      \"longitude\": 108.22423\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000003\",\n      \"name\": \"Bãi biển Mỹ Khê\",\n      \"latitude\": 16.06038,\n      \"longitude\": 108.24803\n    },\n    {\n      \"id\": \"a1000000-0000-4000-8000-000000000004\",\n      \"name\": \"Cầu Rồng\",\n      \"latitude\": 16.06113,\n      \"longitude\": 108.22721\n    }\n  ],\n  \"roundTrip\": false,\n  \"endPlaceId\": \"a1000000-0000-4000-8000-000000000099\"\n}",
@@ -720,9 +845,24 @@
                   "language": "json"
                 }
               }
+            },
+            "auth": {
+              "type": "noauth"
             }
           },
           "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "",
+                  "// Apply data from earlier steps when the Runner sends this request.",
+                  "const bearer = pm.variables.get(\"tspAccessToken\");",
+                  "if (bearer) pm.request.headers.upsert({key: \"Authorization\", value: \"Bearer \" + bearer});"
+                ]
+              }
+            },
             {
               "listen": "test",
               "script": {

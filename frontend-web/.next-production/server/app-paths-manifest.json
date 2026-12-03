@@ -1,0 +1,18 @@
+{
+  "/_not-found/page": "app/_not-found/page.js",
+  "/account/page": "app/account/page.js",
+  "/journal/page": "app/journal/page.js",
+  "/journey/page": "app/journey/page.js",
+  "/memory/page": "app/memory/page.js",
+  "/trips/page": "app/trips/page.js",
+  "/trips/new/page": "app/trips/new/page.js",
+  "/travel-guides/page": "app/travel-guides/page.js",
+  "/page": "app/page.js",
+  "/trips/[tripId]/memories/page": "app/trips/[tripId]/memories/page.js",
+  "/trips/[tripId]/page": "app/trips/[tripId]/page.js",
+  "/trips/[tripId]/itinerary/page": "app/trips/[tripId]/itinerary/page.js",
+  "/trips/[tripId]/map/page": "app/trips/[tripId]/map/page.js",
+  "/trips/[tripId]/settings/page": "app/trips/[tripId]/settings/page.js",
+  "/auth/register/page": "app/auth/register/page.js",
+  "/auth/login/page": "app/auth/login/page.js"
+}

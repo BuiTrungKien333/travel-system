@@ -1,0 +1,82 @@
+$kind: http-request
+description: |-
+  Cùng clientRequestId nhưng đổi giờ kết thúc sẽ gây xung đột.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001/planning/drafts
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "clientRequestId": "00000000-0000-4000-8000-000000000001",
+      "expectedTripVersion": 0,
+      "input": {
+        "origin": {
+          "name": "Điểm xuất phát demo",
+          "latitude": 16.065,
+          "longitude": 108.223
+        },
+        "roundTrip": true,
+        "restMinutes": 45,
+        "preferences": {
+          "destination": "Đà Nẵng",
+          "numberOfDays": 2,
+          "interests": [
+            "MUSEUM",
+            "HISTORY",
+            "ART",
+            "LOCAL"
+          ],
+          "excludedTags": [
+            "BEACH"
+          ],
+          "dailyStartTime": "08:00",
+          "dailyEndTime": "18:00",
+          "travelPace": "RELAXED",
+          "mustVisitNames": [
+            "Bảo tàng Điêu khắc Chăm"
+          ],
+          "excludedPlaceNames": []
+        },
+        "startDate": "2026-12-23"
+      }
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      var data = JSON.parse(pm.collectionVariables.get("g02DraftRequest"));
+      data.input.preferences.dailyEndTime = "18:00";
+      pm.variables.set("g02ChangedDraftRequest", JSON.stringify(data));
+
+      // Resolve only the values that depend on this run.
+      const runPayload = JSON.parse(pm.variables.get("g02ChangedDraftRequest"));
+      pm.variables.set("g02ChangedDraftRequest_clientRequestId", JSON.stringify(runPayload["clientRequestId"]).slice(1, -1));
+      pm.variables.set("g02ChangedDraftRequest_expectedTripVersion", JSON.stringify(runPayload["expectedTripVersion"]));
+      pm.variables.set("g02ChangedDraftRequest_input_startDate", JSON.stringify(runPayload["input"]["startDate"]).slice(1, -1));
+
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("g02TripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff") + "/planning/drafts");
+      const requestBody = JSON.parse(pm.request.body.raw);
+      requestBody["clientRequestId"] = JSON.parse('"' + pm.variables.get("g02ChangedDraftRequest_clientRequestId") + '"');
+      requestBody["expectedTripVersion"] = Number((pm.variables.get("g02ChangedDraftRequest_expectedTripVersion") ?? "0"));
+      requestBody["input"]["startDate"] = JSON.parse('"' + pm.variables.get("g02ChangedDraftRequest_input_startDate") + '"');
+      pm.request.body.update(JSON.stringify(requestBody));
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 409", function () {
+        pm.response.to.have.status(409);
+      });
+
+      pm.test("Mã lỗi TRIP_004", function () {
+        pm.expect(pm.response.json().code).to.equal("TRIP_004");
+      });
+    language: text/javascript
+order: 9000

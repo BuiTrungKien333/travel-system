@@ -1,0 +1,53 @@
+$kind: http-request
+description: |-
+  Đọc thời gian và quãng đường theo đường đi từ Geoapify.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/routes
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "origin": {
+        "name": "Bảo tàng Điêu khắc Chăm",
+        "latitude": 16.06075,
+        "longitude": 108.22343
+      },
+      "destination": {
+        "name": "Bãi biển Mỹ Khê",
+        "latitude": 16.06038,
+        "longitude": 108.24803
+      },
+      "travelMode": "DRIVE"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+      if (pm.response.code !== 200) return;
+      pm.test("API báo thành công", function () {
+        const response = pm.response.json();
+        pm.expect(response.success).to.equal(true);
+      });
+      pm.test("Geoapify trả quãng đường và thời gian", function () {
+        const data = pm.response.json().data;
+        pm.expect(data.provider).to.equal("geoapify-routing");
+        pm.expect(data.distanceMeters).to.be.above(0);
+        pm.expect(data.durationSeconds).to.be.above(0);
+      });
+    language: text/javascript
+order: 4000

@@ -1,0 +1,53 @@
+$kind: http-request
+description: |-
+  Kết hợp Gemini intent và retrieval hybrid, kèm điều kiện loại trừ.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/public/planning/retrieval/search-from-text
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "text": "Tôi đi Đà Nẵng 2 ngày. Tôi thích bảo tàng, lịch sử và nghệ thuật. Tôi không muốn đi biển. Mỗi ngày bắt đầu 08:00 và kết thúc 17:00, đi thong thả.",
+      "limit": 6
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      const bearer = pm.variables.get("userAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Phân tích đúng tỉnh và trả ứng viên", function () {
+        var data = pm.response.json().data;
+        pm.expect(data.status).to.equal("CANDIDATES_FOUND");
+        pm.expect(data.analysis.provinceCode).to.equal("48");
+        pm.expect(data.analysis.intent.numberOfDays).to.equal(2);
+      });
+
+      pm.test("Gemini embedding thật", function () {
+        var result = pm.response.json().data.candidates;
+        pm.expect(result.retrievalMode, result.fallbackReason || "Cần Gemini embedding và index hiện hành").to.equal("HYBRID");
+        pm.expect(result.embeddingModel).to.be.a("string").and.not.empty;
+        pm.expect(result.matches).to.be.an("array").and.not.empty;
+        pm.expect(result.matches.some(function (item) { return item.semanticMatch; })).to.equal(true);
+        result.matches.forEach(function (item) { pm.expect(item.place.tags).to.not.include("BEACH"); });
+      });
+    language: text/javascript
+order: 2000

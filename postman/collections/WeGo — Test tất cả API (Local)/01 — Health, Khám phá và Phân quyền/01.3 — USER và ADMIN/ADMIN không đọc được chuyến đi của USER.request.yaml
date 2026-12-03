@@ -1,0 +1,29 @@
+$kind: http-request
+description: |-
+  Quyền quản trị vẫn chịu giới hạn sở hữu dữ liệu chuyến đi.
+
+  Runner tự gắn Bearer token từ bước đăng nhập trước.
+url: http://localhost:18081/api/v1/trips/00000000-0000-4000-8000-000000000001
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      
+      // Apply data from earlier steps when the Runner sends this request.
+      pm.request.url.update("http://localhost:18081/api/v1/trips/" + (pm.variables.get("userTripId") ?? "ffffffff-ffff-4fff-8fff-ffffffffffff"));
+      const bearer = pm.variables.get("adminAccessToken");
+      if (bearer) pm.request.headers.upsert({key: "Authorization", value: "Bearer " + bearer});
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 404", function () {
+        pm.response.to.have.status(404);
+      });
+
+      pm.test("Mã lỗi TRIP_001", function () {
+        pm.expect(pm.response.json().code).to.equal("TRIP_001");
+      });
+    language: text/javascript
+order: 9000

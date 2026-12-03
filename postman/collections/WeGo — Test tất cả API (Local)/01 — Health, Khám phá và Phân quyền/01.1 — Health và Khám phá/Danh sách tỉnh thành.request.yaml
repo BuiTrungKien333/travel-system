@@ -1,0 +1,26 @@
+$kind: http-request
+description: Guest xem danh mục tỉnh thành có phân trang.
+url: http://localhost:18081/api/v1/destinations?page=0&size=5
+method: GET
+auth:
+  type: noauth
+scripts:
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var data = pm.response.json().data;
+        pm.expect(data.page).to.equal(0);
+        pm.expect(data.size).to.equal(5);
+        pm.expect(data.content).to.be.an("array");
+        pm.expect(data.content.length).to.be.within(1, 5);
+      });
+    language: text/javascript
+order: 2000

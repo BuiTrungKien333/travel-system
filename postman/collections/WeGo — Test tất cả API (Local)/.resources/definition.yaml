@@ -1,0 +1,49 @@
+$kind: collection
+description: Chạy bằng Collection Runner, No Environment, 1 iteration. Dùng backend dev và tài khoản demo. Kịch bản có ghi dữ liệu kiểm thử rồi dọn theo từng nhóm. Nhóm RAG live và thao tác index/health chủ động có công tắc riêng trong Variables. Một số route được kiểm tra bằng dữ liệu không hợp lệ hoặc quyền Guest; file fixtures/journal-sample.png cần làm việc từ thư mục postman hoặc chọn lại trong Body.
+variables:
+  missingResourceId: ffffffff-ffff-4fff-8fff-ffffffffffff
+  provinceId: ""
+  placeId: ""
+  userTripId: ""
+  userAccessToken: ""
+  adminAccessToken: ""
+  userRefreshToken: ""
+  previousUserRefreshToken: ""
+  g02ProvinceId: ""
+  g02TripRequest: ""
+  g02TripId: ""
+  g02TripVersion: ""
+  g02StartDate: ""
+  g02DraftRequest: ""
+  g02DraftId: ""
+  g02Plan: ""
+  g02ItineraryId: ""
+  g02ReplacementId: ""
+  g02ReplacementPlan: ""
+  g02ConflictId: ""
+  g02CleanupVersion: ""
+  g03PlaceId: ""
+  g03Version: ""
+  g03OriginalVersion: ""
+  g03Marker: ""
+  g03PlacePayload: ""
+  g03RunProviderChecks: "false"
+  ragProvinceId: ""
+  ragStartDate: ""
+  ragEndDate: ""
+  ragTripId: ""
+  ragTripTitle: ""
+  ragTripVersion: ""
+  ragDraftId: ""
+  ragDraftPlan: ""
+  ragAppliedItineraryId: ""
+  ragCleanupVersion: ""
+  tspAccessToken: ""
+  runLiveRag: "false"
+  userEmail: ""
+scripts:
+  - type: http:beforeRequest
+    code: |-
+      const target = pm.request.url.toString();
+      if (!target.startsWith("http://localhost:18081/")) pm.execution.skipRequest();
+    language: text/javascript

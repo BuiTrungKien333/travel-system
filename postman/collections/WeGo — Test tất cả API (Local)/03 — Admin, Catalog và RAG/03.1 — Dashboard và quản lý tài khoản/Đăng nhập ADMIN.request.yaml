@@ -1,0 +1,41 @@
+$kind: http-request
+description: Dùng tài khoản test đã xác minh email. Lưu token cho đúng vai trò.
+url: http://localhost:18081/api/v1/auth/login
+method: POST
+headers:
+  Content-Type: application/json
+body:
+  type: json
+  content: |-
+    {
+      "email": "admin@travel.com",
+      "password": "12345678"
+    }
+auth:
+  type: noauth
+scripts:
+  - type: beforeRequest
+    code: |-
+      pm.collectionVariables.set("adminAccessToken", "");
+      pm.collectionVariables.set("adminEmail", JSON.parse(pm.request.body.raw).email);
+    language: text/javascript
+  - type: afterResponse
+    code: |-
+      pm.test("HTTP 200", function () {
+        pm.response.to.have.status(200);
+      });
+
+      pm.test("API báo thành công", function () {
+        pm.expect(pm.response.json().success).to.equal(true);
+      });
+
+      pm.test("Kiểm tra nội dung và dữ liệu dùng cho bước sau", function () {
+        var session = pm.response.json().data;
+        pm.expect(session.user.role).to.equal("ADMIN");
+        pm.expect(session.tokenType).to.equal("Bearer");
+        pm.expect(session.accessToken).to.be.a("string").and.not.empty;
+        pm.expect(session.refreshToken).to.be.a("string").and.not.empty;
+        pm.collectionVariables.set("adminAccessToken", session.accessToken);
+      });
+    language: text/javascript
+order: 1000

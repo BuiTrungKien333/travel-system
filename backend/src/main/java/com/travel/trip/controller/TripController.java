@@ -164,7 +164,7 @@ public class TripController {
     }
 
     @DeleteMapping("/{tripId}/places/{placeId}")
-    @PreAuthorize("hasAuthority('trip:update')")
+    @PreAuthorize("hasRole('ADMIN') and hasAuthority('trip:update')")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Operation(summary = "Remove a place from a trip",
         description = "Deletes only the link; preserves the shared Place and all memories")
